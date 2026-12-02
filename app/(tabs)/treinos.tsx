@@ -219,6 +219,10 @@ function DailyChallenge({ userId, c }: { userId: string; c: any }) {
   const docId = `${userId}_${todayStr}`;
 
   useEffect(() => {
+    if (!db) {
+      setLoading(false);
+      return;
+    }
     getDoc(doc(db, 'challenge_completions', docId))
       .then(snap => { if (snap.exists()) setDone(true); })
       .catch(() => {})
@@ -226,7 +230,7 @@ function DailyChallenge({ userId, c }: { userId: string; c: any }) {
   }, [docId]);
 
   const handleAccept = useCallback(async () => {
-    if (saving || done) return;
+    if (!db || saving || done) return;
     setSaving(true);
     try {
       await setDoc(doc(db, 'challenge_completions', docId), {
@@ -375,6 +379,10 @@ function WeeklyGoalCard({ userId, workoutHistory, c }: {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (!db) {
+      setLoading(false);
+      return;
+    }
     getDoc(doc(db, 'weekly_goals', userId))
       .then(snap => {
         if (snap.exists()) setGoal(snap.data().daysPerWeek as number);
@@ -387,7 +395,7 @@ function WeeklyGoalCard({ userId, workoutHistory, c }: {
   const current = workoutHistory.filter(h => new Date(h.date) >= weekStart).length;
 
   const handleSetGoal = useCallback(async (n: number) => {
-    if (saving) return;
+    if (!db || saving) return;
     setSaving(true);
     try {
       await setDoc(doc(db, 'weekly_goals', userId), {
@@ -696,21 +704,21 @@ export default function TreinosScreen() {
           </AnimatedEntrance>
 
           {/* ── Sleep Card ──────────────────────────────────────────────── */}
-          {auth.currentUser?.uid && (
+          {auth?.currentUser?.uid && (
             <AnimatedEntrance delay={120}>
               <SleepCard userId={auth.currentUser.uid} c={c} />
             </AnimatedEntrance>
           )}
 
           {/* ── Daily Challenge ──────────────────────────────────────────── */}
-          {auth.currentUser?.uid && (
+          {auth?.currentUser?.uid && (
             <AnimatedEntrance delay={140}>
               <DailyChallenge userId={auth.currentUser.uid} c={c} />
             </AnimatedEntrance>
           )}
 
           {/* ── Weekly Goal ───────────────────────────────────────────────── */}
-          {auth.currentUser?.uid && (
+          {auth?.currentUser?.uid && (
             <AnimatedEntrance delay={150}>
               <WeeklyGoalCard userId={auth.currentUser.uid} workoutHistory={workoutHistory} c={c} />
             </AnimatedEntrance>

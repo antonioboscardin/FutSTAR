@@ -17,6 +17,7 @@ function todayStr(): string {
 }
 
 export const logSleep = async (userId: string, hours: number): Promise<void> => {
+  if (!db) return;
   const date = todayStr();
   await setDoc(doc(db, 'sleep_logs', `${userId}_${date}`), {
     userId,
@@ -27,12 +28,14 @@ export const logSleep = async (userId: string, hours: number): Promise<void> => 
 };
 
 export const getTodaySleepHours = async (userId: string): Promise<number | null> => {
+  if (!db) return null;
   const date = todayStr();
   const snap = await getDoc(doc(db, 'sleep_logs', `${userId}_${date}`));
   return snap.exists() ? (snap.data().hours as number) : null;
 };
 
 export const getWeeklySleepLogs = async (userId: string): Promise<SleepLog[]> => {
+  if (!db) return [];
   const logs: SleepLog[] = [];
   const now = new Date();
   for (let i = 6; i >= 0; i--) {

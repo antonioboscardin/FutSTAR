@@ -33,6 +33,7 @@ export async function uploadMyScore(data: {
   xp: number;
   streak: number;
 }): Promise<string | null> {
+  if (!db) return null;
   const uid = await getOrSignInAnonymously();
   if (!uid) return null;
 
@@ -49,6 +50,7 @@ export async function uploadMyScore(data: {
  * Returns [] on any network or config error (safe for offline use).
  */
 export async function fetchLeaderboard(): Promise<OnlinePlayer[]> {
+  if (!db) return [];
   try {
     const q = query(
       collection(db, LEADERBOARD_COL),

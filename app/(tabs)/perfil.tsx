@@ -75,8 +75,8 @@ export default function PerfilScreen() {
       setReferralConfirmed(reward.confirmed);
     })();
     // Load birthDate from Firestore
-    const uid = auth.currentUser?.uid;
-    if (uid) {
+    const uid = auth?.currentUser?.uid;
+    if (uid && db) {
       getDoc(doc(db, 'users', uid)).then(snap => {
         if (snap.exists()) {
           const bd = snap.data().birthDate as string | undefined;
@@ -186,8 +186,14 @@ export default function PerfilScreen() {
       setBdError(t('division_invalid_date'));
       return;
     }
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
+    const uid = auth?.currentUser?.uid;
+    if (!uid || !db) {
+      await updateProfileField('birthDate', dateStr);
+      setBirthDate(dateStr);
+      setBdEditing(false);
+      setBdDay(''); setBdMonth(''); setBdYear('');
+      return;
+    }
     setBdSaving(true);
     try {
       await setDoc(doc(db, 'users', uid), { birthDate: dateStr }, { merge: true });

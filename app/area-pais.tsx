@@ -64,7 +64,7 @@ export default function AreaPaisScreen() {
     getWeeklySleep().then(setWeeklySleep);
     getWeeklyUsageReport().then(setUsageReport);
     // Firestore sleep logs (painel dos pais)
-    const uid = auth.currentUser?.uid;
+    const uid = auth?.currentUser?.uid;
     if (uid) {
       getWeeklySleepLogs(uid).then(setSleepLogs).catch(() => {});
     }
