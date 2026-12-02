@@ -30,8 +30,8 @@ export const POSITIONS: Record<PositionKey, Position> = {
     shortLabel: 'GOL',
     icon: '🧤',
     color: '#fbbf24',
-    description: 'Último defensor. Reflexos rápidos, coragem e domínio da área.',
-    famousPlayers: ['Alisson', 'Courtois', 'Ederson'],
+    description: 'Última barreira do time. Reflexos rápidos, coragem e domínio da área.',
+    famousPlayers: ['Alisson', 'Courtois', 'Ederson', 'Bárbara'],
   },
   lateral_dir: {
     key: 'lateral_dir',
@@ -40,7 +40,7 @@ export const POSITIONS: Record<PositionKey, Position> = {
     icon: '🏃',
     color: '#4ade80',
     description: 'Sobe e desce o campo todo. Velocidade, cruzamento e marcação.',
-    famousPlayers: ['Cafu', 'Daniel Alves', 'TAA'],
+    famousPlayers: ['Cafu', 'Daniel Alves', 'TAA', 'Lucy Bronze'],
   },
   lateral_esq: {
     key: 'lateral_esq',
@@ -48,8 +48,8 @@ export const POSITIONS: Record<PositionKey, Position> = {
     shortLabel: 'LE',
     icon: '🏃',
     color: '#4ade80',
-    description: 'Faz o corredor esquerdo. Ofensivo, cruza bem e marca com intensidade.',
-    famousPlayers: ['Marcelo', 'Roberto Carlos', 'Alba'],
+    description: 'Faz o corredor esquerdo. Veloz, cruza bem e marca com intensidade.',
+    famousPlayers: ['Marcelo', 'Roberto Carlos', 'Alba', 'Tamires'],
   },
   zagueiro_dir: {
     key: 'zagueiro_dir',
@@ -57,8 +57,8 @@ export const POSITIONS: Record<PositionKey, Position> = {
     shortLabel: 'ZD',
     icon: '🛡️',
     color: '#60a5fa',
-    description: 'Robusto e inteligente. Lê o jogo, antecipa jogadas e sai jogando.',
-    famousPlayers: ['Thiago Silva', 'Ramos', 'Marquinhos'],
+    description: 'Forte e inteligente. Lê o jogo, antecipa jogadas e sai jogando.',
+    famousPlayers: ['Thiago Silva', 'Ramos', 'Marquinhos', 'Rafaelle'],
   },
   zagueiro_esq: {
     key: 'zagueiro_esq',
@@ -66,8 +66,8 @@ export const POSITIONS: Record<PositionKey, Position> = {
     shortLabel: 'ZE',
     icon: '🛡️',
     color: '#60a5fa',
-    description: 'Forte no duelo e bom com a bola no pé esquerdo.',
-    famousPlayers: ['Van Dijk', 'Rúben Dias', 'Araujo'],
+    description: 'Forte no duelo e preciso com a bola no pé esquerdo.',
+    famousPlayers: ['Van Dijk', 'Rúben Dias', 'Araujo', 'Wendie Renard'],
   },
   volante: {
     key: 'volante',
@@ -76,7 +76,7 @@ export const POSITIONS: Record<PositionKey, Position> = {
     icon: '⚙️',
     color: '#94a3b8',
     description: 'Motor do time. Protege a defesa, distribui o jogo e não para nunca.',
-    famousPlayers: ['Casemiro', 'Kanté', 'Busquets'],
+    famousPlayers: ['Casemiro', 'Kanté', 'Busquets', 'Formiga'],
   },
   meia_armador: {
     key: 'meia_armador',
@@ -85,7 +85,7 @@ export const POSITIONS: Record<PositionKey, Position> = {
     icon: '🎩',
     color: '#a78bfa',
     description: 'Cérebro do time. Visão de jogo, passes decisivos e controle de ritmo.',
-    famousPlayers: ['De Bruyne', 'Modric', 'Iniesta'],
+    famousPlayers: ['De Bruyne', 'Modric', 'Iniesta', 'Alexia Putellas'],
   },
   meia_atacante: {
     key: 'meia_atacante',
@@ -94,7 +94,7 @@ export const POSITIONS: Record<PositionKey, Position> = {
     icon: '✨',
     color: '#c084fc',
     description: 'Joga entre as linhas. Finaliza, dribla e cria jogadas de gol.',
-    famousPlayers: ['Messi', 'Neymar', 'Bellingham'],
+    famousPlayers: ['Messi', 'Neymar', 'Bellingham', 'Marta'],
   },
   ponta_dir: {
     key: 'ponta_dir',
@@ -103,7 +103,7 @@ export const POSITIONS: Record<PositionKey, Position> = {
     icon: '⚡',
     color: '#fb923c',
     description: 'Velocidade pura no 1x1. Dribla, corta pra dentro e finaliza.',
-    famousPlayers: ['Salah', 'Raphinha', 'Saka'],
+    famousPlayers: ['Salah', 'Raphinha', 'Saka', 'Kerolin'],
   },
   ponta_esq: {
     key: 'ponta_esq',
@@ -111,8 +111,8 @@ export const POSITIONS: Record<PositionKey, Position> = {
     shortLabel: 'PE',
     icon: '⚡',
     color: '#fb923c',
-    description: 'Explosivo na ponta. Arrancadas, dribles e assistências.',
-    famousPlayers: ['Vini Jr.', 'Mbappé', 'Son'],
+    description: 'Explosão na ponta. Arrancadas, dribles e assistências.',
+    famousPlayers: ['Vini Jr.', 'Mbappé', 'Son', 'Debinha'],
   },
   centroavante: {
     key: 'centroavante',
@@ -120,8 +120,8 @@ export const POSITIONS: Record<PositionKey, Position> = {
     shortLabel: 'CA',
     icon: '🎯',
     color: '#f43f5e',
-    description: 'Matador de área. Finalização precisa, posicionamento e cabeçada.',
-    famousPlayers: ['Haaland', 'Lewandowski', 'Endrick'],
+    description: 'Olhar de gol. Finalização precisa, posicionamento e cabeçada.',
+    famousPlayers: ['Haaland', 'Lewandowski', 'Endrick', 'Sam Kerr'],
   },
 };
 
@@ -293,15 +293,15 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     ],
   },
   {
-    question: 'Que tipo de jogador você admira?',
+    question: 'Que tipo de atleta você admira?',
     options: [
       {
-        text: 'Goleiros — Alisson, Courtois',
+        text: 'Goleiros — Alisson, Bárbara',
         icon: '🧤',
         scores: { goleiro: 4 },
       },
       {
-        text: 'Defensores — Thiago Silva, Van Dijk',
+        text: 'Defensores — Van Dijk, Wendie Renard',
         icon: '🛡️',
         scores: {
           zagueiro_dir: 3,
@@ -312,7 +312,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
         },
       },
       {
-        text: 'Meias — De Bruyne, Modric',
+        text: 'Meias — Alexia Putellas, De Bruyne',
         icon: '🎩',
         scores: {
           meia_armador: 3,
@@ -321,7 +321,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
         },
       },
       {
-        text: 'Atacantes — Vini Jr., Haaland, Mbappé',
+        text: 'Atacantes — Marta, Vini Jr., Mbappé',
         icon: '⚡',
         scores: {
           ponta_dir: 3,

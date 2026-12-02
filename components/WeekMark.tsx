@@ -142,7 +142,7 @@ export default function WeekMark({
                         </View>
                       ) : (
                         isFuture ? (
-                          <Text style={[styles.futureText, { color: c.textDim }]}>—</Text>
+                          <Text style={[styles.futureText, { color: c.textMuted }]}>—</Text>
                         ) : (
                           <TouchableOpacity
                             onPress={async () => {
@@ -167,7 +167,7 @@ export default function WeekMark({
                     ) : (
                       <View style={styles.restRow}>
                         <Text style={styles.restEmoji}>💤</Text>
-                        <Text style={[styles.restText, { color: c.textDim }]}>
+                        <Text style={[styles.restText, { color: c.textMuted }]}>
                           {day.focus}
                         </Text>
                       </View>

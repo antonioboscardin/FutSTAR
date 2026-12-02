@@ -1,10 +1,10 @@
 // FutStar — Sleep Logger Component
 // Card para registrar horário de sono com scroll pickers
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  FlatList, type ViewToken, Dimensions,
+  ScrollView,
 } from 'react-native';
 import { useAppContext } from '../store/progress';
 import { withOpacity } from '../constants/theme';
@@ -26,41 +26,49 @@ interface ScrollPickerProps {
   selectedValue: number;
   onValueChange: (val: number) => void;
   accentColor: string;
-  textColor: string;
   dimColor: string;
   bgColor: string;
 }
 
-function ScrollPicker({ data, selectedValue, onValueChange, accentColor, textColor, dimColor, bgColor }: ScrollPickerProps) {
-  const flatListRef = useRef<FlatList>(null);
-  const initialIdx = data.indexOf(selectedValue);
+function ScrollPicker({ data, selectedValue, onValueChange, accentColor, dimColor, bgColor }: ScrollPickerProps) {
+  const scrollRef = useRef<ScrollView>(null);
+  const initialIdx = Math.max(0, data.indexOf(selectedValue));
 
-  const handleViewableItemsChanged = useCallback(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
-      if (viewableItems.length > 0) {
-        const mid = viewableItems[Math.floor(viewableItems.length / 2)];
-        if (mid?.item !== undefined && mid.item !== selectedValue) {
-          onValueChange(mid.item);
-        }
-      }
-    },
-    [onValueChange, selectedValue]
-  );
+  useEffect(() => {
+    // Scroll para posição inicial sem animação
+    setTimeout(() => {
+      scrollRef.current?.scrollTo({ y: initialIdx * ITEM_HEIGHT, animated: false });
+    }, 50);
+  }, []);
 
-  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 50 }).current;
+  const handleMomentumScrollEnd = useCallback((e: any) => {
+    const offsetY = e.nativeEvent.contentOffset.y;
+    const idx = Math.round(offsetY / ITEM_HEIGHT);
+    const clamped = Math.max(0, Math.min(data.length - 1, idx));
+    onValueChange(data[clamped]);
+  }, [data, onValueChange]);
 
   return (
     <View style={[pickerStyles.container, { backgroundColor: bgColor }]}>
-      {/* Selection highlight */}
-      <View style={[pickerStyles.highlight, { borderColor: withOpacity(accentColor, 0.3), backgroundColor: withOpacity(accentColor, 0.06) }]} />
-      <FlatList
-        ref={flatListRef}
-        data={data}
-        keyExtractor={(item) => item.toString()}
-        renderItem={({ item, index }) => {
+      {/* Highlight da seleção central */}
+      <View style={[pickerStyles.highlight, {
+        borderColor: withOpacity(accentColor, 0.30),
+        backgroundColor: withOpacity(accentColor, 0.06),
+      }]} />
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_HEIGHT}
+        decelerationRate="fast"
+        nestedScrollEnabled={true}
+        onMomentumScrollEnd={handleMomentumScrollEnd}
+        contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
+        style={{ height: PICKER_HEIGHT }}
+      >
+        {data.map((item) => {
           const isSelected = item === selectedValue;
           return (
-            <View style={pickerStyles.item}>
+            <View key={item} style={pickerStyles.item}>
               <Text style={[
                 pickerStyles.itemText,
                 {
@@ -73,21 +81,8 @@ function ScrollPicker({ data, selectedValue, onValueChange, accentColor, textCol
               </Text>
             </View>
           );
-        }}
-        showsVerticalScrollIndicator={false}
-        snapToInterval={ITEM_HEIGHT}
-        decelerationRate="fast"
-        initialScrollIndex={Math.max(0, initialIdx)}
-        getItemLayout={(_, index) => ({
-          length: ITEM_HEIGHT,
-          offset: ITEM_HEIGHT * index,
-          index,
         })}
-        contentContainerStyle={{ paddingVertical: ITEM_HEIGHT }}
-        style={{ height: PICKER_HEIGHT }}
-        onViewableItemsChanged={handleViewableItemsChanged}
-        viewabilityConfig={viewabilityConfig}
-      />
+      </ScrollView>
     </View>
   );
 }
@@ -107,6 +102,7 @@ const pickerStyles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 8,
     zIndex: 1,
+    pointerEvents: 'none',
   },
   item: {
     height: ITEM_HEIGHT,
@@ -142,8 +138,7 @@ function TimePickerRow({ label, hour, minute, onHourChange, onMinuteChange, acce
           selectedValue={hour}
           onValueChange={onHourChange}
           accentColor={accentColor}
-          textColor={c.textPrimary}
-          dimColor={c.textDim}
+          dimColor={c.textMuted}
           bgColor={withOpacity(c.bgElevated, 0.8)}
         />
         <Text style={[loggerStyles.colonText, { color: accentColor }]}>:</Text>
@@ -152,8 +147,7 @@ function TimePickerRow({ label, hour, minute, onHourChange, onMinuteChange, acce
           selectedValue={minute}
           onValueChange={onMinuteChange}
           accentColor={accentColor}
-          textColor={c.textPrimary}
-          dimColor={c.textDim}
+          dimColor={c.textMuted}
           bgColor={withOpacity(c.bgElevated, 0.8)}
         />
       </View>
@@ -195,7 +189,7 @@ export default function SleepLogger({ todayRecord, onRecordSaved }: SleepLoggerP
     setSaving(false);
   };
 
-  // If already logged today, show summary
+  // Se já logou hoje, mostra resumo
   if (todayRecord && !showPickers) {
     const tipKey = getSleepTipKey(todayRecord.durationMinutes);
     return (
@@ -205,17 +199,17 @@ export default function SleepLogger({ todayRecord, onRecordSaved }: SleepLoggerP
             {t('sono_last_night')}
           </Text>
           <TouchableOpacity onPress={() => setShowPickers(true)} activeOpacity={0.6}>
-            <Text style={[loggerStyles.editBtn, { color: c.textDim }]}>✏️</Text>
+            <Text style={[loggerStyles.editBtn, { color: c.textMuted }]}>✏️</Text>
           </TouchableOpacity>
         </View>
         <View style={loggerStyles.loggedStats}>
           <View style={loggerStyles.loggedStat}>
-            <Text style={styles.loggedEmoji}>🌙</Text>
+            <Text style={localStyles.loggedEmoji}>🌙</Text>
             <Text style={[loggerStyles.loggedValue, { color: c.textPrimary }]}>{todayRecord.bedtime}</Text>
           </View>
-          <Text style={[loggerStyles.loggedArrow, { color: c.textDim }]}>→</Text>
+          <Text style={[loggerStyles.loggedArrow, { color: c.textSecondary }]}>→</Text>
           <View style={loggerStyles.loggedStat}>
-            <Text style={styles.loggedEmoji}>☀️</Text>
+            <Text style={localStyles.loggedEmoji}>☀️</Text>
             <Text style={[loggerStyles.loggedValue, { color: c.textPrimary }]}>{todayRecord.wakeTime}</Text>
           </View>
           <View style={[loggerStyles.durationBadge, { backgroundColor: withOpacity(c.accentBlue, 0.1) }]}>
@@ -231,7 +225,7 @@ export default function SleepLogger({ todayRecord, onRecordSaved }: SleepLoggerP
     );
   }
 
-  // Show pickers
+  // Mostra pickers
   return (
     <View style={[loggerStyles.container, { backgroundColor: c.bgCard, borderColor: withOpacity(c.accentBlue, 0.15) }]}>
       <Text style={[loggerStyles.title, { color: c.accentBlue }]}>
@@ -257,9 +251,9 @@ export default function SleepLogger({ todayRecord, onRecordSaved }: SleepLoggerP
         />
       </View>
 
-      {/* Preview */}
+      {/* Preview de duração */}
       <View style={[loggerStyles.previewRow, { borderColor: c.borderDefault }]}>
-        <Text style={[loggerStyles.previewLabel, { color: c.textDim }]}>
+        <Text style={[loggerStyles.previewLabel, { color: c.textMuted }]}>
           {t('sono_duration')}:
         </Text>
         <Text style={[loggerStyles.previewValue, { color: c.accentBlue }]}>
@@ -267,7 +261,7 @@ export default function SleepLogger({ todayRecord, onRecordSaved }: SleepLoggerP
         </Text>
       </View>
 
-      {/* Save button */}
+      {/* Botão salvar */}
       <TouchableOpacity
         onPress={handleSave}
         disabled={saving}
@@ -285,14 +279,14 @@ export default function SleepLogger({ todayRecord, onRecordSaved }: SleepLoggerP
 
       {todayRecord && (
         <TouchableOpacity onPress={() => setShowPickers(false)} activeOpacity={0.6}>
-          <Text style={[loggerStyles.cancelText, { color: c.textDim }]}>{t('cancel')}</Text>
+          <Text style={[loggerStyles.cancelText, { color: c.textMuted }]}>{t('cancel')}</Text>
         </TouchableOpacity>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const localStyles = StyleSheet.create({
   loggedEmoji: { fontSize: 14 },
 });
 
@@ -340,13 +334,8 @@ const loggerStyles = StyleSheet.create({
     borderTopWidth: 1,
     marginBottom: 10,
   },
-  previewLabel: {
-    fontSize: 11,
-  },
-  previewValue: {
-    fontSize: 18,
-    fontWeight: '900',
-  },
+  previewLabel: { fontSize: 11 },
+  previewValue: { fontSize: 18, fontWeight: '900' },
   saveBtn: {
     borderWidth: 1,
     borderRadius: 12,
@@ -354,29 +343,16 @@ const loggerStyles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 6,
   },
-  saveBtnText: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  cancelText: {
-    fontSize: 11,
-    textAlign: 'center',
-    paddingVertical: 6,
-  },
-  // Logged summary styles
+  saveBtnText: { fontSize: 14, fontWeight: '800' },
+  cancelText: { fontSize: 11, textAlign: 'center', paddingVertical: 6 },
   loggedHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 8,
   },
-  loggedTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  editBtn: {
-    fontSize: 14,
-  },
+  loggedTitle: { fontSize: 11, fontWeight: '800' },
+  editBtn: { fontSize: 14 },
   loggedStats: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -384,30 +360,10 @@ const loggerStyles = StyleSheet.create({
     gap: 10,
     marginBottom: 8,
   },
-  loggedStat: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  loggedValue: {
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  loggedArrow: {
-    fontSize: 14,
-  },
-  durationBadge: {
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  durationText: {
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  tipText: {
-    fontSize: 11,
-    textAlign: 'center',
-    lineHeight: 16,
-  },
+  loggedStat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  loggedValue: { fontSize: 16, fontWeight: '900' },
+  loggedArrow: { fontSize: 14 },
+  durationBadge: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
+  durationText: { fontSize: 14, fontWeight: '900' },
+  tipText: { fontSize: 11, textAlign: 'center', lineHeight: 16 },
 });

@@ -1,6 +1,6 @@
 // FutStar — Tela de Cadastro
 // Nome + Idade + Foto (opcional)
-// Idade define o tema automaticamente: <=12 KIDS, >=13 PRO
+// Tema pré-selecionado pela idade, mas o usuário pode trocar manualmente
 
 import { useState } from 'react';
 import {
@@ -32,17 +32,20 @@ const AGES = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 
 export default function CadastroScreen() {
   const router = useRouter();
-  const { saveProfile } = useAppContext();
+  const { saveProfile, theme } = useAppContext();
+  const c = theme.colors;
 
   const [name, setName] = useState('');
   const [age, setAge] = useState<number | null>(null);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [referralCode, setReferralCode] = useState('');
+  const [gender, setGender] = useState<'M' | 'F' | null>(null);
   const [saving, setSaving] = useState(false);
+  const [themeChoice, setThemeChoice] = useState<'kids' | 'pro' | null>(null);
 
-  // Determina tema em tempo real conforme seleciona idade
-  const isKids = age !== null && age <= 12;
-  const isPro = age !== null && age >= 13;
+  // Segue themeChoice quando definido; senão, segue a idade como preview
+  const isKids = themeChoice === 'kids' || (themeChoice === null && age !== null && age <= 12);
+  const isPro  = themeChoice === 'pro'  || (themeChoice === null && age !== null && age >= 13);
 
   // Cores dinâmicas
   const bgPrimary = isPro ? '#06100a' : isKids ? '#F0F4FF' : '#06100a';
@@ -58,6 +61,8 @@ export default function CadastroScreen() {
   const canSubmit = name.trim().length >= 2 && age !== null;
 
   const handlePickPhoto = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') return;
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
@@ -80,11 +85,12 @@ export default function CadastroScreen() {
         age: age!,
         position: 'centroavante', // será definido no quiz
         photoUri,
-        themeOverride: null, // auto por idade
+        themeOverride: themeChoice, // escolhido pelo usuário (nunca null após seleção de idade)
         onboardingDone: false, // será true após quiz
         createdAt: new Date().toISOString(),
         faixaEtaria: ageToAgeGroup(age!),
         trilha: 'Todos', // será atualizado se escolher goleiro no quiz
+        gender: gender,
       };
 
       await saveProfile(profile);
@@ -138,7 +144,9 @@ export default function CadastroScreen() {
               <Image source={{ uri: photoUri }} style={styles.avatarImage} />
             ) : (
               <View style={[styles.avatarPlaceholder, { backgroundColor: bgCard }]}>
-                <Text style={styles.avatarEmoji}>👤</Text>
+                <Text style={styles.avatarEmoji}>
+                  {gender === 'M' ? (isKids ? '👦' : '🧑') : gender === 'F' ? (isKids ? '👧' : '👩') : '👤'}
+                </Text>
               </View>
             )}
             <View style={[styles.avatarBadge, { backgroundColor: accent }]}>
@@ -149,6 +157,41 @@ export default function CadastroScreen() {
             {t('cadastro_photo_hint')}
           </Text>
         </TouchableOpacity>
+
+        {/* Género (opcional) */}
+        <View style={styles.fieldContainer}>
+          <Text style={[styles.fieldLabel, { color: textSecondary }]}>
+            ⚽ Quem vai treinar?
+          </Text>
+          <View style={styles.genderRow}>
+            {([
+              { key: 'M', label: 'Menino', emoji: isKids ? '👦' : '🧑' },
+              { key: 'F', label: 'Menina', emoji: isKids ? '👧' : '👩' },
+              { key: null, label: 'Neutro', emoji: '🏃' },
+            ] as const).map((opt) => {
+              const isSelected = gender === opt.key;
+              return (
+                <TouchableOpacity
+                  key={String(opt.key)}
+                  onPress={() => setGender(opt.key)}
+                  activeOpacity={0.7}
+                  style={[
+                    styles.genderBtn,
+                    {
+                      backgroundColor: isSelected ? accentBg : bgCard,
+                      borderColor: isSelected ? accent + '55' : borderColor,
+                    },
+                  ]}
+                >
+                  <Text style={styles.genderEmoji}>{opt.emoji}</Text>
+                  <Text style={[styles.genderLabel, { color: isSelected ? accent : textSecondary, fontWeight: isSelected ? '800' : '500' }]}>
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
 
         {/* Nome */}
         <View style={styles.fieldContainer}>
@@ -173,7 +216,7 @@ export default function CadastroScreen() {
             autoCorrect={false}
           />
           {name.trim().length > 0 && name.trim().length < 2 && (
-            <Text style={styles.fieldError}>{t('cadastro_name_min')}</Text>
+            <Text style={[styles.fieldError, { color: c.accentRed }]}>{t('cadastro_name_min')}</Text>
           )}
         </View>
 
@@ -193,7 +236,13 @@ export default function CadastroScreen() {
               return (
                 <TouchableOpacity
                   key={a}
-                  onPress={() => setAge(a)}
+                  onPress={() => {
+                    setAge(a);
+                    // Pré-seleciona só se ainda não escolheu manualmente
+                    if (themeChoice === null) {
+                      setThemeChoice(a <= 12 ? 'kids' : 'pro');
+                    }
+                  }}
                   activeOpacity={0.7}
                   style={[
                     styles.ageButton,
@@ -215,32 +264,72 @@ export default function CadastroScreen() {
                     {a}
                   </Text>
                   {selected && (
-                    <Text style={styles.ageCheckmark}>✓</Text>
+                    <Text style={[styles.ageCheckmark, { color: c.accentGreen }]}>✓</Text>
                   )}
                 </TouchableOpacity>
               );
             })}
           </View>
 
-          {/* Theme indicator */}
+          {/* Theme chooser */}
           {age !== null && (
-            <View
-              style={[
-                styles.themeIndicator,
-                {
-                  backgroundColor: accentBg,
-                  borderColor: accent + '22',
-                },
-              ]}
-            >
-              <Text style={styles.themeIndicatorEmoji}>
-                {isKids ? '⚽' : '🌙'}
+            <View style={styles.themeChooser}>
+              <Text style={[styles.themeChooserLabel, { color: textSecondary }]}>
+                🎨 {t('cadastro_theme_choose')}
               </Text>
-              <Text style={[styles.themeIndicatorText, { color: accent }]}>
-                {isKids
-                  ? t('cadastro_theme_kids')
-                  : t('cadastro_theme_pro')}
-              </Text>
+              <View style={styles.themeChooserRow}>
+
+                {/* Botão Claro */}
+                <TouchableOpacity
+                  onPress={() => setThemeChoice('kids')}
+                  activeOpacity={0.7}
+                  style={[
+                    styles.themeBtn,
+                    {
+                      backgroundColor: themeChoice === 'kids' ? '#E8F5E9' : bgCard,
+                      borderColor:     themeChoice === 'kids' ? '#00C853' : borderColor,
+                      borderWidth:     themeChoice === 'kids' ? 2 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={styles.themeBtnEmoji}>☀️</Text>
+                  <Text style={[styles.themeBtnLabel, {
+                    color:      themeChoice === 'kids' ? '#00C853' : textSecondary,
+                    fontWeight: themeChoice === 'kids' ? '900' : '600',
+                  }]}>
+                    Claro
+                  </Text>
+                  {themeChoice === 'kids' && (
+                    <Text style={[styles.themeBtnCheck, { color: c.accentGreen }]}>✓</Text>
+                  )}
+                </TouchableOpacity>
+
+                {/* Botão Escuro */}
+                <TouchableOpacity
+                  onPress={() => setThemeChoice('pro')}
+                  activeOpacity={0.7}
+                  style={[
+                    styles.themeBtn,
+                    {
+                      backgroundColor: themeChoice === 'pro' ? '#0b2218' : bgCard,
+                      borderColor:     themeChoice === 'pro' ? '#01875f' : borderColor,
+                      borderWidth:     themeChoice === 'pro' ? 2 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={styles.themeBtnEmoji}>🌙</Text>
+                  <Text style={[styles.themeBtnLabel, {
+                    color:      themeChoice === 'pro' ? '#01875f' : textSecondary,
+                    fontWeight: themeChoice === 'pro' ? '900' : '600',
+                  }]}>
+                    Escuro
+                  </Text>
+                  {themeChoice === 'pro' && (
+                    <Text style={[styles.themeBtnCheck, { color: c.accentGreen }]}>✓</Text>
+                  )}
+                </TouchableOpacity>
+
+              </View>
             </View>
           )}
         </View>
@@ -257,7 +346,7 @@ export default function CadastroScreen() {
                 backgroundColor: bgInput,
                 color: textPrimary,
                 borderColor: referralCode.trim().length > 0
-                  ? (isValidReferralCode(referralCode.trim()) ? accent + '44' : '#EF4444' + '44')
+                  ? (isValidReferralCode(referralCode.trim()) ? accent + '44' : c.accentRed + '44')
                   : borderColor,
               },
             ]}
@@ -270,7 +359,7 @@ export default function CadastroScreen() {
             autoCorrect={false}
           />
           {referralCode.trim().length > 0 && !isValidReferralCode(referralCode.trim()) && (
-            <Text style={styles.fieldError}>{t('cadastro_referral_invalid')}</Text>
+            <Text style={[styles.fieldError, { color: c.accentRed }]}>{t('cadastro_referral_invalid')}</Text>
           )}
           {referralCode.trim().length > 0 && isValidReferralCode(referralCode.trim()) && (
             <Text style={[styles.fieldSuccess, { color: accent }]}>
@@ -407,7 +496,6 @@ const styles = StyleSheet.create({
   },
   fieldError: {
     fontSize: 11,
-    color: '#f43f5e',
     marginTop: 6,
     marginLeft: 4,
   },
@@ -441,7 +529,6 @@ const styles = StyleSheet.create({
     top: 4,
     right: 6,
     fontSize: 10,
-    color: '#2aff9e',
     fontWeight: '900',
   },
   themeIndicator: {
@@ -462,6 +549,26 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     flex: 1,
   },
+  themeChooser: { marginTop: 12 },
+  themeChooserLabel: { fontSize: 12, fontWeight: '700', marginBottom: 8 },
+  themeChooserRow: { flexDirection: 'row', gap: 10 },
+  themeBtn: {
+    flex: 1,
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: 'center',
+    gap: 4,
+    position: 'relative',
+  },
+  themeBtnEmoji: { fontSize: 22 },
+  themeBtnLabel: { fontSize: 13, textAlign: 'center' },
+  themeBtnCheck: {
+    position: 'absolute',
+    top: 6,
+    right: 8,
+    fontSize: 10,
+    fontWeight: '900',
+  },
   submitOuter: {
     borderRadius: 16,
     overflow: 'hidden',
@@ -480,5 +587,23 @@ const styles = StyleSheet.create({
   },
   bottomSpacer: {
     height: 20,
+  },
+  genderRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  genderBtn: {
+    flex: 1,
+    borderWidth: 1.5,
+    borderRadius: 14,
+    paddingVertical: 12,
+    alignItems: 'center',
+    gap: 4,
+  },
+  genderEmoji: {
+    fontSize: 22,
+  },
+  genderLabel: {
+    fontSize: 11,
   },
 });

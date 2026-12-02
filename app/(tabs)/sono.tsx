@@ -5,6 +5,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useAppContext } from '../../store/progress';
 import { SLEEP_PHASES, SLEEP_ROUTINE, SLEEP_FACTS } from '../../data/sleep';
 import { withOpacity } from '../../constants/theme';
@@ -64,6 +65,11 @@ export default function SonoScreen() {
 
           {/* Facts */}
           <View style={[styles.card, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
+            <LinearGradient
+              colors={[c.accentBlue, c.accentCyan]}
+              start={{x:0, y:0}} end={{x:1, y:0}}
+              style={{height: 2, borderRadius: 1, marginBottom: 8}}
+            />
             <Text style={[styles.cardTitle, { color: c.accentBlue }]}>{t('sono_why')}</Text>
             {SLEEP_FACTS.map((fact, i) => (
               <View key={i} style={[styles.factRow, { borderBottomColor: i < SLEEP_FACTS.length - 1 ? c.borderDefault : 'transparent' }]}>
@@ -80,8 +86,8 @@ export default function SonoScreen() {
               <View style={styles.sleepPhaseRow}>
                 <Text style={[styles.sleepPhaseLabel, { color: sp.color }]}>{sp.label}</Text>
                 <View style={styles.sleepPhaseRight}>
-                  <Text style={[styles.sleepPhaseInfo, { color: c.textDim }]}>📵 Celular: <Text style={{ color: sp.color, fontWeight: '700' }}>{sp.phoneOff}</Text></Text>
-                  <Text style={[styles.sleepPhaseInfo, { color: c.textDim }]}>🌙 Dormir: <Text style={{ color: sp.color, fontWeight: '700' }}>{sp.sleepTime}</Text></Text>
+                  <Text style={[styles.sleepPhaseInfo, { color: c.textSecondary }]}>{t('sono_phone_label')}{' '}<Text style={{ color: sp.color, fontWeight: '700' }}>{sp.phoneOff}</Text></Text>
+                  <Text style={[styles.sleepPhaseInfo, { color: c.textSecondary }]}>{t('sono_sleep_label')}{' '}<Text style={{ color: sp.color, fontWeight: '700' }}>{sp.sleepTime}</Text></Text>
                 </View>
               </View>
               <Text style={[styles.sleepPhaseDesc, { color: c.textSecondary }]}>{sp.description}</Text>
@@ -91,6 +97,11 @@ export default function SonoScreen() {
           {/* Night routine */}
           <Text style={[styles.sectionLabel, { color: c.textMuted }]}>{t('sono_routine')}</Text>
           <View style={[styles.card, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
+            <LinearGradient
+              colors={[c.accentGreen, c.accentCyan]}
+              start={{x:0, y:0}} end={{x:1, y:0}}
+              style={{height: 2, borderRadius: 1, marginBottom: 8}}
+            />
             {SLEEP_ROUTINE.map((step, i) => (
               <View key={i} style={[styles.routineRow, { borderBottomColor: i < SLEEP_ROUTINE.length - 1 ? c.borderDefault : 'transparent' }]}>
                 <Text style={styles.routineIcon}>{step.icon}</Text>
@@ -103,10 +114,15 @@ export default function SonoScreen() {
           </View>
 
           {/* Important action */}
-          <View style={[styles.importantCard, { borderColor: withOpacity(c.accentRed, 0.13), backgroundColor: theme.mode === 'pro' ? '#1a0014' : '#FFF5F5' }]}>
+          <View style={[styles.importantCard, { borderColor: withOpacity(c.accentRed, 0.13), backgroundColor: c.bgCard }]}>
+            <LinearGradient
+              colors={[c.accentYellow, '#FF8C00']}
+              start={{x:0, y:0}} end={{x:1, y:0}}
+              style={{height: 2, borderRadius: 1, marginBottom: 8}}
+            />
             <Text style={[styles.importantTitle, { color: c.accentRed }]}>{t('sono_important')}</Text>
             <Text style={[styles.importantText, { color: c.textSecondary }]}>
-              Coloca o carregador do celular <Text style={{ color: c.accentPink, fontWeight: '700' }}>fora do quarto</Text>. Se o celular não está no quarto, não tem tentação. Usa despertador de verdade no começo.
+              {t('sono_important_pre')}<Text style={{ color: c.accentPink, fontWeight: '700' }}>{t('sono_important_bold')}</Text>{t('sono_important_post')}
             </Text>
           </View>
           <View style={{ height: 20 }} />
@@ -119,7 +135,7 @@ export default function SonoScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { paddingBottom: 100 },
-  content: { padding: 14, paddingTop: 50 },
+  content: { padding: 14 },
   header: { alignItems: 'center', marginBottom: 14 },
   headerEmoji: { fontSize: 28, marginBottom: 4 },
   headerTitle: { fontSize: 16, fontWeight: '900' },

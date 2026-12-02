@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import {
-  View, Text, StyleSheet, Dimensions, Share,
+  View, Text, StyleSheet, Dimensions, Share, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -20,17 +20,21 @@ import Animated, {
   SlideInDown,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useAppContext } from '../store/progress';
+import { usePremium } from '../hooks/usePremium';
+import { showRewarded } from '../services/ads';
 import { withOpacity } from '../constants/theme';
 import ConfettiOverlay from '../components/ConfettiOverlay';
 import PressableScale from '../components/PressableScale';
 import { t } from '../i18n';
 import { useRequestReview } from '../hooks/useRequestReview';
+import { useRewardedAd, REWARD_XP_AMOUNT } from '../hooks/useRewardedAd';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export default function WorkoutCompleteScreen() {
-  const { theme, streak, xp, unlockedAchievements } = useAppContext();
+  const { theme, streak, xp, unlockedAchievements, addBonusXP } = useAppContext();
   const c = theme.colors;
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -39,6 +43,8 @@ export default function WorkoutCompleteScreen() {
     achievementIcon?: string;
     weekComplete?: string;
     phaseComplete?: string;
+    levelUp?: string;
+    workoutTitle?: string;
   }>();
 
   const xpGained = parseInt(params.xpGained || '0', 10);
@@ -46,6 +52,8 @@ export default function WorkoutCompleteScreen() {
   const achievementIcon = params.achievementIcon || '🏆';
   const weekComplete = params.weekComplete === 'true';
   const phaseComplete = params.phaseComplete === 'true';
+  const levelUp = params.levelUp === 'true';
+  const workoutTitle = params.workoutTitle || null;
 
   // XP counter animation
   const [displayXP, setDisplayXP] = useState(0);
@@ -57,6 +65,21 @@ export default function WorkoutCompleteScreen() {
   const glowOpacity = useSharedValue(0);
 
   const { requestReview } = useRequestReview();
+
+  const { canShow, remaining, isLoading: adLoading, watchAd, rewardXP } = useRewardedAd();
+  const [justRewarded, setJustRewarded] = useState(false);
+  const { isPremium } = usePremium();
+  const [adWatched, setAdWatched] = useState(false);
+  const [watchingAd, setWatchingAd] = useState(false);
+
+  const handleWatchAd = async () => {
+    const success = await watchAd();
+    if (success) {
+      setJustRewarded(true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setTimeout(() => setJustRewarded(false), 2500);
+    }
+  };
 
   useEffect(() => {
     // Haptic feedback
@@ -138,6 +161,17 @@ export default function WorkoutCompleteScreen() {
     opacity: glowOpacity.value,
   }));
 
+  const handleWatchAdLegacy = async () => {
+    if (adWatched || watchingAd) return;
+    setWatchingAd(true);
+    try {
+      await showRewarded();
+      await addBonusXP(50);
+      setAdWatched(true);
+    } catch {}
+    setWatchingAd(false);
+  };
+
   const handleShare = async () => {
     try {
       await Share.share({
@@ -147,15 +181,17 @@ export default function WorkoutCompleteScreen() {
           total: xp,
         }),
       });
-    } catch {}
+    } catch { }
   };
 
   const mainEmoji = phaseComplete ? '⭐' : weekComplete ? '🏆' : '🏆';
   const titleKey = phaseComplete
     ? 'workout_complete_phase'
     : weekComplete
-    ? 'workout_complete_week'
-    : 'workout_complete_title';
+      ? 'workout_complete_week'
+      : 'workout_complete_title';
+
+  const streakColor = streak >= 7 ? c.accentRed : c.accentOrange;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
@@ -182,36 +218,100 @@ export default function WorkoutCompleteScreen() {
           {t(titleKey)}
         </Animated.Text>
 
+        {/* Level-up banner */}
+        {levelUp && (
+          <Animated.View
+            entering={SlideInDown.delay(600).springify().damping(10)}
+            style={[styles.levelUpBanner, {
+              backgroundColor: withOpacity(c.accentPurple, 0.12),
+              borderColor: withOpacity(c.accentPurple, 0.35),
+            }]}
+          >
+            <Text style={styles.levelUpEmoji}>⬆️</Text>
+            <View>
+              <Text style={[styles.levelUpLabel, { color: c.textMuted }]}>NÍVEL DESBLOQUEADO</Text>
+              <Text style={[styles.levelUpText, { color: c.accentPurple }]}>Subiste de nível! Continua assim! 🚀</Text>
+            </View>
+          </Animated.View>
+        )}
+
+        {/* Workout subtitle */}
+        {workoutTitle && (
+          <Animated.Text
+            entering={FadeIn.delay(650).duration(400)}
+            style={[styles.workoutSubtitle, { color: c.textMuted }]}
+          >
+            {workoutTitle}
+          </Animated.Text>
+        )}
+
         {/* XP Gained */}
         <Animated.View
           entering={SlideInDown.delay(700).springify().damping(12)}
           style={[styles.xpCard, {
-            backgroundColor: withOpacity('#FFD700', 0.08),
-            borderColor: withOpacity('#FFD700', 0.2),
+            backgroundColor: withOpacity(c.accentYellow, 0.08),
+            borderColor: withOpacity(c.accentYellow, 0.2),
+            overflow: 'hidden',
           }]}
         >
-          <Text style={styles.xpLabel}>{t('workout_complete_xp_gained')}</Text>
-          <Text style={styles.xpNumber}>+{displayXP} XP</Text>
+          <LinearGradient colors={[c.accentYellow, 'transparent']} style={styles.cardBar} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
+          <Text style={[styles.xpLabel, { color: c.accentYellow }]}>{t('workout_complete_xp_gained')}</Text>
+          <Text style={[styles.xpNumber, { color: c.accentYellow }]}>+{displayXP} XP</Text>
         </Animated.View>
 
         {/* Streak */}
         <Animated.View
           entering={SlideInDown.delay(900).springify().damping(12)}
           style={[styles.streakCard, {
-            backgroundColor: withOpacity(streak >= 7 ? '#EF4444' : '#FB923C', 0.08),
-            borderColor: withOpacity(streak >= 7 ? '#EF4444' : '#FB923C', 0.2),
+            backgroundColor: withOpacity(streakColor, 0.08),
+            borderColor: withOpacity(streakColor, 0.2),
+            overflow: 'hidden',
           }]}
         >
+          <LinearGradient colors={[streakColor, 'transparent']} style={styles.cardBar} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
           <Text style={styles.streakFlame}>🔥</Text>
           <View>
-            <Text style={[styles.streakNum, { color: streak >= 7 ? '#EF4444' : '#FB923C' }]}>
+            <Text style={[styles.streakNum, { color: streakColor }]}>
               {streak} {streak === 1 ? t('workout_complete_day') : t('workout_complete_days')}
             </Text>
-            <Text style={[styles.streakLabel, { color: c.textDim }]}>
+            <Text style={[styles.streakLabel, { color: c.textMuted }]}>
               {t('workout_complete_streak')}
             </Text>
           </View>
         </Animated.View>
+
+        {/* Rewarded ad legacy — só para não-PRO e não assistido */}
+        {!isPremium && !adWatched && (
+          <Animated.View
+            entering={SlideInDown.delay(1000).springify().damping(12)}
+            style={{ width: '100%', marginBottom: 10 }}
+          >
+            <PressableScale
+              onPress={handleWatchAdLegacy}
+              disabled={watchingAd}
+              style={[styles.adBtn, {
+                backgroundColor: withOpacity(c.accentYellow, 0.08),
+                borderColor: withOpacity(c.accentYellow, 0.25),
+              }]}
+            >
+              <Text style={[styles.adBtnText, { color: c.accentYellow }]}>
+                {watchingAd ? '⏳ Carregando...' : '🎬 +50 XP — Assistir vídeo'}
+              </Text>
+            </PressableScale>
+          </Animated.View>
+        )}
+
+        {adWatched && (
+          <Animated.View
+            entering={FadeIn.duration(300)}
+            style={[styles.adWatchedBadge, {
+              backgroundColor: withOpacity(c.accentGreen, 0.08),
+              borderColor: withOpacity(c.accentGreen, 0.2),
+            }]}
+          >
+            <Text style={[styles.adWatchedText, { color: c.accentGreen }]}>✅ +50 XP conquistados!</Text>
+          </Animated.View>
+        )}
 
         {/* Achievement unlocked */}
         {achievement && (
@@ -220,11 +320,13 @@ export default function WorkoutCompleteScreen() {
             style={[styles.achievementCard, {
               backgroundColor: withOpacity(c.accentPurple, 0.08),
               borderColor: withOpacity(c.accentPurple, 0.2),
+              overflow: 'hidden',
             }]}
           >
+            <LinearGradient colors={[c.accentPurple, 'transparent']} style={styles.cardBar} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
             <Text style={styles.achievementIcon}>{achievementIcon}</Text>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.achievementLabel, { color: c.textDim }]}>
+              <Text style={[styles.achievementLabel, { color: c.textMuted }]}>
                 {t('workout_complete_achievement')}
               </Text>
               <Text style={[styles.achievementName, { color: c.accentPurple }]}>
@@ -248,6 +350,34 @@ export default function WorkoutCompleteScreen() {
             {t('workout_complete_continue')}
           </Text>
         </PressableScale>
+
+        {/* Rewarded Ad CTA — visível apenas para utilizadores free com ads disponíveis */}
+        {canShow && (
+          <PressableScale
+            onPress={handleWatchAd}
+            disabled={adLoading || justRewarded}
+            style={[
+              styles.adBtn,
+              {
+                borderColor: withOpacity(c.accentYellow, 0.3),
+                backgroundColor: withOpacity(c.accentYellow, 0.06),
+                opacity: adLoading ? 0.7 : 1,
+              },
+            ]}
+          >
+            {adLoading ? (
+              <ActivityIndicator size="small" color={c.accentYellow} />
+            ) : justRewarded ? (
+              <Text style={[styles.adBtnText, { color: c.accentYellow }]}>
+                ✅ +{rewardXP} XP ganhos!
+              </Text>
+            ) : (
+              <Text style={[styles.adBtnText, { color: c.accentYellow }]}>
+                ⚡ Ver anúncio → +{rewardXP} XP  ({remaining} restantes hoje)
+              </Text>
+            )}
+          </PressableScale>
+        )}
 
         <PressableScale
           onPress={handleShare}
@@ -300,7 +430,6 @@ const styles = StyleSheet.create({
   xpLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#FFD700',
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: 4,
@@ -308,7 +437,6 @@ const styles = StyleSheet.create({
   xpNumber: {
     fontSize: 36,
     fontWeight: '900',
-    color: '#FFD700',
   },
   streakCard: {
     flexDirection: 'row',
@@ -354,6 +482,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     marginTop: 2,
   },
+  cardBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 3 },
   bottomButtons: {
     padding: 20,
     gap: 10,
@@ -376,5 +505,45 @@ const styles = StyleSheet.create({
   shareBtnText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  adBtn: {
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 14,
+    alignItems: 'center',
+  },
+  adBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  levelUpBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    width: '100%',
+    marginBottom: 10,
+  },
+  levelUpEmoji: { fontSize: 24 },
+  levelUpLabel: { fontSize: 9, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 },
+  levelUpText: { fontSize: 13, fontWeight: '800', marginTop: 1 },
+  adWatchedBadge: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 10,
+    alignItems: 'center',
+    width: '100%',
+    marginBottom: 10,
+  },
+  adWatchedText: { fontSize: 13, fontWeight: '700' },
+  workoutSubtitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginTop: -16,
+    marginBottom: 16,
+    letterSpacing: 0.3,
   },
 });

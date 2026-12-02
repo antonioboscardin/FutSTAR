@@ -37,6 +37,7 @@ export interface UserProfile {
   // Banco unificado v2
   faixaEtaria?: AgeGroup;      // Sub-8 a Sub-16 (derivado da idade)
   trilha?: string;             // "Todos" ou "Goleiro"
+  gender?: 'M' | 'F' | null;  // Género (opcional)
 }
 
 export interface ProgressRecord {
@@ -593,6 +594,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     if (levelUp && !newAchievements.includes('fase_conquistada')) {
       newAchievements.push('fase_conquistada');
+    }
+
+    // Notify newly unlocked achievements
+    const previousAchievements = state.unlockedAchievements;
+    const newlyUnlocked = newAchievements.filter(a => !previousAchievements.includes(a));
+    for (const achKey of newlyUnlocked) {
+      const ach = ACHIEVEMENTS.find(a => a.key === achKey);
+      if (ach) sendAchievementNotification(ach.name, ach.icon, ach.xp).catch(() => {});
     }
 
     cancelTodayStreakAlert().catch(() => {});

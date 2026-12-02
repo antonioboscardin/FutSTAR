@@ -19,11 +19,12 @@ import {
   saveReferralCode,
   getMyReferrals,
   checkReferralReward,
+  claimReferralReward,
   type Referral,
 } from '../services/referral';
 
 export default function ReferralScreen() {
-  const { theme, profile } = useAppContext();
+  const { theme, profile, addBonusXP } = useAppContext();
   const c = theme.colors;
   const router = useRouter();
 
@@ -62,6 +63,13 @@ export default function ReferralScreen() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleClaimReward = async () => {
+    await claimReferralReward();
+    await addBonusXP(500);
+    await loadData();
+    Alert.alert('🎉 Parabéns!', 'Desbloqueaste 7 dias de PRO grátis + 500 XP!');
+  };
+
   const handleShare = async () => {
     if (!code) return;
     try {
@@ -86,7 +94,7 @@ export default function ReferralScreen() {
           <Text style={[styles.title, { color: c.textPrimary }]}>
             🎯 {t('referral_title')}
           </Text>
-          <Text style={[styles.subtitle, { color: c.textDim }]}>
+          <Text style={[styles.subtitle, { color: c.textSecondary }]}>
             {t('referral_subtitle')}
           </Text>
         </View>
@@ -136,14 +144,36 @@ export default function ReferralScreen() {
 
           {/* Reward status */}
           {rewardInfo.rewardEarned ? (
-            <View style={[styles.rewardBadge, {
-              backgroundColor: withOpacity(c.accentPurple, 0.08),
-              borderColor: withOpacity(c.accentPurple, 0.2),
-            }]}>
-              <Text style={styles.rewardEmoji}>💎</Text>
-              <Text style={[styles.rewardText, { color: c.accentPurple }]}>
-                {t('referral_reward_earned')}
-              </Text>
+            <View>
+              <View style={[styles.rewardBadge, {
+                backgroundColor: withOpacity(c.accentPurple, 0.08),
+                borderColor: withOpacity(c.accentPurple, 0.2),
+              }]}>
+                <Text style={styles.rewardEmoji}>💎</Text>
+                <Text style={[styles.rewardText, { color: c.accentPurple }]}>
+                  {t('referral_reward_earned')}
+                </Text>
+              </View>
+              {!rewardInfo.alreadyClaimed && (
+                <PressableScale
+                  onPress={handleClaimReward}
+                  style={[styles.claimBtn, { backgroundColor: c.accentPurple }]}
+                >
+                  <Text style={[styles.claimBtnText, { color: c.textInverse }]}>
+                    🎁 Resgatar PRO Grátis (7 dias)
+                  </Text>
+                </PressableScale>
+              )}
+              {rewardInfo.alreadyClaimed && (
+                <View style={[styles.claimedBadge, {
+                  backgroundColor: withOpacity(c.accentGreen, 0.08),
+                  borderColor: withOpacity(c.accentGreen, 0.2),
+                }]}>
+                  <Text style={[styles.claimedText, { color: c.accentGreen }]}>
+                    ✅ Recompensa resgatada!
+                  </Text>
+                </View>
+              )}
             </View>
           ) : confirmedCount >= 3 ? (
             <View style={[styles.rewardBadge, {
@@ -194,14 +224,14 @@ export default function ReferralScreen() {
                     <Text style={[styles.listItemName, { color: c.textPrimary }]}>
                       {ref.name}
                     </Text>
-                    <Text style={[styles.listItemStatus, { color: c.textDim }]}>
+                    <Text style={[styles.listItemStatus, { color: c.textMuted }]}>
                       {ref.confirmed
                         ? t('referral_status_confirmed')
                         : t('referral_status_pending', { count: ref.trainingsCompleted })}
                     </Text>
                   </View>
                 </View>
-                <Text style={[styles.listItemXP, { color: ref.confirmed ? c.accentGreen : c.textDim }]}>
+                <Text style={[styles.listItemXP, { color: ref.confirmed ? c.accentGreen : c.textMuted }]}>
                   {ref.confirmed ? '+50 XP' : `${ref.trainingsCompleted}/3`}
                 </Text>
               </View>
@@ -258,6 +288,10 @@ const styles = StyleSheet.create({
   },
   rewardEmoji: { fontSize: 20 },
   rewardText: { fontSize: 13, fontWeight: '700', flex: 1 },
+  claimBtn: { borderRadius: 14, padding: 14, alignItems: 'center', marginTop: 8 },
+  claimBtnText: { fontSize: 14, fontWeight: '900' },
+  claimedBadge: { borderWidth: 1, borderRadius: 12, padding: 12, alignItems: 'center', marginTop: 8 },
+  claimedText: { fontSize: 13, fontWeight: '700' },
 
   howCard: {
     margin: 16,

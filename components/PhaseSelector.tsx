@@ -52,7 +52,7 @@ export default function PhaseSelector({
                 style={[
                   styles.phaseLabel,
                   {
-                    color: selected ? phase.color : c.textDim,
+                    color: selected ? phase.color : c.textMuted,
                     fontWeight: selected ? '900' : '600',
                   },
                 ]}
@@ -62,7 +62,7 @@ export default function PhaseSelector({
               <Text
                 style={[
                   styles.phaseSub,
-                  { color: selected ? phase.color : c.textDim },
+                  { color: selected ? phase.color : c.textMuted },
                 ]}
               >
                 {phase.subtitle}

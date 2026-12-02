@@ -1,4 +1,56 @@
 // FutStar — Sleep Tracking Service
+// Persistência local via AsyncStorage + sincronização Firestore
+
+// ── Firestore sleep log (para painel dos pais) ──────────────────────────────
+import { db } from './firebase';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+
+export interface SleepLog {
+  userId: string;
+  date: string;    // 'YYYY-MM-DD'
+  hours: number;   // 4–12
+  loggedAt: any;
+}
+
+function todayStr(): string {
+  return new Date().toISOString().split('T')[0];
+}
+
+export const logSleep = async (userId: string, hours: number): Promise<void> => {
+  const date = todayStr();
+  await setDoc(doc(db, 'sleep_logs', `${userId}_${date}`), {
+    userId,
+    date,
+    hours,
+    loggedAt: serverTimestamp(),
+  });
+};
+
+export const getTodaySleepHours = async (userId: string): Promise<number | null> => {
+  const date = todayStr();
+  const snap = await getDoc(doc(db, 'sleep_logs', `${userId}_${date}`));
+  return snap.exists() ? (snap.data().hours as number) : null;
+};
+
+export const getWeeklySleepLogs = async (userId: string): Promise<SleepLog[]> => {
+  const logs: SleepLog[] = [];
+  const now = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const date = d.toISOString().split('T')[0];
+    const snap = await getDoc(doc(db, 'sleep_logs', `${userId}_${date}`));
+    logs.push({
+      userId,
+      date,
+      hours: snap.exists() ? (snap.data().hours as number) : 0,
+      loggedAt: snap.exists() ? snap.data().loggedAt : null,
+    });
+  }
+  return logs;
+};
+// ────────────────────────────────────────────────────────────────────────────
+
 // Persistência de registros de sono via AsyncStorage
 
 import AsyncStorage from '@react-native-async-storage/async-storage';

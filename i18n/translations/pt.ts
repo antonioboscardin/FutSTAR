@@ -3,6 +3,7 @@
 export default {
   // Geral
   app_name: 'FutStar',
+  splash_subtitle: 'O teu treino começa aqui.',
   loading: 'Carregando...',
   save: 'Salvar',
   cancel: 'Cancelar',
@@ -16,10 +17,10 @@ export default {
   onboarding_skip: 'Pular',
   onboarding_start: 'Começar agora 🚀',
   onboarding_s1_title: 'Treinos profissionais\nno seu bolso',
-  onboarding_s1_sub: 'Exercícios detalhados criados para te\ntransformar no jogador que você sonha ser.',
+  onboarding_s1_sub: 'Exercícios detalhados criados para te\ntransformar no atleta que você sonha ser.',
   onboarding_s2_title: 'Qual seu\nobjetivo?',
   onboarding_s2_sub: 'Escolha o que mais quer melhorar.\nIsso nos ajuda a personalizar seu treino.',
-  onboarding_s3_title: 'Compete com jogadores\ndo mundo todo',
+  onboarding_s3_title: 'Compete com atletas\ndo mundo todo',
   onboarding_s3_sub: 'Ranking, conquistas e XP.\nSua evolução nunca mais será invisível.',
   onboarding_s4_title: 'Nunca perca\num treino',
   onboarding_s4_sub: 'Ative as notificações para receber\nlembretes diários e manter seu streak.',
@@ -35,15 +36,16 @@ export default {
   cadastro_title: 'Crie seu perfil',
   cadastro_sub: 'Vamos configurar tudo pra você',
   cadastro_photo_hint: 'Toca pra adicionar foto (opcional)',
-  cadastro_name_label: '⚡ Nome do jogador',
+  cadastro_name_label: '⚡ Nome do atleta',
   cadastro_name_placeholder: 'Como te chamam em campo?',
   cadastro_name_min: 'Mínimo 2 letras',
   cadastro_age_label: '🎂 Sua idade',
-  cadastro_theme_kids: 'Tema KIDS ativado — cores vibrantes e diversão!',
-  cadastro_theme_pro: 'Tema PRO ativado — visual profissional e sério',
+  cadastro_theme_kids: 'Tema Claro ativado — cores vibrantes e diversão!',
+  cadastro_theme_pro: 'Tema Escuro ativado — visual profissional e sério',
+  cadastro_theme_choose: 'Qual tema preferes?',
   cadastro_submit: 'Criar meu perfil ⚡',
   cadastro_saving: 'Salvando...',
-  cadastro_name: 'Nome do jogador',
+  cadastro_name: 'Nome do atleta',
   cadastro_age: 'Sua idade',
   cadastro_error_title: 'Erro',
   cadastro_error_msg: 'Não foi possível salvar o perfil.',
@@ -58,7 +60,7 @@ export default {
   quiz_choose_title: 'Escolha sua posição',
   quiz_choose_sub: 'Toque na posição que mais combina com você',
   quiz_suggested_badge: 'Sugerida ✨',
-  quiz_famous_players: '⭐ Jogadores na mesma posição',
+  quiz_famous_players: '⭐ Atletas na mesma posição',
 
   // Tabs
   tab_treinos: 'Treinos',
@@ -110,18 +112,35 @@ export default {
   progresso_no_history: 'Nenhum treino marcado ainda.',
   progresso_pct: '%{pct}% do plano concluído',
   progresso_empty: 'Nenhum treino marcado ainda.',
+  progresso_title: '📊 Progresso',
+  progresso_current_level: 'NÍVEL ATUAL',
+  progresso_level_of: 'Nível %{current} de %{total}',
+  progresso_week: 'Semana',
+  progresso_workouts: 'Treinos',
+  progresso_level_progress_label: 'PROGRESSO NO NÍVEL',
+  progresso_level_sub: '%{pct}% concluído · %{remaining} treinos restantes',
+  progresso_roadmap_title: 'ROADMAP',
+  progresso_achievements_count: 'CONQUISTAS (%{done}/%{total})',
+  progresso_watch_ad: '🎬 Assistir anúncio → +50 XP',
+  progresso_recent_workouts: 'ÚLTIMOS TREINOS',
+  progresso_no_workouts_yet: 'Nenhum treino concluído ainda — comece hoje!',
 
   // Ranking
   ranking_title: 'Ranking',
-  ranking_sub: 'Sua posição entre os jogadores',
+  ranking_sub: 'Sua posição entre os atletas',
   ranking_sub_personal: 'Sua evolução pessoal no futebol',
-  ranking_top: 'Top Jogadores',
-  ranking_you: 'Você',
+  ranking_top: 'Top Atletas',
   ranking_league: 'Liga',
   ranking_score: 'Pontuação',
   ranking_next_league: 'Próxima liga',
   ranking_scoring_title: 'Como funciona a pontuação',
   ranking_scoring_desc: 'XP dos treinos + (streak × 50) + (conquistas × 100) = sua pontuação total.',
+  ranking_general_label: 'RANKING GERAL',
+  ranking_you: '(você)',
+  ranking_xp_total: 'XP Total',
+  ranking_streak: 'Streak',
+  ranking_conquistas_modal: 'CONQUISTAS',
+  ranking_close: 'Fechar',
   ranking_personal_stats: 'Suas estatísticas',
   ranking_stat_trainings: 'Treinos',
   ranking_stat_best_streak: 'Melhor streak',
@@ -148,8 +167,8 @@ export default {
   // Perfil
   perfil_years: '%{age} anos',
   perfil_settings: 'Configurações',
-  perfil_theme_to_kids: '⚽ Trocar para tema KIDS',
-  perfil_theme_to_pro: '🌙 Trocar para tema PRO',
+  perfil_theme_to_kids: '☀️ Trocar para tema Claro',
+  perfil_theme_to_pro: '🌙 Trocar para tema Escuro',
   perfil_notif_on: '🔔 Notificações: ATIVADAS',
   perfil_notif_off: '🔕 Notificações: DESATIVADAS',
   perfil_reminder: '⏰ Lembrete diário: %{hour}h',
@@ -181,7 +200,7 @@ export default {
   perfil_notif_denied_title: 'Permissão negada',
   perfil_notif_denied_msg: 'Ativa as notificações nas configurações do celular.',
   perfil_theme_label: 'Tema %{mode}',
-  perfil_player: 'Jogador',
+  perfil_player: 'Atleta',
   perfil_level: 'Nível %{level}',
   perfil_streak: 'Streak',
   perfil_trainings: 'Treinos',
@@ -210,6 +229,11 @@ export default {
   sono_tip_ok: '⚠️ Quase lá! Tente dormir 30 min mais cedo pra atingir as 8h.',
   sono_tip_low: '😴 Sono abaixo do ideal. Seu treino e foco vão sofrer. Tente melhorar!',
   sono_tip_critical: '🚨 Sono muito curto! Menos de 6h prejudica crescimento e performance.',
+  sono_phone_label: '📵 Celular:',
+  sono_sleep_label: '🌙 Dormir:',
+  sono_important_pre: 'Coloca o carregador do celular ',
+  sono_important_bold: 'fora do quarto',
+  sono_important_post: '. Se o celular não está no quarto, não tem tentação. Usa despertador de verdade no começo.',
 
   // Nutrição
   nutricao_title: 'Nutrição Básica',
@@ -246,8 +270,8 @@ export default {
   pais_days_trained: 'Dias treinados',
   pais_avg_sleep: 'Sono médio',
   pais_controls: 'Controles Parentais',
-  pais_kids_locked: 'Modo KIDS bloqueado (filho não pode trocar)',
-  pais_kids_unlocked: 'Modo KIDS desbloqueado',
+  pais_kids_locked: 'Modo Claro bloqueado (filho não pode trocar)',
+  pais_kids_unlocked: 'Modo Claro desbloqueado',
   pais_time_limit: 'Limite diário',
   pais_science_title: 'Por que estes exercícios fazem bem?',
   pais_science_phase1: '🏃 Coordenação motora',
@@ -321,7 +345,7 @@ export default {
   premium_terms: 'Termos de Uso',
   premium_privacy: 'Política de Privacidade',
   premium_disclaimer: 'A assinatura será renovada automaticamente. Cancele a qualquer momento nas configurações da loja.',
-  premium_success_title: '🎉 Bem-vindo ao Premium!',
+  premium_success_title: '🎉 Você agora é Premium!',
   premium_success_msg: 'Agora você tem acesso a todos os recursos exclusivos.',
   premium_error_title: 'Erro',
   premium_error_generic: 'Algo deu errado. Tente novamente.',
@@ -350,12 +374,12 @@ export default {
 
   // Elite phase
   treinos_elite_title: 'Fase Elite ⚡',
-  treinos_elite_sub: 'Treinos avançados para jogadores que querem mais. Exclusivo Premium.',
+  treinos_elite_sub: 'Treinos avançados para atletas que querem mais. Exclusivo Premium.',
   treinos_elite_coming: 'Em breve — novos treinos de nível elite chegando!',
 
   // Comum
   common_ok: 'OK',
-  common_player: 'Jogador',
+  common_player: 'Atleta',
   common_level: 'Nível',
 
   // Consentimento
@@ -430,7 +454,7 @@ export default {
   workout_complete_achievement: 'Conquista desbloqueada!',
   workout_complete_continue: 'Continuar',
   workout_complete_share: 'Compartilhar',
-  workout_complete_share_msg: '⚽🔥 Acabei meu treino no FutSTAR!\n+{{xp}} XP hoje · {{streak}} dias de streak · {{total}} XP total\n\nBaixe o app: futstar.app',
+  workout_complete_share_msg: '⚽🔥 Acabei meu treino no FutSTAR!\n+%{xp} XP hoje · %{streak} dias de streak · %{total} XP total\n\nBaixe o app: futstar.app',
 
   // Cadastro — Referral
   cadastro_referral: 'Código de indicação (opcional)',
@@ -481,4 +505,69 @@ export default {
   bug_whatsapp_error_title: 'WhatsApp não encontrado',
   bug_whatsapp_error_msg: 'Instale o WhatsApp para enviar o report ou envie um e-mail para futstar.app@gmail.com',
   bug_info: 'Sua mensagem será enviada diretamente para nossa equipe via WhatsApp. Respondemos em até 24h!',
+  not_found_oops: 'Oops!',
+  not_found_title: 'Tela não encontrada',
+  not_found_back: 'Voltar ao início',
+  pais_unlimited: 'Ilimitado',
+  treinos_level_label: 'NÍVEL',
+  treinos_count_label: 'treinos',
+  treinos_today_label: 'TREINO DO DIA',
+  treinos_phases_label: 'FASES DO TREINO',
+  treinos_completed_btn: '✅ Treino Concluído!',
+  treinos_saving: 'Salvando...',
+  treinos_complete_btn: '🚀 Concluir Treino',
+  treinos_lock_hint: '🔒 Veja todas as fases do treino para concluir (%{seen}/%{total})',
+  treinos_exercises: 'exercícios',
+  treinos_series: 'séries',
+  treinos_rest_abbr: 'desc.',
+  treinos_tip_label: '💡 Dica',
+  treinos_mistake_label: '⚠️ Erro comum',
+
+  // Sleep card
+  sleep_card_title: 'Recuperação 🌙',
+  sleep_card_subtitle: 'Quantas horas dormiste ontem?',
+  sleep_card_save: 'Registrar',
+  sleep_card_logged: 'registradas de sono',
+  sleep_hours_unit: 'h',
+
+  // Parents panel
+  parents_sleep_week: 'Sono da semana',  parents_sleep_avg: 'Média: %{hours}h',
+  parents_training_week: 'Treinos essa semana',
+  parents_training_days: '%{count} de %{total} dias',
+
+  // Training Calendar
+  calendar_title: 'Histórico de Treinos',
+  calendar_weeks: 'últimas %{count} semanas',
+
+  // Daily Challenge
+  daily_challenge_label: 'DESAFIO DO DIA',
+  daily_challenge_accept: '⚡ Aceitar Desafio',
+  daily_challenge_done: '✓ Missão cumprida!',
+  daily_challenge_xp: '+%{xp} XP conquistados',
+  daily_challenge_meta: '%{min} min',
+
+  // Division / BirthDate
+  division_label: 'Divisão',
+  division_add_birth: '+ Adicionar nascimento',
+  division_birthdate: 'Data de nascimento',
+  division_save: 'Guardar',
+  division_invalid_date: 'Data inválida',
+
+  // Weekly Goal
+  weekly_goal_set: 'Definir meta semanal',
+  weekly_goal_progress: '%{current}/%{goal} treinos esta semana',
+  weekly_goal_done: '🏆 Meta atingida!',
+  weekly_goal_great: 'Excelente semana!',
+  weekly_goal_remaining: '%{n} dia(s) restante(s)',
+
+  // Birthday Modal
+  birthday_title: '🎂 Feliz Aniversário!',
+  birthday_sub: 'Bora treinar no teu dia!',
+  birthday_xp: '+50 XP de Bónus',
+  birthday_btn: '🎉 Vamos lá!',
+
+  // PRO Workouts
+  pro_workouts_title: 'Treinos PRO',
+  pro_workouts_unlock: 'Desbloqueia treinos profissionais por posição',
+  pro_workouts_upgrade: 'Upgrade para PRO',
 };

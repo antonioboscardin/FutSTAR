@@ -60,7 +60,7 @@ export default function PrivacyPolicyScreen() {
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Last updated */}
-        <Text style={[styles.updated, { color: c.textDim }]}>{t('privacy_updated')}</Text>
+        <Text style={[styles.updated, { color: c.textMuted }]}>{t('privacy_updated')}</Text>
 
         {sections.map((s, i) => (
           <View key={i} style={[styles.sectionCard, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>

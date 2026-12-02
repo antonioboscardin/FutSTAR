@@ -4,6 +4,8 @@
 
 import { useEffect } from 'react';
 import { StyleSheet, Text } from 'react-native';
+import { useAppContext } from '../store/progress';
+import { withOpacity } from '../constants/theme';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -21,6 +23,9 @@ interface XPFloatingProps {
 }
 
 export default function XPFloating({ amount, visible, onComplete }: XPFloatingProps) {
+  const { theme } = useAppContext();
+  const c = theme.colors;
+
   const translateY = useSharedValue(0);
   const opacity = useSharedValue(0);
   const scale = useSharedValue(0.5);
@@ -67,8 +72,17 @@ export default function XPFloating({ amount, visible, onComplete }: XPFloatingPr
   if (!visible || amount <= 0) return null;
 
   return (
-    <Animated.View style={[styles.container, animatedStyle]} pointerEvents="none">
-      <Text style={styles.text}>+{amount} XP ⚡</Text>
+    <Animated.View
+      style={[
+        styles.container,
+        animatedStyle,
+        { backgroundColor: withOpacity(c.accentYellow, 0.15), borderColor: withOpacity(c.accentYellow, 0.3) },
+      ]}
+      pointerEvents="none"
+    >
+      <Text style={[styles.text, { color: c.accentYellow, textShadowColor: withOpacity(c.accentYellow, 0.5) }]}>
+        +{amount} XP ⚡
+      </Text>
     </Animated.View>
   );
 }
@@ -79,18 +93,14 @@ const styles = StyleSheet.create({
     top: '40%',
     alignSelf: 'center',
     zIndex: 9999,
-    backgroundColor: 'rgba(255, 215, 0, 0.15)',
     borderRadius: 20,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 215, 0, 0.3)',
   },
   text: {
     fontSize: 28,
     fontWeight: '900',
-    color: '#FFD700',
-    textShadowColor: 'rgba(255, 215, 0, 0.5)',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 12,
   },

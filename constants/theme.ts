@@ -1,30 +1,22 @@
 // FutStar — Design System
-// Dois temas visuais baseados na idade do jogador:
 // KIDS (8-12 anos): claro, vibrante, divertido
-// PRO (13-17 anos): escuro, profissional, premium
+// PRO (13-17 anos): futurista premium 2027
 
 export type ThemeMode = 'kids' | 'pro';
 
 export interface ThemeColors {
-  // Backgrounds
   bgPrimary: string;
   bgCard: string;
   bgElevated: string;
   bgInput: string;
   bgOverlay: string;
-
-  // Borders
   borderDefault: string;
   borderActive: string;
-
-  // Text
   textPrimary: string;
   textSecondary: string;
   textMuted: string;
   textDim: string;
   textInverse: string;
-
-  // Accents
   accentGreen: string;
   accentBlue: string;
   accentOrange: string;
@@ -33,26 +25,18 @@ export interface ThemeColors {
   accentPurple: string;
   accentCyan: string;
   accentPink: string;
-
-  // Phase colors
   phase1: string;
   phase2: string;
   phase3: string;
   phase4: string;
-
-  // Semantic
   success: string;
   warning: string;
   error: string;
   info: string;
-
-  // Tab bar
   tabBarBg: string;
   tabBarBorder: string;
   tabActive: string;
   tabInactive: string;
-
-  // Gradients (start, end)
   headerGradient: [string, string];
   cardGradient: [string, string];
   successGradient: [string, string];
@@ -62,31 +46,31 @@ export interface ThemeTypography {
   fontFamily: string;
   fontFamilyBold: string;
   sizes: {
-    xs: number;   // 9
-    sm: number;   // 11
-    md: number;   // 13
-    lg: number;   // 16
-    xl: number;   // 20
-    xxl: number;  // 28
-    hero: number; // 44
+    xs: number;
+    sm: number;
+    md: number;
+    lg: number;
+    xl: number;
+    xxl: number;
+    hero: number;
   };
 }
 
 export interface ThemeSpacing {
-  xs: number;   // 4
-  sm: number;   // 8
-  md: number;   // 12
-  lg: number;   // 16
-  xl: number;   // 20
-  xxl: number;  // 28
+  xs: number;
+  sm: number;
+  md: number;
+  lg: number;
+  xl: number;
+  xxl: number;
 }
 
 export interface ThemeRadii {
-  sm: number;   // 8
-  md: number;   // 11
-  lg: number;   // 14
-  xl: number;   // 20
-  full: number; // 50
+  sm: number;
+  md: number;
+  lg: number;
+  xl: number;
+  full: number;
 }
 
 export interface Theme {
@@ -95,59 +79,59 @@ export interface Theme {
   typography: ThemeTypography;
   spacing: ThemeSpacing;
   radii: ThemeRadii;
-  voiceTone: 'fun' | 'serious'; // Tom de voz
+  voiceTone: 'fun' | 'serious';
 }
 
 // ============================================================
-// TEMA PRO (13-17 anos) — Escuro Premium
+// TEMA PRO — Deep Space Neural Football 2027
 // ============================================================
 const PRO_COLORS: ThemeColors = {
-  bgPrimary: '#06100a',
-  bgCard: '#0d1f17',
-  bgElevated: '#091e12',
-  bgInput: '#142a1c',
-  bgOverlay: 'rgba(6, 16, 10, 0.88)',
+  bgPrimary: '#050810',
+  bgCard: '#0B1628',
+  bgElevated: '#0F1F35',
+  bgInput: '#121E30',
+  bgOverlay: 'rgba(5, 8, 16, 0.92)',
 
-  borderDefault: 'rgba(1, 135, 95, 0.2)',
-  borderActive: 'rgba(1, 135, 95, 0.45)',
+  borderDefault: 'rgba(0, 255, 135, 0.10)',
+  borderActive: 'rgba(0, 255, 135, 0.32)',
 
-  textPrimary: '#f1f5f0',
-  textSecondary: '#a0c4b0',
-  textMuted: '#4a7a5a',
-  textDim: '#2a4a36',
-  textInverse: '#06100a',
+  textPrimary: '#FFFFFF',
+  textSecondary: 'rgba(255, 255, 255, 0.60)',
+  textMuted: 'rgba(255, 255, 255, 0.38)',
+  textDim: 'rgba(255, 255, 255, 0.20)',
+  textInverse: '#050810',
 
-  accentGreen: '#01875f',
-  accentBlue: '#38bdf8',
-  accentOrange: '#FF6B35',
-  accentRed: '#f43f5e',
-  accentYellow: '#FFD700',
-  accentPurple: '#a78bfa',
-  accentCyan: '#2aff9e',
-  accentPink: '#fb7185',
+  accentGreen: '#00FF87',
+  accentBlue: '#4D9EFF',
+  accentOrange: '#FF7043',
+  accentRed: '#FF4566',
+  accentYellow: '#FFD147',
+  accentPurple: '#B47FFF',
+  accentCyan: '#00E5FF',
+  accentPink: '#FF4D9E',
 
-  phase1: '#01875f',
-  phase2: '#38bdf8',
-  phase3: '#FF6B35',
-  phase4: '#f43f5e',
+  phase1: '#00FF87',
+  phase2: '#4D9EFF',
+  phase3: '#FF7043',
+  phase4: '#FF4566',
 
-  success: '#2aff9e',
-  warning: '#FFD700',
-  error: '#f43f5e',
-  info: '#38bdf8',
+  success: '#00FF87',
+  warning: '#FFD147',
+  error: '#FF4566',
+  info: '#4D9EFF',
 
-  tabBarBg: '#030f08',
-  tabBarBorder: 'rgba(1, 135, 95, 0.2)',
-  tabActive: '#2aff9e',
-  tabInactive: '#2a4a36',
+  tabBarBg: '#030710',
+  tabBarBorder: 'rgba(0, 255, 135, 0.12)',
+  tabActive: '#00FF87',
+  tabInactive: 'rgba(255, 255, 255, 0.28)',
 
-  headerGradient: ['#0b2218', '#06100a'],
-  cardGradient: ['#0d1f17', '#091e12'],
-  successGradient: ['#0b2218', '#0d1f17'],
+  headerGradient: ['#0A1628', '#050810'],
+  cardGradient: ['#0F1D35', '#0A1222'],
+  successGradient: ['#001A10', '#000D08'],
 };
 
 // ============================================================
-// TEMA KIDS (8-12 anos) — Claro Vibrante
+// TEMA KIDS — Claro Vibrante
 // ============================================================
 const KIDS_COLORS: ThemeColors = {
   bgPrimary: '#F0F4FF',
@@ -195,52 +179,23 @@ const KIDS_COLORS: ThemeColors = {
 };
 
 // ============================================================
-// Typography & Spacing (compartilhados com ajuste de tamanho)
+// Typography & Spacing
 // ============================================================
 const PRO_TYPOGRAPHY: ThemeTypography = {
   fontFamily: 'System',
   fontFamilyBold: 'System',
-  sizes: {
-    xs: 9,
-    sm: 11,
-    md: 13,
-    lg: 16,
-    xl: 20,
-    xxl: 28,
-    hero: 44,
-  },
+  sizes: { xs: 10, sm: 12, md: 14, lg: 17, xl: 22, xxl: 30, hero: 46 },
 };
 
 const KIDS_TYPOGRAPHY: ThemeTypography = {
   fontFamily: 'System',
   fontFamilyBold: 'System',
-  sizes: {
-    xs: 11,
-    sm: 13,
-    md: 15,
-    lg: 18,
-    xl: 24,
-    xxl: 32,
-    hero: 48,
-  },
+  sizes: { xs: 11, sm: 13, md: 15, lg: 18, xl: 24, xxl: 32, hero: 48 },
 };
 
-const SPACING: ThemeSpacing = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
-  xxl: 28,
-};
+const SPACING: ThemeSpacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 };
 
-const RADII: ThemeRadii = {
-  sm: 8,
-  md: 11,
-  lg: 14,
-  xl: 20,
-  full: 50,
-};
+const RADII: ThemeRadii = { sm: 10, md: 14, lg: 18, xl: 24, full: 50 };
 
 // ============================================================
 // Temas completos
@@ -263,22 +218,26 @@ export const KIDS_THEME: Theme = {
   voiceTone: 'fun',
 };
 
-/**
- * Seleciona o tema baseado na idade do jogador.
- * <= 12 anos → KIDS
- * >= 13 anos → PRO
- */
 export function getThemeByAge(age: number): Theme {
   return age <= 12 ? KIDS_THEME : PRO_THEME;
 }
 
 /**
- * Gera cor com opacidade a partir de um hex.
- * Exemplo: withOpacity('#4ade80', 0.1) → 'rgba(74, 222, 128, 0.1)'
+ * Gera cor com opacidade a partir de hex OU rgba.
+ * Exemplos:
+ *   withOpacity('#00FF87', 0.2) → 'rgba(0, 255, 135, 0.2)'
+ *   withOpacity('rgba(255,255,255,0.6)', 0.1) → 'rgba(255, 255, 255, 0.1)'
  */
-export function withOpacity(hex: string, opacity: number): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
+export function withOpacity(color: string, opacity: number): string {
+  if (color.startsWith('rgba(') || color.startsWith('rgb(')) {
+    const parts = color.match(/[\d.]+/g);
+    if (parts && parts.length >= 3) {
+      return `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${opacity})`;
+    }
+  }
+  const clean = color.replace('#', '');
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 }

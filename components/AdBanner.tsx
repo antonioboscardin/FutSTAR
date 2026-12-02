@@ -1,23 +1,10 @@
-// FutStar — Banner de Anúncio (Google AdMob)
-// Escondido automaticamente para assinantes premium
+// components/AdBanner.tsx
+// AdMob stub — react-native-google-mobile-ads requer build nativo (não funciona no Expo Go).
+// Quando AdMob for implementado, este arquivo será substituído pelo componente real.
+import { View } from 'react-native';
 
-import React from 'react';
-import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
-
-const AD_UNIT_ID = process.env.EXPO_PUBLIC_ADMOB_BANNER_ID || TestIds.BANNER;
-
-export function AdBanner({ isPremium }: { isPremium: boolean }) {
-  if (isPremium) return null;
-  return (
-    <BannerAd
-      unitId={AD_UNIT_ID}
-      size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-      requestOptions={{ requestNonPersonalizedAdsOnly: true }}
-    />
-  );
+export function AdBanner({ isPremium }: { isPremium?: boolean }) {
+  return <View />;
 }
 
-// Default export para manter compatibilidade com o import existente em _layout.tsx
-export default function AdBannerLegacy() {
-  return null;
-}
+export default AdBanner;

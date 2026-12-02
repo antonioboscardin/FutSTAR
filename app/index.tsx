@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { useAppContext } from '../store/progress';
 import { hasConsent } from './consent';
+import { t } from '../i18n';
 
 export default function IndexRouter() {
   const { profile, isLoaded, theme } = useAppContext();
@@ -63,8 +64,10 @@ export default function IndexRouter() {
         const consentGiven = await hasConsent();
         if (!consentGiven) {
           router.replace('/consent' as any);
-        } else if (!profile || !profile.onboardingDone) {
-          router.replace('/onboarding' as any);
+        } else if (!profile) {
+          router.replace('/cadastro' as any);
+        } else if (!profile.onboardingDone) {
+          router.replace('/quiz-posicao' as any);
         } else {
           router.replace('/(tabs)/treinos' as any);
         }
@@ -90,8 +93,8 @@ export default function IndexRouter() {
         </Text>
       </Animated.View>
 
-      <Animated.Text style={[styles.subtitle, { color: c.textDim, opacity: subOpacity }]}>
-        Treine como um craque
+      <Animated.Text style={[styles.subtitle, { color: c.textSecondary, opacity: subOpacity }]}>
+        {t('splash_subtitle')}
       </Animated.Text>
     </Animated.View>
   );

@@ -68,7 +68,7 @@ export default function ExerciseCard({
 
             {/* Duration */}
             {exercise.duration && exercise.duration !== '-' && (
-              <Text style={[styles.metaText, { color: c.textDim }]}>
+              <Text style={[styles.metaText, { color: c.textMuted }]}>
                 ⏱ {exercise.duration}
               </Text>
             )}
@@ -88,7 +88,7 @@ export default function ExerciseCard({
         </View>
 
         {/* Expand indicator */}
-        <Text style={[styles.expandArrow, { color: isExpanded ? dayColor : c.textDim }]}>
+        <Text style={[styles.expandArrow, { color: isExpanded ? dayColor : c.textMuted }]}>
           {isExpanded ? '▲' : '▼'}
         </Text>
       </View>

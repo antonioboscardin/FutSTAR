@@ -180,3 +180,21 @@ export const SEED_PLAYERS: SeedPlayer[] = [
   { id: 'seed_11', nickname: 'Madu_Defense',   position: 'Zagueiro',     xp: 240,  streak: 2,  isSeed: true },
   { id: 'seed_12', nickname: 'Léo_Paredão',    position: 'Goleiro',      xp: 120,  streak: 1,  isSeed: true },
 ];
+
+export function getDynamicSeedPlayers(): SeedPlayer[] {
+  // Use day of year as seed so values change daily but are consistent within a day
+  const now = new Date();
+  const dayOfYear = Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);
+
+  return SEED_PLAYERS.map((player, idx) => {
+    // Deterministic pseudo-random variation: ±5% of base XP, changes daily
+    const seed = (dayOfYear * 31 + idx * 17) % 100;
+    const variation = Math.floor((seed - 50) * player.xp * 0.05 / 50);
+    const dynamicStreak = Math.max(0, player.streak + ((dayOfYear + idx) % 3) - 1);
+    return {
+      ...player,
+      xp: Math.max(50, player.xp + variation),
+      streak: dynamicStreak,
+    };
+  });
+}

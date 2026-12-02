@@ -1,11 +1,9 @@
-// FutStar — Tela Premium (Upgrade)
-// Visual impactante com gradient, animações, planos mensal/anual
-// 💎 pulse, stagger benefits, PressableScale buttons
-
+// FutStar — Tela Premium Redesenhada
+// Hero verde impactante + prova social + CTA anual dominante
 import { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
-  TouchableOpacity, Alert, Linking, Animated,
+  TouchableOpacity, Alert, Linking, Animated, Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -17,9 +15,9 @@ import { PREMIUM_PLANS, PREMIUM_BENEFITS } from '../services/premium';
 import { t } from '../i18n';
 import PressableScale from '../components/PressableScale';
 
-// Links — trocar em produção
 const TERMS_URL = 'https://futstar.app/terms';
 const PRIVACY_URL = 'https://futstar.app/privacy';
+const { width: SCREEN_W } = Dimensions.get('window');
 
 export default function PremiumScreen() {
   const router = useRouter();
@@ -29,81 +27,31 @@ export default function PremiumScreen() {
   const [purchasing, setPurchasing] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
 
-  // 💎 Pulsating animation
   const gemPulse = useRef(new Animated.Value(1)).current;
-  // Stagger fade-in for benefits
-  const benefitAnims = useRef(
-    PREMIUM_BENEFITS.map(() => new Animated.Value(0))
-  ).current;
-  // Plans slide-up
-  const plansSlide = useRef(new Animated.Value(30)).current;
-  const plansOpacity = useRef(new Animated.Value(0)).current;
-  // Hero entry
-  const heroScale = useRef(new Animated.Value(0.8)).current;
   const heroOpacity = useRef(new Animated.Value(0)).current;
+  const heroTranslate = useRef(new Animated.Value(20)).current;
+  const contentOpacity = useRef(new Animated.Value(0)).current;
+  const benefitAnims = useRef(PREMIUM_BENEFITS.map(() => new Animated.Value(0))).current;
 
   useEffect(() => {
-    // 1. Hero entry
     Animated.parallel([
-      Animated.spring(heroScale, {
-        toValue: 1,
-        friction: 6,
-        tension: 60,
-        useNativeDriver: true,
-      }),
-      Animated.timing(heroOpacity, {
-        toValue: 1,
-        duration: 400,
-        useNativeDriver: true,
-      }),
+      Animated.timing(heroOpacity, { toValue: 1, duration: 500, useNativeDriver: true }),
+      Animated.spring(heroTranslate, { toValue: 0, friction: 7, tension: 50, useNativeDriver: true }),
     ]).start();
 
-    // 2. 💎 Pulse loop
-    const pulse = Animated.loop(
+    Animated.loop(
       Animated.sequence([
-        Animated.timing(gemPulse, {
-          toValue: 1.18,
-          duration: 1200,
-          useNativeDriver: true,
-        }),
-        Animated.timing(gemPulse, {
-          toValue: 1,
-          duration: 1200,
-          useNativeDriver: true,
-        }),
+        Animated.timing(gemPulse, { toValue: 1.15, duration: 1000, useNativeDriver: true }),
+        Animated.timing(gemPulse, { toValue: 1, duration: 1000, useNativeDriver: true }),
       ])
-    );
-    pulse.start();
+    ).start();
 
-    // 3. Stagger benefits
-    const benefitAnimations = benefitAnims.map((anim, i) =>
-      Animated.timing(anim, {
-        toValue: 1,
-        duration: 300,
-        delay: 400 + i * 80,
-        useNativeDriver: true,
-      })
-    );
-    Animated.stagger(80, benefitAnimations).start();
-
-    // 4. Plans slide-up
     setTimeout(() => {
-      Animated.parallel([
-        Animated.spring(plansSlide, {
-          toValue: 0,
-          friction: 8,
-          tension: 60,
-          useNativeDriver: true,
-        }),
-        Animated.timing(plansOpacity, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    }, 600);
-
-    return () => pulse.stop();
+      Animated.timing(contentOpacity, { toValue: 1, duration: 400, useNativeDriver: true }).start();
+      Animated.stagger(70, benefitAnims.map(anim =>
+        Animated.spring(anim, { toValue: 1, friction: 7, tension: 60, useNativeDriver: true })
+      )).start();
+    }, 300);
   }, []);
 
   const handlePurchase = async (planId: string) => {
@@ -140,245 +88,293 @@ export default function PremiumScreen() {
     }
   };
 
-  // Já é premium — mostrar status
+  const annualPlan = PREMIUM_PLANS.find(p => p.type === 'annual') ?? PREMIUM_PLANS[0];
+  const monthlyPlan = PREMIUM_PLANS.find(p => p.type !== 'annual') ?? PREMIUM_PLANS[1];
+
   if (isPremium) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
-        <View style={styles.premiumActive}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <Text style={[styles.backText, { color: c.textMuted }]}>← {t('back')}</Text>
+      <SafeAreaView style={[s.safe, { backgroundColor: c.bgPrimary }]}>
+        <View style={s.activeCtr}>
+          <TouchableOpacity onPress={() => router.back()} style={s.backBtn}>
+            <Text style={[s.backTxt, { color: c.textMuted }]}>← {t('back')}</Text>
           </TouchableOpacity>
-          <Animated.Text style={[styles.activeEmoji, { transform: [{ scale: gemPulse }] }]}>
-            💎
-          </Animated.Text>
-          <Text style={[styles.activeTitle, { color: c.accentPurple }]}>
-            {t('premium_active_title')}
-          </Text>
-          <Text style={[styles.activeSub, { color: c.textSecondary }]}>
-            {t('premium_active_sub')}
-          </Text>
+          <Animated.Text style={[s.activeEmoji, { transform: [{ scale: gemPulse }] }]}>💎</Animated.Text>
+          <Text style={[s.activeTitle, { color: c.accentGreen }]}>{t('premium_active_title')}</Text>
+          <Text style={[s.activeSub, { color: c.textSecondary }]}>{t('premium_active_sub')}</Text>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Back */}
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={[styles.backText, { color: c.textMuted }]}>← {t('back')}</Text>
-        </TouchableOpacity>
+    <SafeAreaView style={[s.safe, { backgroundColor: c.bgPrimary }]}>
+      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
 
-        {/* Hero gradient */}
-        <Animated.View style={{
-          transform: [{ scale: heroScale }],
-          opacity: heroOpacity,
-        }}>
+        {/* ── HERO ── */}
+        <Animated.View style={{ opacity: heroOpacity, transform: [{ translateY: heroTranslate }] }}>
           <LinearGradient
-            colors={[
-              withOpacity(c.accentPurple, 0.15),
-              withOpacity(c.accentYellow, 0.08),
-              c.bgPrimary,
-            ]}
-            style={styles.hero}
-            start={{ x: 0.2, y: 0 }}
-            end={{ x: 0.8, y: 1 }}
+            colors={[c.accentGreen, '#00C060', c.bgPrimary]}
+            style={s.hero}
+            start={{ x: 0.3, y: 0 }}
+            end={{ x: 0.7, y: 1 }}
           >
-            <Animated.Text style={[styles.heroEmoji, { transform: [{ scale: gemPulse }] }]}>
-              💎
+            {/* Botão Fechar */}
+            <TouchableOpacity onPress={() => router.back()} style={s.closeBtn}>
+              <Text style={s.closeTxt}>✕</Text>
+            </TouchableOpacity>
+
+            <Animated.Text style={[s.heroEmoji, { transform: [{ scale: gemPulse }] }]}>
+              ⚡
             </Animated.Text>
-            <Text style={[styles.heroTitle, { color: c.textPrimary }]}>
-              {t('premium_title')}
-            </Text>
-            <Text style={[styles.heroSub, { color: c.textSecondary }]}>
-              {t('premium_sub')}
-            </Text>
+            <Text style={s.heroTitle}>FutStar PRO</Text>
+            <Text style={s.heroSub}>Treina como profissional.{'\n'}Evolui sem limite.</Text>
+
+            {/* Social proof */}
+            <View style={s.socialRow}>
+              <View style={s.socialBadge}>
+                <Text style={s.socialTxt}>🔥 +2.300 jogadores PRO</Text>
+              </View>
+              <View style={s.socialBadge}>
+                <Text style={s.socialTxt}>⭐ 4.9 / 5</Text>
+              </View>
+            </View>
           </LinearGradient>
         </Animated.View>
 
-        <View style={styles.content}>
-          {/* Benefits */}
-          <Text style={[styles.sectionLabel, { color: c.textMuted }]}>
-            {t('premium_benefits_title')}
-          </Text>
+        <Animated.View style={[s.content, { opacity: contentOpacity }]}>
 
-          {PREMIUM_BENEFITS.map((b, i) => (
-            <Animated.View
-              key={i}
-              style={{
+          {/* ── BENEFÍCIOS ── */}
+          <Text style={[s.sectionLbl, { color: c.textMuted }]}>O QUE VOCÊ GANHA</Text>
+          <View style={s.benefitsGrid}>
+            {PREMIUM_BENEFITS.map((b, i) => (
+              <Animated.View key={i} style={[s.benefitCard, {
+                backgroundColor: c.bgCard,
+                borderColor: withOpacity(c.accentGreen, 0.15),
                 opacity: benefitAnims[i],
-                transform: [{
-                  translateY: benefitAnims[i].interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [12, 0],
-                  }),
-                }],
-              }}
-            >
-              <View
-                style={[styles.benefitRow, {
-                  backgroundColor: c.bgCard,
-                  borderColor: c.borderDefault,
-                }]}
-              >
-                <Text style={styles.benefitIcon}>{b.icon}</Text>
-                <Text style={[styles.benefitText, { color: c.textPrimary }]}>
-                  {t(b.labelKey)}
-                </Text>
-                <Text style={[styles.benefitCheck, { color: c.accentGreen }]}>✓</Text>
-              </View>
-            </Animated.View>
-          ))}
+                transform: [{ scale: benefitAnims[i].interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }],
+              }]}>
+                <View style={[s.benefitIconCircle, { backgroundColor: withOpacity(c.accentGreen, 0.12) }]}>
+                  <Text style={s.benefitEmoji}>{b.icon}</Text>
+                </View>
+                <Text style={[s.benefitTxt, { color: c.textPrimary }]}>{t(b.labelKey)}</Text>
+              </Animated.View>
+            ))}
+          </View>
 
-          {/* Plans */}
-          <Animated.View style={{
-            opacity: plansOpacity,
-            transform: [{ translateY: plansSlide }],
-          }}>
-            <Text style={[styles.sectionLabel, { color: c.textMuted, marginTop: 16 }]}>
-              {t('premium_choose_plan')}
+          {/* ── COMPARATIVO FREE VS PRO ── */}
+          <View style={[s.compareCard, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
+            <Text style={[s.sectionLbl, { color: c.textMuted, marginBottom: 10 }]}>
+              FREE VS PRO
             </Text>
 
-            {PREMIUM_PLANS.map((plan) => (
-              <PressableScale
-                key={plan.id}
-                disabled={purchasing !== null}
-                onPress={() => handlePurchase(plan.id)}
-                scaleDown={0.97}
-                style={[styles.planCard, {
-                  backgroundColor: plan.popular
-                    ? withOpacity(c.accentPurple, 0.08)
-                    : c.bgCard,
-                  borderColor: plan.popular
-                    ? withOpacity(c.accentPurple, 0.3)
-                    : c.borderDefault,
-                  borderWidth: plan.popular ? 2 : 1,
+            {/* Header row */}
+            <View style={s.compareHeader}>
+              <View style={{ flex: 2 }} />
+              <View style={[s.compareCol, { backgroundColor: withOpacity(c.accentPurple, 0.08), borderColor: withOpacity(c.accentPurple, 0.2) }]}>
+                <Text style={[s.compareColLabel, { color: c.textMuted }]}>Free</Text>
+              </View>
+              <View style={[s.compareCol, { backgroundColor: withOpacity(c.accentPurple, 0.15), borderColor: withOpacity(c.accentPurple, 0.4) }]}>
+                <Text style={[s.compareColLabel, { color: c.accentPurple }]}>💎 PRO</Text>
+              </View>
+            </View>
+
+            {/* Rows */}
+            {[
+              { label: 'Sem anúncios',         free: '✗', pro: '✓' },
+              { label: 'Treinos ilimitados',   free: '✓', pro: '✓' },
+              { label: 'Nutrição PRO',         free: 'Básico', pro: 'Completo' },
+              { label: 'Área dos Pais',        free: '✗', pro: '✓' },
+              { label: 'Histórico completo',   free: '10 dias', pro: 'Ilimitado' },
+              { label: 'Suporte prioritário',  free: '✗', pro: '✓' },
+            ].map((row, i) => (
+              <View
+                key={i}
+                style={[s.compareRow, {
+                  backgroundColor: i % 2 === 0 ? 'transparent' : withOpacity(c.bgPrimary, 0.5),
+                  borderTopColor: c.borderDefault,
                 }]}
               >
-                {/* Popular badge */}
-                {plan.popular && (
-                  <View style={[styles.popularBadge, { backgroundColor: c.accentPurple }]}>
-                    <Text style={styles.popularBadgeText}>⭐ {t('premium_most_popular')}</Text>
-                  </View>
-                )}
+                <Text style={[s.compareRowLabel, { color: c.textSecondary, flex: 2 }]} numberOfLines={1}>
+                  {row.label}
+                </Text>
+                <View style={s.compareCol}>
+                  <Text style={[s.compareValue, {
+                    color: row.free === '✓' ? c.accentGreen : c.textMuted,
+                  }]}>
+                    {row.free}
+                  </Text>
+                </View>
+                <View style={s.compareCol}>
+                  <Text style={[s.compareValue, { color: c.accentPurple, fontWeight: '900' }]}>
+                    {row.pro}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
 
-                <View style={styles.planRow}>
-                  <View style={styles.planInfo}>
-                    <Text style={[styles.planType, { color: plan.popular ? c.accentPurple : c.textPrimary }]}>
-                      {plan.type === 'annual' ? t('premium_plan_annual') : t('premium_plan_monthly')}
-                    </Text>
-                    <Text style={[styles.planPrice, { color: c.textPrimary }]}>
-                      {plan.priceLabel}
-                    </Text>
-                    <Text style={[styles.planPerMonth, { color: c.textDim }]}>
-                      {plan.pricePerMonth}/{t('premium_per_month')}
-                    </Text>
-                  </View>
+          {/* ── PLANO ANUAL (CTA PRINCIPAL) ── */}
+          <Text style={[s.sectionLbl, { color: c.textMuted, marginTop: 20 }]}>ESCOLHA SEU PLANO</Text>
 
-                  <View style={styles.planAction}>
-                    {plan.savings && (
-                      <View style={[styles.savingsBadge, { backgroundColor: withOpacity(c.accentGreen, 0.12) }]}>
-                        <Text style={[styles.savingsText, { color: c.accentGreen }]}>
-                          -{plan.savings}
-                        </Text>
-                      </View>
-                    )}
-                    <View style={[styles.selectBtn, {
-                      backgroundColor: plan.popular ? c.accentPurple : withOpacity(c.accentGreen, 0.12),
-                    }]}>
-                      <Text style={[styles.selectBtnText, {
-                        color: plan.popular ? c.textInverse : c.accentGreen,
-                      }]}>
-                        {purchasing === plan.id ? t('loading') : t('premium_select')}
-                      </Text>
+          <PressableScale
+            disabled={purchasing !== null}
+            onPress={() => handlePurchase(annualPlan.id)}
+            scaleDown={0.97}
+          >
+            <LinearGradient
+              colors={[c.accentGreen, '#00B050']}
+              style={s.annualCard}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+            >
+              <View style={s.annualTop}>
+                <View>
+                  <Text style={s.annualLabel}>ANUAL — MELHOR VALOR</Text>
+                  <Text style={s.annualPrice}>{annualPlan.priceLabel}</Text>
+                  <Text style={s.annualPerMonth}>
+                    {annualPlan.pricePerMonth}/{t('premium_per_month')}
+                  </Text>
+                </View>
+                <View style={s.annualRight}>
+                  {annualPlan.savings && (
+                    <View style={s.savingsBubble}>
+                      <Text style={s.savingsTxt}>-{annualPlan.savings}</Text>
                     </View>
+                  )}
+                  <View style={s.annualBtn}>
+                    <Text style={s.annualBtnTxt}>
+                      {purchasing === annualPlan.id ? '...' : 'ASSINAR →'}
+                    </Text>
                   </View>
                 </View>
-              </PressableScale>
-            ))}
-          </Animated.View>
+              </View>
+            </LinearGradient>
+          </PressableScale>
+
+          {/* ── PLANO MENSAL (secundário) ── */}
+          <PressableScale
+            disabled={purchasing !== null}
+            onPress={() => handlePurchase(monthlyPlan.id)}
+            scaleDown={0.97}
+          >
+            <View style={[s.monthlyCard, {
+              backgroundColor: c.bgCard,
+              borderColor: c.borderDefault,
+              overflow: 'hidden',
+            }]}>
+              <LinearGradient
+                colors={[c.accentBlue, 'transparent']}
+                style={s.cardBar}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              />
+              <View>
+                <Text style={[s.monthlyLabel, { color: c.textSecondary }]}>
+                  {t('premium_plan_monthly')}
+                </Text>
+                <Text style={[s.monthlyPrice, { color: c.textPrimary }]}>
+                  {monthlyPlan.priceLabel}
+                </Text>
+              </View>
+              <Text style={[s.monthlyAction, { color: c.textSecondary }]}>
+                {purchasing === monthlyPlan.id ? t('loading') : t('premium_select')} →
+              </Text>
+            </View>
+          </PressableScale>
+
+          {/* ── FRASE DE IMPACTO ── */}
+          <View style={[s.quoteBox, { backgroundColor: withOpacity(c.accentGreen, 0.06), borderColor: withOpacity(c.accentGreen, 0.15) }]}>
+            <Text style={[s.quoteTxt, { color: c.textSecondary }]}>
+              💬 "Jogadores PRO completam <Text style={{ color: c.accentGreen, fontWeight: '800' }}>3× mais treinos</Text> e evoluem mais rápido."
+            </Text>
+          </View>
 
           {/* Restore */}
-          <TouchableOpacity
-            onPress={handleRestore}
-            disabled={restoring}
-            style={styles.restoreBtn}
-          >
-            <Text style={[styles.restoreText, { color: c.textDim }]}>
+          <TouchableOpacity onPress={handleRestore} disabled={restoring} style={s.restoreBtn}>
+            <Text style={[s.restoreTxt, { color: c.textMuted }]}>
               {restoring ? t('loading') : t('premium_restore')}
             </Text>
           </TouchableOpacity>
 
-          {/* Legal links */}
-          <View style={styles.legalRow}>
+          {/* Legal */}
+          <View style={s.legalRow}>
             <TouchableOpacity onPress={() => Linking.openURL(TERMS_URL)}>
-              <Text style={[styles.legalText, { color: c.textDim }]}>
-                {t('premium_terms')}
-              </Text>
+              <Text style={[s.legalTxt, { color: c.textMuted }]}>{t('premium_terms')}</Text>
             </TouchableOpacity>
-            <Text style={[styles.legalDot, { color: c.textDim }]}>·</Text>
+            <Text style={[s.legalDot, { color: c.textMuted }]}>·</Text>
             <TouchableOpacity onPress={() => Linking.openURL(PRIVACY_URL)}>
-              <Text style={[styles.legalText, { color: c.textDim }]}>
-                {t('premium_privacy')}
-              </Text>
+              <Text style={[s.legalTxt, { color: c.textMuted }]}>{t('premium_privacy')}</Text>
             </TouchableOpacity>
           </View>
-
-          <Text style={[styles.disclaimer, { color: c.textDim }]}>
-            {t('premium_disclaimer')}
-          </Text>
-
+          <Text style={[s.disclaimer, { color: c.textMuted }]}>{t('premium_disclaimer')}</Text>
           <View style={{ height: 40 }} />
-        </View>
+        </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { paddingBottom: 40 },
-  backBtn: { padding: 16, paddingBottom: 0 },
-  backText: { fontSize: 13, fontWeight: '600' },
   // Hero
-  hero: { alignItems: 'center', padding: 28, paddingTop: 16 },
-  heroEmoji: { fontSize: 56, marginBottom: 8 },
-  heroTitle: { fontSize: 24, fontWeight: '900', textAlign: 'center' },
-  heroSub: { fontSize: 14, textAlign: 'center', marginTop: 6, lineHeight: 22 },
+  hero: { paddingTop: 20, paddingBottom: 32, paddingHorizontal: 20, alignItems: 'center', minHeight: 260 },
+  closeBtn: { position: 'absolute', top: 14, left: 14, padding: 8 },
+  closeTxt: { color: 'rgba(0,0,0,0.5)', fontSize: 18, fontWeight: '700' },
+  heroEmoji: { fontSize: 52, marginBottom: 8, marginTop: 24 },
+  heroTitle: { fontSize: 30, fontWeight: '900', color: '#000', letterSpacing: -0.5 },
+  heroSub: { fontSize: 15, color: 'rgba(0,0,0,0.65)', textAlign: 'center', marginTop: 6, lineHeight: 22 },
+  socialRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  socialBadge: { backgroundColor: 'rgba(0,0,0,0.15)', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
+  socialTxt: { color: '#000', fontSize: 12, fontWeight: '700' },
   // Content
   content: { padding: 16 },
-  sectionLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 },
-  // Benefits
-  benefitRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 6, gap: 10 },
-  benefitIcon: { fontSize: 18 },
-  benefitText: { flex: 1, fontSize: 13, fontWeight: '600' },
-  benefitCheck: { fontSize: 16, fontWeight: '900' },
-  // Plans
-  planCard: { borderRadius: 16, padding: 16, marginBottom: 10, overflow: 'hidden' },
-  popularBadge: { position: 'absolute', top: 0, right: 0, borderBottomLeftRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
-  popularBadgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
-  planRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  planInfo: { flex: 1 },
-  planType: { fontSize: 14, fontWeight: '800' },
-  planPrice: { fontSize: 20, fontWeight: '900', marginTop: 2 },
-  planPerMonth: { fontSize: 10, marginTop: 2 },
-  planAction: { alignItems: 'flex-end', gap: 6 },
-  savingsBadge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
-  savingsText: { fontSize: 11, fontWeight: '900' },
-  selectBtn: { borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 },
-  selectBtnText: { fontSize: 12, fontWeight: '800' },
-  // Restore
-  restoreBtn: { alignItems: 'center', padding: 16 },
-  restoreText: { fontSize: 12, fontWeight: '600' },
-  // Legal
-  legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 4 },
-  legalText: { fontSize: 10, textDecorationLine: 'underline' },
+  sectionLbl: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 10 },
+  // Benefits grid
+  benefitsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  benefitCard: { width: (SCREEN_W - 48) / 2, borderRadius: 14, borderWidth: 1, padding: 12, alignItems: 'center', gap: 8 },
+  benefitIconCircle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  benefitEmoji: { fontSize: 20 },
+  benefitTxt: { fontSize: 12, fontWeight: '600', textAlign: 'center', lineHeight: 16 },
+  // Annual CTA
+  annualCard: { borderRadius: 18, padding: 18, marginBottom: 10 },
+  annualTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  annualLabel: { fontSize: 10, fontWeight: '800', color: 'rgba(0,0,0,0.6)', letterSpacing: 0.8 },
+  annualPrice: { fontSize: 26, fontWeight: '900', color: '#000', marginTop: 2 },
+  annualPerMonth: { fontSize: 12, color: 'rgba(0,0,0,0.55)', marginTop: 2 },
+  annualRight: { alignItems: 'flex-end', gap: 8 },
+  savingsBubble: { backgroundColor: 'rgba(0,0,0,0.15)', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
+  savingsTxt: { color: '#000', fontSize: 13, fontWeight: '900' },
+  annualBtn: { backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 },
+  annualBtnTxt: { color: '#000', fontSize: 13, fontWeight: '900' },
+  // Monthly
+  monthlyCard: { borderRadius: 14, padding: 14, borderWidth: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  monthlyLabel: { fontSize: 11, fontWeight: '600' },
+  monthlyPrice: { fontSize: 16, fontWeight: '800', marginTop: 2 },
+  monthlyAction: { fontSize: 13, fontWeight: '700' },
+  // Quote
+  quoteBox: { borderRadius: 12, borderWidth: 1, padding: 14, marginBottom: 8 },
+  quoteTxt: { fontSize: 13, lineHeight: 20, textAlign: 'center' },
+  // Restore + legal
+  restoreBtn: { alignItems: 'center', padding: 14 },
+  restoreTxt: { fontSize: 12, fontWeight: '600' },
+  legalRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 4 },
+  legalTxt: { fontSize: 10, textDecorationLine: 'underline' },
   legalDot: { fontSize: 10 },
-  disclaimer: { fontSize: 9, textAlign: 'center', marginTop: 12, lineHeight: 15 },
-  // Premium active
-  premiumActive: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
+  disclaimer: { fontSize: 9, textAlign: 'center', marginTop: 10, lineHeight: 15 },
+  // Active
+  activeCtr: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   activeEmoji: { fontSize: 56, marginBottom: 12 },
   activeTitle: { fontSize: 22, fontWeight: '900' },
   activeSub: { fontSize: 14, textAlign: 'center', marginTop: 8, lineHeight: 22 },
+  backBtn: { padding: 16 },
+  backTxt: { fontSize: 13, fontWeight: '600' },
+  cardBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 3 },
+  compareCard: { borderWidth: 1, borderRadius: 16, padding: 14, marginBottom: 14 },
+  compareHeader: { flexDirection: 'row', marginBottom: 4 },
+  compareCol: { flex: 1, alignItems: 'center', borderWidth: 1, borderRadius: 8, paddingVertical: 4, marginHorizontal: 2 },
+  compareColLabel: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
+  compareRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1 },
+  compareRowLabel: { fontSize: 11, fontWeight: '600' },
+  compareValue: { fontSize: 11, fontWeight: '700' },
 });

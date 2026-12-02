@@ -86,7 +86,7 @@ export default function DaySelector({
               style={[
                 styles.dayLabel,
                 {
-                  color: selected ? day.color : isToday ? day.color : c.textDim,
+                  color: selected ? day.color : isToday ? day.color : c.textMuted,
                   fontWeight: selected ? '800' : isToday ? '700' : '500',
                 },
               ]}

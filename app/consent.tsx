@@ -35,7 +35,7 @@ export default function ConsentScreen() {
   const handleAccept = async () => {
     if (!canContinue) return;
     await saveConsent();
-    router.replace('/onboarding' as any);
+    router.replace('/cadastro' as any);
   };
 
   const points = [
@@ -82,7 +82,7 @@ export default function ConsentScreen() {
             activeOpacity={0.7}
           >
             <View style={[styles.checkbox, {
-              borderColor: acceptedTerms ? c.accentGreen : c.textDim,
+              borderColor: acceptedTerms ? c.accentGreen : c.textMuted,
               backgroundColor: acceptedTerms ? c.accentGreen : 'transparent',
             }]}>
               {acceptedTerms && <Text style={styles.checkmark}>✓</Text>}
@@ -114,7 +114,7 @@ export default function ConsentScreen() {
             activeOpacity={0.7}
           >
             <View style={[styles.checkbox, {
-              borderColor: acceptedAge ? c.accentGreen : c.textDim,
+              borderColor: acceptedAge ? c.accentGreen : c.textMuted,
               backgroundColor: acceptedAge ? c.accentGreen : 'transparent',
             }]}>
               {acceptedAge && <Text style={styles.checkmark}>✓</Text>}
@@ -141,7 +141,7 @@ export default function ConsentScreen() {
           </Text>
         </TouchableOpacity>
 
-        <Text style={[styles.footerNote, { color: c.textDim }]}>
+        <Text style={[styles.footerNote, { color: c.textMuted }]}>
           {t('consent_footer')}
         </Text>
       </ScrollView>

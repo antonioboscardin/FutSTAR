@@ -168,7 +168,7 @@ export default function QuizPosicaoScreen() {
                 >
                   {option.text}
                 </Text>
-                <Text style={[styles.optionArrow, { color: c.textDim }]}>›</Text>
+                <Text style={[styles.optionArrow, { color: c.textMuted }]}>›</Text>
               </TouchableOpacity>
             ))}
           </Animated.View>

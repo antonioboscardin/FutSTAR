@@ -20,8 +20,10 @@ import {
   getParentSettings, saveParentSettings, verifyPin, setPin, clearPin,
   type ParentSettings, TIME_LIMIT_OPTIONS,
 } from '../services/parentSettings';
-import { getWeeklySleep, formatDuration, type WeeklySleep } from '../services/sleep';
+import { getWeeklySleep, formatDuration, getWeeklySleepLogs, type WeeklySleep, type SleepLog } from '../services/sleep';
 import { getWeeklyUsageReport, type DailyUsage } from '../services/usageTracking';
+import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
+import { auth } from '../services/firebase';
 import { t } from '../i18n';
 
 type Stage = 'auth' | 'code-entry' | 'pin-entry' | 'dashboard' | 'pin-setup';
@@ -44,6 +46,7 @@ export default function AreaPaisScreen() {
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [parentSettings, setParentSettings] = useState<ParentSettings | null>(null);
   const [weeklySleep, setWeeklySleep] = useState<WeeklySleep | null>(null);
+  const [sleepLogs, setSleepLogs] = useState<SleepLog[]>([]);
   const [usageReport, setUsageReport] = useState<{
     records: DailyUsage[];
     averageMinutes: number;
@@ -60,6 +63,11 @@ export default function AreaPaisScreen() {
     getParentSettings().then(setParentSettings);
     getWeeklySleep().then(setWeeklySleep);
     getWeeklyUsageReport().then(setUsageReport);
+    // Firestore sleep logs (painel dos pais)
+    const uid = auth.currentUser?.uid;
+    if (uid) {
+      getWeeklySleepLogs(uid).then(setSleepLogs).catch(() => {});
+    }
   }, []);
 
   const hasPin = !!parentSettings?.pin;
@@ -156,7 +164,7 @@ export default function AreaPaisScreen() {
 
   const currentTimeLimitLabel = TIME_LIMIT_OPTIONS.find(
     opt => opt.value === parentSettings?.dailyTimeLimitMinutes
-  )?.label || 'Ilimitado';
+  )?.label || t('pais_unlimited');
 
   const formatUsageMinutes = (min: number): string => {
     if (min < 60) return `${min}min`;
@@ -188,7 +196,7 @@ export default function AreaPaisScreen() {
               <Text style={[styles.codeNumber, { color: c.accentGreen }]}>
                 {parentAccess?.code || '------'}
               </Text>
-              <Text style={[styles.codeSub, { color: c.textDim }]}>
+              <Text style={[styles.codeSub, { color: c.textSecondary }]}>
                 {t('pais_code_explain')}
               </Text>
             </View>
@@ -220,7 +228,7 @@ export default function AreaPaisScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity onPress={handleRegenerate} style={styles.regenBtn}>
-              <Text style={[styles.regenText, { color: c.textDim }]}>{t('pais_regen')}</Text>
+              <Text style={[styles.regenText, { color: c.textMuted }]}>{t('pais_regen')}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -248,7 +256,7 @@ export default function AreaPaisScreen() {
           <TextInput
             style={[styles.codeInput, { backgroundColor: c.bgInput, color: c.textPrimary, borderColor: c.borderDefault }]}
             placeholder="000000"
-            placeholderTextColor={c.textDim}
+            placeholderTextColor={c.textMuted}
             value={enteredCode}
             onChangeText={setEnteredCode}
             keyboardType="number-pad"
@@ -264,7 +272,7 @@ export default function AreaPaisScreen() {
               opacity: enteredCode.length === 6 ? 1 : 0.4,
             }]}
           >
-            <Text style={[styles.verifyBtnText, { color: enteredCode.length === 6 ? '#06100a' : c.textDim }]}>
+            <Text style={[styles.verifyBtnText, { color: enteredCode.length === 6 ? '#06100a' : c.textMuted }]}>
               {t('pais_verify')}
             </Text>
           </TouchableOpacity>
@@ -306,7 +314,7 @@ export default function AreaPaisScreen() {
           <TextInput
             style={[styles.pinInput, { backgroundColor: c.bgInput, color: c.textPrimary, borderColor: c.borderDefault }]}
             placeholder="••••"
-            placeholderTextColor={c.textDim}
+            placeholderTextColor={c.textMuted}
             value={enteredPin}
             onChangeText={setEnteredPin}
             keyboardType="number-pad"
@@ -324,7 +332,7 @@ export default function AreaPaisScreen() {
               opacity: enteredPin.length === 4 ? 1 : 0.4,
             }]}
           >
-            <Text style={[styles.verifyBtnText, { color: enteredPin.length === 4 ? '#fff' : c.textDim }]}>
+            <Text style={[styles.verifyBtnText, { color: enteredPin.length === 4 ? '#fff' : c.textMuted }]}>
               {t('pais_verify')}
             </Text>
           </TouchableOpacity>
@@ -355,7 +363,7 @@ export default function AreaPaisScreen() {
             <TextInput
               style={[styles.pinSetupInput, { backgroundColor: c.bgInput, color: c.textPrimary, borderColor: c.borderDefault }]}
               placeholder="••••"
-              placeholderTextColor={c.textDim}
+              placeholderTextColor={c.textMuted}
               value={newPin}
               onChangeText={setNewPin}
               keyboardType="number-pad"
@@ -368,7 +376,7 @@ export default function AreaPaisScreen() {
             <TextInput
               style={[styles.pinSetupInput, { backgroundColor: c.bgInput, color: c.textPrimary, borderColor: c.borderDefault }]}
               placeholder="••••"
-              placeholderTextColor={c.textDim}
+              placeholderTextColor={c.textMuted}
               value={confirmPin}
               onChangeText={setConfirmPin}
               keyboardType="number-pad"
@@ -388,7 +396,7 @@ export default function AreaPaisScreen() {
               }]}
             >
               <Text style={[styles.verifyBtnText, {
-                color: newPin.length === 4 && confirmPin.length === 4 ? '#fff' : c.textDim,
+                color: newPin.length === 4 && confirmPin.length === 4 ? '#fff' : c.textMuted,
               }]}>
                 {t('pais_pin_save')}
               </Text>
@@ -424,11 +432,11 @@ export default function AreaPaisScreen() {
             <View style={styles.summaryGrid}>
               <View style={styles.summaryItem}>
                 <Text style={[styles.summaryValue, { color: c.accentGreen }]}>{Math.min(streak, 7)}</Text>
-                <Text style={[styles.summaryLabel, { color: c.textDim }]}>{t('pais_days_trained')}</Text>
+                <Text style={[styles.summaryLabel, { color: c.textMuted }]}>{t('pais_days_trained')}</Text>
               </View>
               <View style={styles.summaryItem}>
                 <Text style={[styles.summaryValue, { color: c.accentOrange }]}>{streak}</Text>
-                <Text style={[styles.summaryLabel, { color: c.textDim }]}>{t('pais_streak')}</Text>
+                <Text style={[styles.summaryLabel, { color: c.textMuted }]}>{t('pais_streak')}</Text>
               </View>
               <View style={styles.summaryItem}>
                 <Text style={[styles.summaryValue, { color: c.accentBlue }]}>
@@ -436,7 +444,7 @@ export default function AreaPaisScreen() {
                     ? formatDuration(weeklySleep.averageMinutes)
                     : '—'}
                 </Text>
-                <Text style={[styles.summaryLabel, { color: c.textDim }]}>{t('pais_avg_sleep')}</Text>
+                <Text style={[styles.summaryLabel, { color: c.textMuted }]}>{t('pais_avg_sleep')}</Text>
               </View>
             </View>
           </View>
@@ -454,39 +462,109 @@ export default function AreaPaisScreen() {
                 <Text style={[styles.summaryValue, { color: c.accentPurple }]}>
                   {usageReport ? formatUsageMinutes(usageReport.averageMinutes) : '—'}
                 </Text>
-                <Text style={[styles.summaryLabel, { color: c.textDim }]}>{t('pais_avg_usage')}</Text>
+                <Text style={[styles.summaryLabel, { color: c.textMuted }]}>{t('pais_avg_usage')}</Text>
               </View>
               <View style={styles.summaryItem}>
                 <Text style={[styles.summaryValue, { color: c.accentBlue }]}>
                   {usageReport ? `${usageReport.daysActive}/7` : '—'}
                 </Text>
-                <Text style={[styles.summaryLabel, { color: c.textDim }]}>{t('pais_days_active')}</Text>
+                <Text style={[styles.summaryLabel, { color: c.textMuted }]}>{t('pais_days_active')}</Text>
               </View>
               <View style={styles.summaryItem}>
                 <Text style={[styles.summaryValue, { color: c.accentGreen }]}>
                   {usageReport ? formatUsageMinutes(usageReport.totalMinutes) : '—'}
                 </Text>
-                <Text style={[styles.summaryLabel, { color: c.textDim }]}>{t('pais_total_usage')}</Text>
+                <Text style={[styles.summaryLabel, { color: c.textMuted }]}>{t('pais_total_usage')}</Text>
               </View>
             </View>
           </View>
 
+          {/* ── Semana de Sono (Firestore) ─────────────────────────────── */}
+          {sleepLogs.length > 0 && (() => {
+            const DAY_INITIALS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+            const filled = sleepLogs.map((log, i) => ({
+              initial: DAY_INITIALS[i] ?? '?',
+              hours: log.hours,
+            }));
+            const logged = filled.filter(d => d.hours > 0);
+            const avg = logged.length > 0
+              ? (logged.reduce((s, d) => s + d.hours, 0) / logged.length).toFixed(1)
+              : null;
+            return (
+              <View style={[styles.sleepWeekCard, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
+                <View style={styles.sleepWeekHeader}>
+                  <Text style={[styles.sleepWeekTitle, { color: c.textPrimary }]}>
+                    🌙 {t('parents_sleep_week')}
+                  </Text>
+                  {avg && (
+                    <Text style={[styles.sleepWeekAvg, { color: c.textMuted }]}>
+                      {t('parents_sleep_avg', { hours: avg })}
+                    </Text>
+                  )}
+                </View>
+                <View style={styles.sleepDaysRow}>
+                  {filled.map((d, i) => {
+                    const bgColor = d.hours >= 8 ? '#00FF87'
+                      : d.hours >= 6 ? '#F59E0B'
+                      : d.hours > 0 ? '#FF6B6B'
+                      : c.bgElevated;
+                    const textColor = d.hours >= 8 ? '#050810'
+                      : d.hours >= 6 ? '#fff'
+                      : d.hours > 0 ? '#fff'
+                      : c.textMuted;
+                    return (
+                      <View key={i} style={styles.sleepDayCol}>
+                        <View style={[styles.sleepCircle, { backgroundColor: bgColor }]}>
+                          <Text style={[styles.sleepCircleText, { color: textColor }]}>
+                            {d.hours > 0 ? `${d.hours}` : '—'}
+                          </Text>
+                        </View>
+                        <Text style={[styles.sleepDayLabel, { color: c.textMuted }]}>{d.initial}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            );
+          })()}
+
+          {/* ── Treinos essa semana ───────────────────────────────────────── */}
+          {(() => {
+            const daysThisWeek = Math.min(streak, 7);
+            const pct = Math.round((daysThisWeek / 7) * 100);
+            return (
+              <View style={[styles.trainingWeekCard, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
+                <View style={styles.trainingWeekRow}>
+                  <Text style={{ fontSize: 20 }}>⚽</Text>
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <Text style={[styles.trainingWeekTitle, { color: c.textPrimary }]}>
+                      {t('parents_training_week')}
+                    </Text>
+                    <Text style={[styles.trainingWeekSub, { color: c.textMuted }]}>
+                      {t('parents_training_days', { count: daysThisWeek, total: 7 })}
+                    </Text>
+                  </View>
+                </View>
+                <ProgressBar progress={pct} color={c.accentGreen} height={6} />
+              </View>
+            );
+          })()}
+
           {/* Stats overview */}
-          <View style={styles.statsRow}>
-            <View style={[styles.statBox, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
+          <View style={styles.statsRow}>            <View style={[styles.statBox, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
               <Text style={styles.statEmoji}>✅</Text>
               <Text style={[styles.statNum, { color: c.accentGreen }]}>{total.done}/{total.total}</Text>
-              <Text style={[styles.statLabel, { color: c.textDim }]}>{t('perfil_trainings')}</Text>
+              <Text style={[styles.statLabel, { color: c.textMuted }]}>{t('perfil_trainings')}</Text>
             </View>
             <View style={[styles.statBox, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
               <Text style={styles.statEmoji}>🔥</Text>
               <Text style={[styles.statNum, { color: c.accentOrange }]}>{streak}</Text>
-              <Text style={[styles.statLabel, { color: c.textDim }]}>{t('pais_streak')}</Text>
+              <Text style={[styles.statLabel, { color: c.textMuted }]}>{t('pais_streak')}</Text>
             </View>
             <View style={[styles.statBox, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
               <Text style={styles.statEmoji}>⚡</Text>
               <Text style={[styles.statNum, { color: c.accentYellow }]}>{xp}</Text>
-              <Text style={[styles.statLabel, { color: c.textDim }]}>XP</Text>
+              <Text style={[styles.statLabel, { color: c.textMuted }]}>XP</Text>
             </View>
           </View>
 
@@ -513,7 +591,7 @@ export default function AreaPaisScreen() {
               <View key={pi} style={[styles.phaseItem, { backgroundColor: c.bgCard, borderColor: withOpacity(p.color, 0.13), borderLeftColor: p.color }]}>
                 <View style={styles.phaseRow}>
                   <Text style={[styles.phaseName, { color: p.color }]}>{p.label}</Text>
-                  <Text style={[styles.phaseCount, { color: c.textDim }]}>{pp.done}/{pp.total}</Text>
+                  <Text style={[styles.phaseCount, { color: c.textMuted }]}>{pp.done}/{pp.total}</Text>
                 </View>
                 <ProgressBar progress={ppct} color={p.color} height={4} />
               </View>
@@ -528,7 +606,7 @@ export default function AreaPaisScreen() {
               return (
                 <View key={ach.key} style={[styles.badgeItem, { opacity: unlocked ? 1 : 0.3 }]}>
                   <Text style={styles.badgeIcon}>{ach.icon}</Text>
-                  <Text style={[styles.badgeName, { color: unlocked ? c.textPrimary : c.textDim }]}>{ach.name}</Text>
+                  <Text style={[styles.badgeName, { color: unlocked ? c.textPrimary : c.textMuted }]}>{ach.name}</Text>
                 </View>
               );
             })}
@@ -553,7 +631,7 @@ export default function AreaPaisScreen() {
                 ? `🔐 ${t('pais_pin_configured')}`
                 : `🔓 ${t('pais_pin_not_set')}`}
             </Text>
-            <Text style={[styles.controlArrow, { color: c.textDim }]}>›</Text>
+            <Text style={[styles.controlArrow, { color: c.textMuted }]}>›</Text>
           </TouchableOpacity>
 
           {/* Kids Mode Lock */}
@@ -572,7 +650,7 @@ export default function AreaPaisScreen() {
                 ? `🔒 ${t('pais_kids_locked')}`
                 : `🔓 ${t('pais_kids_unlocked')}`}
             </Text>
-            <Text style={[styles.controlArrow, { color: c.textDim }]}>›</Text>
+            <Text style={[styles.controlArrow, { color: c.textMuted }]}>›</Text>
           </TouchableOpacity>
 
           {/* Time Limit */}
@@ -584,7 +662,7 @@ export default function AreaPaisScreen() {
             <Text style={[styles.controlText, { color: c.textSecondary }]}>
               ⏱️ {t('pais_time_limit')}: {currentTimeLimitLabel}
             </Text>
-            <Text style={[styles.controlArrow, { color: c.textDim }]}>›</Text>
+            <Text style={[styles.controlArrow, { color: c.textMuted }]}>›</Text>
           </TouchableOpacity>
 
           {/* Note for parents */}
@@ -667,7 +745,7 @@ export default function AreaPaisScreen() {
 
           {/* Contact */}
           <View style={[styles.contactCard, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
-            <Text style={[styles.contactText, { color: c.textDim }]}>
+            <Text style={[styles.contactText, { color: c.textSecondary }]}>
               {t('pais_support')}
             </Text>
           </View>
@@ -675,6 +753,15 @@ export default function AreaPaisScreen() {
           <View style={{ height: 40 }} />
         </View>
       </ScrollView>
+
+      {/* ── Banner AdMob — rodapé fixo (zona adultos) ───────────────────── */}
+      <View style={[styles.bannerContainer, { backgroundColor: c.bgPrimary }]}>
+        <BannerAd
+          unitId={__DEV__ ? TestIds.BANNER : 'ca-app-pub-9242849123042157/7033977826'}
+          size={BannerAdSize.BANNER}
+          requestOptions={{ requestNonPersonalizedAdsOnly: false }}
+        />
+      </View>
     </SafeAreaView>
   );
 }
@@ -682,7 +769,7 @@ export default function AreaPaisScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { paddingBottom: 40 },
-  content: { padding: 16, paddingTop: 50 },
+  content: { padding: 16 },
   backBtn: { marginBottom: 14 },
   backText: { fontSize: 13, fontWeight: '600' },
   header: { alignItems: 'center', marginBottom: 20 },
@@ -759,4 +846,30 @@ const styles = StyleSheet.create({
   // Contact
   contactCard: { borderWidth: 1, borderRadius: 12, padding: 14, marginTop: 12, alignItems: 'center' },
   contactText: { fontSize: 10, textAlign: 'center' },
+
+  // Sleep week card
+  sleepWeekCard: {
+    borderWidth: 1, borderRadius: 16, padding: 16, marginBottom: 10,
+    shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  sleepWeekHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  sleepWeekTitle: { fontSize: 13, fontWeight: '800' },
+  sleepWeekAvg: { fontSize: 11 },
+  sleepDaysRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  sleepDayCol: { alignItems: 'center', gap: 5 },
+  sleepCircle: { width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center' },
+  sleepCircleText: { fontSize: 10, fontWeight: '800' },
+  sleepDayLabel: { fontSize: 10 },
+
+  // Training week card
+  trainingWeekCard: {
+    borderWidth: 1, borderRadius: 16, padding: 16, marginBottom: 10,
+  },
+  trainingWeekRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
+  trainingWeekTitle: { fontSize: 13, fontWeight: '800' },
+  trainingWeekSub: { fontSize: 11, marginTop: 2 },
+
+  // Banner
+  bannerContainer: { alignItems: 'center', paddingBottom: 8, paddingTop: 4 },
 });

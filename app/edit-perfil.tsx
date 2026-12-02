@@ -4,8 +4,9 @@
 import { useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
-  TextInput, TouchableOpacity, Alert,
+  TextInput, TouchableOpacity, Alert, Image,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAppContext } from '../store/progress';
@@ -19,11 +20,28 @@ export default function EditPerfilScreen() {
   const router = useRouter();
   const { theme, profile, updateProfileField } = useAppContext();
   const c = theme.colors;
+  const isKids = theme.mode === 'kids';
 
   const [name, setName] = useState(profile?.name || '');
   const [position, setPosition] = useState<PositionKey>(profile?.position || 'centroavante');
   const [favoriteTeam, setFavoriteTeam] = useState(profile?.favoriteTeam || '');
   const [saving, setSaving] = useState(false);
+  const [gender, setGender] = useState<'M' | 'F' | null>(profile?.gender ?? null);
+  const [photoUri, setPhotoUri] = useState<string | undefined>(profile?.photoUri);
+
+  const handlePickPhoto = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') return;
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]?.uri) {
+      setPhotoUri(result.assets[0].uri);
+    }
+  };
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -36,6 +54,10 @@ export default function EditPerfilScreen() {
       if (position !== profile?.position) await updateProfileField('position', position);
       if (favoriteTeam !== (profile?.favoriteTeam || '')) {
         await updateProfileField('favoriteTeam', favoriteTeam.trim() || undefined);
+      }
+      if (photoUri !== profile?.photoUri) await updateProfileField('photoUri', photoUri);
+      if (gender !== (profile?.gender ?? null)) {
+        await updateProfileField('gender', gender);
       }
       router.back();
     } catch (e) {
@@ -55,6 +77,18 @@ export default function EditPerfilScreen() {
 
           <View style={styles.header}>
             <Text style={styles.headerEmoji}>✏️</Text>
+            <TouchableOpacity onPress={handlePickPhoto} activeOpacity={0.8} style={styles.avatarWrapper}>
+              {photoUri ? (
+                <Image source={{ uri: photoUri }} style={styles.avatar} />
+              ) : (
+                <View style={[styles.avatarPlaceholder, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
+                  <Text style={styles.avatarEmoji}>📷</Text>
+                </View>
+              )}
+              <View style={[styles.avatarBadge, { backgroundColor: c.accentGreen }]}>
+                <Text style={styles.avatarBadgeText}>✎</Text>
+              </View>
+            </TouchableOpacity>
             <Text style={[styles.headerTitle, { color: c.textPrimary }]}>{t('perfil_edit_title')}</Text>
           </View>
 
@@ -65,9 +99,43 @@ export default function EditPerfilScreen() {
             value={name}
             onChangeText={setName}
             placeholder={t('perfil_edit_name')}
-            placeholderTextColor={c.textDim}
+            placeholderTextColor={c.textMuted}
             maxLength={30}
           />
+
+          {/* Género */}
+          <Text style={[styles.fieldLabel, { color: c.textMuted }]}>⚽ Quem vai treinar?</Text>
+          <View style={styles.genderRow}>
+            {([
+              { key: 'M' as const, label: 'Menino', emoji: isKids ? '👦' : '🧑' },
+              { key: 'F' as const, label: 'Menina', emoji: isKids ? '👧' : '👩' },
+              { key: null,          label: 'Neutro',  emoji: '🏃' },
+            ]).map((opt) => {
+              const isSelected = gender === opt.key;
+              return (
+                <TouchableOpacity
+                  key={String(opt.key)}
+                  onPress={() => setGender(opt.key)}
+                  activeOpacity={0.7}
+                  style={[
+                    styles.genderBtn,
+                    {
+                      backgroundColor: isSelected ? withOpacity(c.accentGreen, 0.08) : c.bgCard,
+                      borderColor: isSelected ? withOpacity(c.accentGreen, 0.35) : c.borderDefault,
+                    },
+                  ]}
+                >
+                  <Text style={styles.genderEmoji}>{opt.emoji}</Text>
+                  <Text style={[
+                    styles.genderLabel,
+                    { color: isSelected ? c.accentGreen : c.textMuted, fontWeight: isSelected ? '800' : '500' },
+                  ]}>
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
           {/* Favorite Team */}
           <Text style={[styles.fieldLabel, { color: c.textMuted }]}>{t('perfil_favorite_team')}</Text>
@@ -76,7 +144,7 @@ export default function EditPerfilScreen() {
             value={favoriteTeam}
             onChangeText={setFavoriteTeam}
             placeholder={t('perfil_favorite_team_placeholder')}
-            placeholderTextColor={c.textDim}
+            placeholderTextColor={c.textMuted}
             maxLength={30}
           />
 
@@ -103,7 +171,7 @@ export default function EditPerfilScreen() {
                   <Text style={[
                     styles.posLabel,
                     {
-                      color: isSelected ? pos.color : c.textDim,
+                      color: isSelected ? pos.color : c.textMuted,
                       fontWeight: isSelected ? '800' : '500',
                     },
                   ]}>
@@ -140,7 +208,7 @@ export default function EditPerfilScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { paddingBottom: 40 },
-  content: { padding: 16, paddingTop: 50 },
+  content: { padding: 16 },
   backBtn: { marginBottom: 14 },
   backText: { fontSize: 13, fontWeight: '600' },
   header: { alignItems: 'center', marginBottom: 20 },
@@ -188,4 +256,49 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '900',
   },
+  avatarWrapper: {
+    alignSelf: 'center',
+    marginBottom: 8,
+    position: 'relative' as const,
+  },
+  avatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+  },
+  avatarPlaceholder: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 2,
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
+  },
+  avatarEmoji: { fontSize: 28 },
+  avatarBadge: {
+    position: 'absolute' as const,
+    bottom: 0,
+    right: 0,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
+  },
+  avatarBadgeText: { color: '#fff', fontSize: 11, fontWeight: '900' as const },
+  genderRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 4,
+  },
+  genderBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+    gap: 3,
+  },
+  genderEmoji: { fontSize: 20 },
+  genderLabel: { fontSize: 11 },
 });

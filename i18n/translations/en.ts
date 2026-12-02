@@ -2,6 +2,7 @@
 
 export default {
   app_name: 'FutStar',
+  splash_subtitle: 'Your training starts here.',
   loading: 'Loading...',
   save: 'Save',
   cancel: 'Cancel',
@@ -36,8 +37,9 @@ export default {
   cadastro_name_placeholder: 'What do they call you on the pitch?',
   cadastro_name_min: 'At least 2 letters',
   cadastro_age_label: '🎂 Your age',
-  cadastro_theme_kids: 'KIDS theme activated — vibrant colors and fun!',
-  cadastro_theme_pro: 'PRO theme activated — professional and serious look',
+  cadastro_theme_kids: 'Light theme activated — vibrant colors and fun!',
+  cadastro_theme_pro: 'Dark theme activated — professional and serious look',
+  cadastro_theme_choose: 'Which theme do you prefer?',
   cadastro_submit: 'Create my profile ⚡',
   cadastro_saving: 'Saving...',
   cadastro_name: 'Player name',
@@ -109,12 +111,17 @@ export default {
   ranking_sub: 'Your position among players',
   ranking_sub_personal: 'Your personal football evolution',
   ranking_top: 'Top Players',
-  ranking_you: 'You',
   ranking_league: 'League',
   ranking_score: 'Score',
   ranking_next_league: 'Next league',
   ranking_scoring_title: 'How scoring works',
   ranking_scoring_desc: 'Training XP + (streak × 50) + (achievements × 100) = your total score.',
+  ranking_general_label: 'OVERALL RANKING',
+  ranking_you: '(you)',
+  ranking_xp_total: 'Total XP',
+  ranking_streak: 'Streak',
+  ranking_conquistas_modal: 'ACHIEVEMENTS',
+  ranking_close: 'Close',
   ranking_personal_stats: 'Your statistics',
   ranking_stat_trainings: 'Sessions',
   ranking_stat_best_streak: 'Best streak',
@@ -140,8 +147,8 @@ export default {
 
   perfil_years: '%{age} years old',
   perfil_settings: 'Settings',
-  perfil_theme_to_kids: '⚽ Switch to KIDS theme',
-  perfil_theme_to_pro: '🌙 Switch to PRO theme',
+  perfil_theme_to_kids: '☀️ Switch to Light theme',
+  perfil_theme_to_pro: '🌙 Switch to Dark theme',
   perfil_notif_on: '🔔 Notifications: ON',
   perfil_notif_off: '🔕 Notifications: OFF',
   perfil_reminder: '⏰ Daily reminder: %{hour}h',
@@ -201,6 +208,11 @@ export default {
   sono_tip_ok: '⚠️ Almost there! Try sleeping 30 min earlier to reach 8h.',
   sono_tip_low: '😴 Sleep below ideal. Your training and focus will suffer. Try to improve!',
   sono_tip_critical: '🚨 Very short sleep! Less than 6h hurts growth and performance.',
+  sono_phone_label: '📵 Phone:',
+  sono_sleep_label: '🌙 Bedtime:',
+  sono_important_pre: 'Put your phone charger ',
+  sono_important_bold: 'outside the bedroom',
+  sono_important_post: '. If the phone is not in the bedroom, there is no temptation. Use a real alarm clock at first.',
 
   nutricao_title: 'Basic Nutrition',
   nutricao_sub: 'Simple, affordable food — no overcomplicating',
@@ -235,8 +247,8 @@ export default {
   pais_days_trained: 'Days trained',
   pais_avg_sleep: 'Avg sleep',
   pais_controls: 'Parental Controls',
-  pais_kids_locked: 'KIDS mode locked (child can\'t switch)',
-  pais_kids_unlocked: 'KIDS mode unlocked',
+  pais_kids_locked: 'Light mode locked (child can\'t switch)',
+  pais_kids_unlocked: 'Light mode unlocked',
   pais_time_limit: 'Daily limit',
   pais_science_title: 'Why are these exercises good?',
   pais_science_phase1: '🏃 Motor coordination',
@@ -419,7 +431,7 @@ export default {
   workout_complete_achievement: 'Achievement unlocked!',
   workout_complete_continue: 'Continue',
   workout_complete_share: 'Share',
-  workout_complete_share_msg: '⚽🔥 Just finished my workout on FutSTAR!\n+{{xp}} XP today · {{streak}} day streak · {{total}} XP total\n\nDownload: futstar.app',
+  workout_complete_share_msg: '⚽🔥 Just finished my workout on FutSTAR!\n+%{xp} XP today · %{streak} day streak · %{total} XP total\n\nDownload: futstar.app',
 
   // Referral Program
   referral_title: 'Refer Friends',
@@ -462,4 +474,70 @@ export default {
   bug_info: 'Your report will be sent directly to our team via WhatsApp. We usually respond within 24 hours.',
   bug_whatsapp_error_title: 'WhatsApp not found',
   bug_whatsapp_error_msg: 'Install WhatsApp to send your report.',
+  not_found_oops: 'Oops!',
+  not_found_title: 'Screen not found',
+  not_found_back: 'Back to home',
+  pais_unlimited: 'Unlimited',
+  progresso_title: '📊 Progress',
+  progresso_nivel_label: 'CURRENT LEVEL',
+  progresso_nivel_sub: 'Level %{num} of %{total}',
+  progresso_semana: 'Week',
+  progresso_treinos: 'Workouts',
+  progresso_nivel_section: 'LEVEL PROGRESS',
+  progresso_pct_restantes: '%{pct}% complete · %{remaining} workouts left',
+  progresso_roadmap: 'ROADMAP',
+  progresso_conquistas: 'ACHIEVEMENTS (%{done}/%{total})',
+  progresso_bonus_btn: '🎬 Watch ad → +50 XP',
+  progresso_historico: 'RECENT WORKOUTS',
+  progresso_bonus_alert_title: '🎉 +50 XP!',
+  progresso_bonus_alert_msg: 'XP bonus added!',
+
+  // Sleep card
+  sleep_card_title: 'Recovery 🌙',
+  sleep_card_subtitle: 'How many hours did you sleep last night?',
+  sleep_card_save: 'Log Sleep',
+  sleep_card_logged: 'hours logged',
+  sleep_hours_unit: 'h',
+
+  // Parents panel
+  parents_sleep_week: 'Sleep this week',
+  parents_sleep_avg: 'Average: %{hours}h',
+  parents_training_week: 'Training this week',
+  parents_training_days: '%{count} of %{total} days',
+
+  // Training Calendar
+  calendar_title: 'Training History',
+  calendar_weeks: 'last %{count} weeks',
+
+  // Daily Challenge
+  daily_challenge_label: 'DAILY CHALLENGE',
+  daily_challenge_accept: '⚡ Accept Challenge',
+  daily_challenge_done: '✓ Mission complete!',
+  daily_challenge_xp: '+%{xp} XP earned',
+  daily_challenge_meta: '%{min} min',
+
+  // Division / BirthDate
+  division_label: 'Division',
+  division_add_birth: '+ Add birthday',
+  division_birthdate: 'Date of birth',
+  division_save: 'Save',
+  division_invalid_date: 'Invalid date',
+
+  // Weekly Goal
+  weekly_goal_set: 'Set weekly goal',
+  weekly_goal_progress: '%{current}/%{goal} workouts this week',
+  weekly_goal_done: '🏆 Goal reached!',
+  weekly_goal_great: 'Excellent week!',
+  weekly_goal_remaining: '%{n} day(s) left',
+
+  // Birthday Modal
+  birthday_title: '🎂 Happy Birthday!',
+  birthday_sub: "Let's train on your day!",
+  birthday_xp: '+50 XP Bonus',
+  birthday_btn: "🎉 Let's Go!",
+
+  // PRO Workouts
+  pro_workouts_title: 'PRO Workouts',
+  pro_workouts_unlock: 'Unlock professional positional drills',
+  pro_workouts_upgrade: 'Upgrade to PRO',
 };

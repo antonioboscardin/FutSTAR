@@ -42,8 +42,8 @@ export default function ReportBugScreen() {
       await Linking.openURL(FORM_URL);
     } catch {
       Alert.alert(
-        t('bug_whatsapp_error_title'),
-        t('bug_whatsapp_error_msg')
+        'Não foi possível abrir o formulário',
+        'Tente novamente mais tarde.'
       );
     }
   };
@@ -69,8 +69,8 @@ export default function ReportBugScreen() {
           <Text style={[styles.title, { color: c.textPrimary }]}>
             🐛 {t('bug_title')}
           </Text>
-          <Text style={[styles.subtitle, { color: c.textDim }]}>
-            {t('bug_subtitle')}
+          <Text style={[styles.subtitle, { color: c.textSecondary }]}>
+            Encontrou um bug? Preencha o formulário e a gente resolve!
           </Text>
         </View>
 
@@ -119,7 +119,7 @@ export default function ReportBugScreen() {
           ]}
         >
           <Text style={styles.submitBtnText}>
-            📋 {t('bug_send_whatsapp')}
+            📋 Enviar Feedback
           </Text>
         </PressableScale>
 
@@ -135,7 +135,7 @@ export default function ReportBugScreen() {
           ]}
         >
           <Text style={[styles.rateBtnText, { color: c.accentYellow }]}>
-            Avaliar o app ⭐
+            {t('bug_rate_app')}
           </Text>
         </PressableScale>
 

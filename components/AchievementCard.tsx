@@ -127,7 +127,7 @@ export default function AchievementCard({
       <Text
         style={[
           styles.name,
-          { color: unlocked ? c.textPrimary : c.textDim },
+          { color: unlocked ? c.textPrimary : c.textMuted },
         ]}
         numberOfLines={2}
       >

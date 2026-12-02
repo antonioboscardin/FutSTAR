@@ -48,7 +48,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     key: 'ambidestro',
-    name: 'Ambidestro',
+    name: 'Dois Pés',
     description: 'Completou 10 treinos com foco no pé esquerdo',
     icon: '🦶',
     xp: 300,
@@ -72,7 +72,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     key: 'streak_14',
-    name: 'Disciplinado',
+    name: 'Dedicação Total',
     description: '14 dias seguidos treinando',
     icon: '🎖️',
     xp: 600,

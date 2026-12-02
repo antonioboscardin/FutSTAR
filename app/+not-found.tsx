@@ -1,6 +1,7 @@
 import { Link, Stack } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAppContext } from '../store/progress';
+import { t } from '../i18n';
 
 export default function NotFoundScreen() {
   const { theme } = useAppContext();
@@ -8,12 +9,12 @@ export default function NotFoundScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
+      <Stack.Screen options={{ title: t('not_found_oops') }} />
       <View style={[styles.container, { backgroundColor: c.bgPrimary }]}>
         <Text style={styles.emoji}>🤔</Text>
-        <Text style={[styles.title, { color: c.textPrimary }]}>Tela não encontrada</Text>
+        <Text style={[styles.title, { color: c.textPrimary }]}>{t('not_found_title')}</Text>
         <Link href="/" style={styles.link}>
-          <Text style={[styles.linkText, { color: c.accentGreen }]}>Voltar ao início</Text>
+          <Text style={[styles.linkText, { color: c.accentGreen }]}>{t('not_found_back')}</Text>
         </Link>
       </View>
     </>

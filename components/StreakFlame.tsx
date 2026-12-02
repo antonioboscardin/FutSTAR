@@ -125,7 +125,7 @@ export default function StreakFlame({ size = 'lg' }: StreakFlameProps) {
 
   // Colors based on streak level
   const getStreakConfig = () => {
-    if (streak === 0) return { color: c.textDim, label: t('streak_start'), bg: c.bgCard };
+    if (streak === 0) return { color: c.textMuted, label: t('streak_start'), bg: c.bgCard };
     if (streak < 7) return { color: '#FB923C', label: t('streak_warming'), bg: withOpacity('#FB923C', 0.08) };
     return { color: '#EF4444', label: t('streak_fire'), bg: withOpacity('#EF4444', 0.08) };
   };

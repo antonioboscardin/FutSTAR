@@ -114,7 +114,7 @@ function RootNavigator() {
       >
         {/* 
           index.tsx decide o redirecionamento:
-          - 1ª vez → onboarding → cadastro → quiz → tabs
+          - 1ª vez → consent → cadastro → quiz → tabs
           - Retorno → tabs direto
         */}
         <Stack.Screen name="index" />

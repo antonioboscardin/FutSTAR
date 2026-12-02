@@ -59,7 +59,7 @@ export default function SleepChart({ records, averageMinutes, daysLogged }: Slee
           <Text style={[styles.summaryValue, { color: c.accentBlue }]}>
             {daysLogged > 0 ? formatDuration(averageMinutes) : '—'}
           </Text>
-          <Text style={[styles.summaryLabel, { color: c.textDim }]}>
+          <Text style={[styles.summaryLabel, { color: c.textMuted }]}>
             {t('sono_avg')}
           </Text>
         </View>
@@ -67,7 +67,7 @@ export default function SleepChart({ records, averageMinutes, daysLogged }: Slee
           <Text style={[styles.summaryValue, { color: c.textSecondary }]}>
             {daysLogged}/7
           </Text>
-          <Text style={[styles.summaryLabel, { color: c.textDim }]}>
+          <Text style={[styles.summaryLabel, { color: c.textMuted }]}>
             {t('sono_days_logged')}
           </Text>
         </View>
@@ -75,7 +75,7 @@ export default function SleepChart({ records, averageMinutes, daysLogged }: Slee
           <Text style={[styles.summaryValue, { color: c.accentGreen }]}>
             8h
           </Text>
-          <Text style={[styles.summaryLabel, { color: c.textDim }]}>
+          <Text style={[styles.summaryLabel, { color: c.textMuted }]}>
             {t('sono_goal')}
           </Text>
         </View>
@@ -100,7 +100,7 @@ export default function SleepChart({ records, averageMinutes, daysLogged }: Slee
               <Text style={[
                 styles.barLabel,
                 {
-                  color: day.isToday ? c.accentBlue : c.textDim,
+                  color: day.isToday ? c.accentBlue : c.textMuted,
                   fontWeight: day.isToday ? '800' : '600',
                 },
               ]}>
@@ -118,7 +118,7 @@ export default function SleepChart({ records, averageMinutes, daysLogged }: Slee
                   ]} />
                 )}
               </View>
-              <Text style={[styles.barValue, { color: minutes > 0 ? c.textSecondary : c.textDim }]}>
+              <Text style={[styles.barValue, { color: minutes > 0 ? c.textSecondary : c.textMuted }]}>
                 {minutes > 0 ? formatDuration(minutes) : '—'}
               </Text>
             </View>

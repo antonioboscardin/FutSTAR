@@ -18,7 +18,7 @@ export default function StreakBadge({ size = 'md' }: StreakBadgeProps) {
     ? withOpacity(c.accentOrange, theme.mode === 'pro' ? 0.12 : 0.08)
     : c.bgCard;
   const borderCol = isActive ? withOpacity(c.accentOrange, 0.2) : c.borderDefault;
-  const textColor = isActive ? c.accentOrange : c.textDim;
+  const textColor = isActive ? c.accentOrange : c.textMuted;
 
   const sizeConfig = {
     sm: { pad: 6, gap: 3, emoji: 12, text: 10, num: 12 },
