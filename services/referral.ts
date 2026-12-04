@@ -19,28 +19,28 @@ export interface Referral {
 }
 
 /**
- * Gera código único: 4 primeiras letras do nome (uppercase) + 4 dígitos aleatórios
+ * Gera código único totalmente aleatório: FS- + 6 caracteres alfanuméricos
+ * Ex: FS-AB3X7K
+ * Sem letras/números ambíguos (sem I, O, 0, 1) para facilitar digitação
  */
-export function generateReferralCode(name: string): string {
-  const prefix = name
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')  // remove acentos
-    .replace(/[^a-zA-Z]/g, '')
-    .toUpperCase()
-    .slice(0, 4)
-    .padEnd(4, 'X');
-  const suffix = String(Math.floor(1000 + Math.random() * 9000));
-  return `${prefix}${suffix}`;
+export function generateReferralCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = 'FS-';
+  for (let i = 0; i < 6; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
 }
 
 /**
  * Salva código de referência do usuário (se ainda não tem)
+ * Código é gerado aleatoriamente pela máquina — não precisa de nome
  */
-export async function saveReferralCode(name: string): Promise<string> {
+export async function saveReferralCode(): Promise<string> {
   const existing = await AsyncStorage.getItem(KEYS.myCode);
   if (existing) return existing;
 
-  const code = generateReferralCode(name);
+  const code = generateReferralCode();
   await AsyncStorage.setItem(KEYS.myCode, code);
   return code;
 }
@@ -134,5 +134,5 @@ export async function claimReferralReward(): Promise<void> {
  * Verifica se um código de indicação é válido (formato correto)
  */
 export function isValidReferralCode(code: string): boolean {
-  return /^[A-Z]{4}\d{4}$/.test(code.toUpperCase().trim());
+  return /^FS-[A-Z0-9]{6}$/.test(code.toUpperCase().trim());
 }

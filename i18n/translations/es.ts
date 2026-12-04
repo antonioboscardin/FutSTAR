@@ -467,8 +467,8 @@ export default {
   perfil_referral_title: 'Invitar Amigos 🎯',
   perfil_referral_code: 'Código: {{code}}',
   cadastro_referral: 'Código de invitación (opcional)',
-  cadastro_referral_placeholder: 'Ej: JUAN2025',
-  cadastro_referral_invalid: 'Formato de código inválido',
+  cadastro_referral_placeholder: 'Ex: FS-AB3X7K',
+  cadastro_referral_invalid: 'Código inválido. Formato: FS-XXXXXX',
   cadastro_referral_valid: '✅ ¡Código válido!',
 
   // Reporte de Bug

@@ -30,6 +30,7 @@ import { calculateDivision, DIVISION_COLORS } from '../../utils/division';
 import { startOfWeek, format } from 'date-fns';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ProWorkouts } from '../../components/ProWorkouts';
+import { PhysicalWorkouts } from '../../components/PhysicalWorkouts';
 import ProgressBar from '../../components/ProgressBar';
 import StreakFlame from '../../components/StreakFlame';
 import AnimatedEntrance from '../../components/AnimatedEntrance';
@@ -865,6 +866,8 @@ export default function TreinosScreen() {
           </AnimatedEntrance>
 
           {/* ── PRO Workouts ───────────────────────────────────── */}
+          <PhysicalWorkouts c={c} />
+
           <ProWorkouts isPro={isPremium} c={c} />
 
           <View style={{ height: 40 }} />

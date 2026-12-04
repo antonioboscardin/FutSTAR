@@ -67,8 +67,8 @@ export default function PerfilScreen() {
     // Load referral data
     (async () => {
       let code = await getReferralCode();
-      if (!code && profile?.name) {
-        code = await saveReferralCode(profile.name);
+      if (!code) {
+        code = await saveReferralCode();
       }
       setReferralCode(code);
       const reward = await checkReferralReward();
@@ -457,21 +457,19 @@ export default function PerfilScreen() {
           )}
 
           {/* DEV Premium Simulator */}
-          {__DEV__ && (
-            <TouchableOpacity
-              onPress={toggleDevOverride}
-              style={[styles.settingRow, {
-                paddingVertical: 6,
-                backgroundColor: isPremium ? withOpacity(c.accentGreen, 0.06) : withOpacity(c.accentRed, 0.06),
-                borderColor: isPremium ? withOpacity(c.accentGreen, 0.2) : withOpacity(c.accentRed, 0.2),
-              }]}
-            >
-              <Text style={[styles.settingText, { fontSize: 12, color: isPremium ? c.accentGreen : c.accentRed }]}>
-                {isPremium ? '🧪 Premium: ON (DEV)' : '🧪 Premium: OFF (DEV)'}
-              </Text>
-              <Text style={[styles.settingArrow, { color: c.textMuted }]}>›</Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            onPress={toggleDevOverride}
+            style={[styles.settingRow, {
+              paddingVertical: 6,
+              backgroundColor: isPremium ? withOpacity(c.accentGreen, 0.06) : withOpacity(c.accentRed, 0.06),
+              borderColor: isPremium ? withOpacity(c.accentGreen, 0.2) : withOpacity(c.accentRed, 0.2),
+            }]}
+          >
+            <Text style={[styles.settingText, { fontSize: 12, color: isPremium ? c.accentGreen : c.accentRed }]}>
+              {isPremium ? '🧪 Modo Pro: ON (Teste)' : '🧪 Modo Pro: OFF (Teste)'}
+            </Text>
+            <Text style={[styles.settingArrow, { color: c.textMuted }]}>›</Text>
+          </TouchableOpacity>
 
           {/* CONFIGURAÇÕES */}
           <Text style={[styles.sectionTitle, { color: c.textMuted }]}>CONFIGURAÇÕES</Text>

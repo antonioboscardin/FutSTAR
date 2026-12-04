@@ -458,8 +458,8 @@ export default {
 
   // Cadastro — Referral
   cadastro_referral: 'Código de indicação (opcional)',
-  cadastro_referral_placeholder: 'Ex: JOAO2025',
-  cadastro_referral_invalid: 'Código inválido. Formato: 4 letras + 4 números',
+  cadastro_referral_placeholder: 'Ex: FS-AB3X7K',
+  cadastro_referral_invalid: 'Código inválido. Formato: FS-XXXXXX',
   cadastro_referral_valid: 'Código válido!',
 
   // Perfil — Referral

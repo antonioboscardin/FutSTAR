@@ -96,7 +96,7 @@ export default function CadastroScreen() {
       await saveProfile(profile);
 
       // Generate referral code for this new user
-      await saveReferralCode(name.trim());
+      await saveReferralCode();
 
       // Register referral if code was entered
       const trimmedCode = referralCode.trim().toUpperCase();

@@ -456,8 +456,8 @@ export default {
   perfil_referral_title: 'Refer Friends 🎯',
   perfil_referral_code: 'Code: {{code}}',
   cadastro_referral: 'Referral code (optional)',
-  cadastro_referral_placeholder: 'Ex: JOAO2025',
-  cadastro_referral_invalid: 'Invalid code format',
+  cadastro_referral_placeholder: 'Ex: FS-AB3X7K',
+  cadastro_referral_invalid: 'Invalid code. Format: FS-XXXXXX',
   cadastro_referral_valid: '✅ Valid code!',
 
   // Bug Report

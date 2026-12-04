@@ -45,7 +45,7 @@ export default function ReferralScreen() {
     // Ensure code exists
     let myCode = await getReferralCode();
     if (!myCode && profile?.name) {
-      myCode = await saveReferralCode(profile.name);
+      myCode = await saveReferralCode();
     }
     setCode(myCode);
 
