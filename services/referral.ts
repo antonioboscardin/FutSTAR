@@ -38,7 +38,9 @@ export function generateReferralCode(): string {
  */
 export async function saveReferralCode(): Promise<string> {
   const existing = await AsyncStorage.getItem(KEYS.myCode);
-  if (existing) return existing;
+  // Só mantém o código salvo se já estiver no formato novo (FS-XXXXXX);
+  // códigos antigos baseados em nome (ex.: ANTO1234) são substituídos.
+  if (existing && isValidReferralCode(existing)) return existing;
 
   const code = generateReferralCode();
   await AsyncStorage.setItem(KEYS.myCode, code);

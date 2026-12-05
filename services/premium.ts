@@ -24,7 +24,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const REVENUECAT_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_KEY || '';
 
 const PREMIUM_STORAGE_KEY = 'futstar_premium_status';
-const PREMIUM_OVERRIDE_KEY = 'futstar_premium_override'; // Para testes __DEV__
+const PREMIUM_OVERRIDE_KEY = 'futstar_premium_override'; // Só para testes (ver PRO_TEST_ENABLED)
+
+/**
+ * Modo Pro de teste (botão no Perfil + override salvo no aparelho).
+ * Fica ligado só no Expo Go/dev (__DEV__) ou em builds EAS que definem
+ * EXPO_PUBLIC_PRO_TEST_TOGGLE=1 (perfis "development" e "preview" do eas.json).
+ * No perfil "production" fica sempre DESLIGADO: ninguém destrava o Pro sem pagar.
+ */
+export const PRO_TEST_ENABLED: boolean =
+  __DEV__ || process.env.EXPO_PUBLIC_PRO_TEST_TOGGLE === '1';
 
 // ============================================================
 // Planos de assinatura
@@ -90,14 +99,18 @@ let _revenueCatAvailable = false;
 export async function initPremium(): Promise<void> {
   if (_isInitialized) return;
 
-  // 1. Verificar override de dev (__DEV__)
+  // 1. Override de teste (só onde PRO_TEST_ENABLED); em produção descarta qualquer resto
   try {
-    const override = await AsyncStorage.getItem(PREMIUM_OVERRIDE_KEY);
-    if (override !== null) {
-      _isPremium = override === 'true';
-      _isInitialized = true;
-      await cachePremiumStatus(_isPremium);
-      return;
+    if (PRO_TEST_ENABLED) {
+      const override = await AsyncStorage.getItem(PREMIUM_OVERRIDE_KEY);
+      if (override !== null) {
+        _isPremium = override === 'true';
+        _isInitialized = true;
+        await cachePremiumStatus(_isPremium);
+        return;
+      }
+    } else {
+      await AsyncStorage.removeItem(PREMIUM_OVERRIDE_KEY);
     }
   } catch {}
 
@@ -142,14 +155,16 @@ export function getIsPremium(): boolean {
  * Verifica o status premium (revalida com RevenueCat se disponível).
  */
 export async function checkPremiumStatus(): Promise<boolean> {
-  // Verificar override primeiro
-  try {
-    const override = await AsyncStorage.getItem(PREMIUM_OVERRIDE_KEY);
-    if (override !== null) {
-      _isPremium = override === 'true';
-      return _isPremium;
-    }
-  } catch {}
+  // Override de teste primeiro (só onde PRO_TEST_ENABLED)
+  if (PRO_TEST_ENABLED) {
+    try {
+      const override = await AsyncStorage.getItem(PREMIUM_OVERRIDE_KEY);
+      if (override !== null) {
+        _isPremium = override === 'true';
+        return _isPremium;
+      }
+    } catch {}
+  }
 
   if (_revenueCatAvailable) {
     try {
@@ -247,6 +262,8 @@ export async function restorePurchases(): Promise<PurchaseResult> {
  * Passar null para remover override.
  */
 export async function setPremiumOverride(value: boolean | null): Promise<void> {
+  // Produção: nunca grava override (só permite limpar)
+  if (!PRO_TEST_ENABLED && value !== null) return;
   if (value === null) {
     await AsyncStorage.removeItem(PREMIUM_OVERRIDE_KEY);
     _isPremium = await getCachedPremiumStatus();

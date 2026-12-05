@@ -6,14 +6,16 @@
       "android": { "buildType": "apk" },
       "ios": { "simulator": true },
       "env": {
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "EXPO_PUBLIC_PRO_TEST_TOGGLE": "1"
       }
     },
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "env": {
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "EXPO_PUBLIC_PRO_TEST_TOGGLE": "1"
       }
     },
     "production": {

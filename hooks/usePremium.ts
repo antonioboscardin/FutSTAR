@@ -8,6 +8,7 @@ import {
   purchasePlan,
   restorePurchases,
   setPremiumOverride,
+  PRO_TEST_ENABLED,
   type PurchaseResult,
 } from '../services/premium';
 
@@ -55,6 +56,7 @@ export function usePremium(): UsePremiumReturn {
   }, []);
 
   const toggleDevOverride = useCallback(async () => {
+    if (!PRO_TEST_ENABLED) return; // produção: sem atalho para o Pro
     const newValue = !isPremium;
     await setPremiumOverride(newValue);
     setIsPremium(newValue);

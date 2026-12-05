@@ -1,0 +1,35 @@
+# FutStar — guia para o Claude Code
+
+App de treino de futebol para crianças e adolescentes (6–16 anos), em PT-BR, ES e EN. Android primeiro.
+
+## Stack (confira o package.json antes de assumir versões)
+Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router (rotas em `app/`) · Firebase (Auth anônimo + Firestore) · AdMob (`react-native-google-mobile-ads`) · RevenueCat (Premium) · Sentry · i18n-js.
+
+## Comandos
+- `npx expo start` — desenvolvimento (AdMob e RevenueCat não rodam no Expo Go; use dev build).
+- `npm run build:preview` — APK de teste (EAS, perfil `preview`).
+- `npm run build:android` — AAB de produção (perfil `production`).
+- `npx tsc --noEmit` — typecheck. Erros antigos conhecidos: `edit-perfil.tsx`, `onboarding.tsx`, `SleepLogger.tsx`, `treinos.tsx`, `_layout.tsx`. Não bloqueie por eles e não crie erros novos.
+
+## Segurança (inegociável)
+- Nunca versionar `.env*` (exceto `.env.example`), keystores, `play-store-key.json` nem chaves secretas (RevenueCat, Sentry, conta de serviço da Play). Elas ficam em `.env`/`.env.production` (ignorados pelo git) e nas variáveis do EAS.
+- Nunca escrever chave real em código, comentário, commit, doc ou resposta.
+- Não adicionar novos arquivos de credencial ao repositório. A situação do `google-services.json` está no plano de gestão.
+- App infantil: sem anúncios personalizados, sem coletar dados pessoais além do necessário, sem dados pessoais no Sentry.
+
+## Convenções de código
+- Todo texto de interface usa `t('chave')`, e a chave existe em `i18n/translations/pt.ts`, `en.ts` e `es.ts`. Conteúdo de treino (JSON) sempre com pt, es e en.
+- Cores: só tokens de `constants/theme.ts` (`bgPrimary`, `bgCard`, `bgElevated`, `bgInput`, `textPrimary`, `textSecondary`, `textMuted`, `borderDefault`, `accentGreen`, `accentRed`...). Não existem `bgSecondary` nem `bgTertiary`.
+- ID do usuário: `auth.currentUser.uid`. Não existe `profile.uid`.
+- Armazenamento local: AsyncStorage com chaves `futstar_*`.
+- Modo Pro de teste: o botão do Perfil só existe com `PRO_TEST_ENABLED` (`services/premium.ts`). Vale em `__DEV__` ou com `EXPO_PUBLIC_PRO_TEST_TOGGLE=1`, definido só nos perfis `development` e `preview` do `eas.json`. Nunca definir no perfil `production`.
+- Arquivos com acentos: preserve UTF-8 ao editar.
+- Telas grandes (`treinos.tsx` tem 1300+ linhas): novos blocos viram componentes em `components/`.
+
+## Firestore (coleções em uso)
+`users/{uid}` (birthDate) · `leaderboard/{uid}` · `challenge_completions/{uid_data}` · `weekly_goals/{uid}` · `sleep_logs/{uid_data}`. As regras de segurança ainda não estão versionadas neste repositório.
+
+## Como trabalhamos
+- Pedidos numerados P### e citados no commit (`feat(P113): ...`).
+- Pronto significa: sem erro novo de typecheck, testado em APK `preview`, textos nos 3 idiomas e nenhum segredo no diff.
+- Plano de gestão, roadmap e decisões: projeto FUTSTAR no claude.ai.

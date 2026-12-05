@@ -22,6 +22,7 @@ import {
 import { AVAILABLE_LANGUAGES } from '../../i18n';
 import { t } from '../../i18n';
 import { usePremium } from '../../hooks/usePremium';
+import { PRO_TEST_ENABLED } from '../../services/premium';
 import {
   getReferralCode,
   saveReferralCode,
@@ -456,20 +457,22 @@ export default function PerfilScreen() {
             </TouchableOpacity>
           )}
 
-          {/* DEV Premium Simulator */}
-          <TouchableOpacity
-            onPress={toggleDevOverride}
-            style={[styles.settingRow, {
-              paddingVertical: 6,
-              backgroundColor: isPremium ? withOpacity(c.accentGreen, 0.06) : withOpacity(c.accentRed, 0.06),
-              borderColor: isPremium ? withOpacity(c.accentGreen, 0.2) : withOpacity(c.accentRed, 0.2),
-            }]}
-          >
-            <Text style={[styles.settingText, { fontSize: 12, color: isPremium ? c.accentGreen : c.accentRed }]}>
-              {isPremium ? '🧪 Modo Pro: ON (Teste)' : '🧪 Modo Pro: OFF (Teste)'}
-            </Text>
-            <Text style={[styles.settingArrow, { color: c.textMuted }]}>›</Text>
-          </TouchableOpacity>
+          {/* Modo Pro (teste): só em Expo Go e no perfil preview do EAS (ver PRO_TEST_ENABLED) */}
+          {PRO_TEST_ENABLED && (
+            <TouchableOpacity
+              onPress={toggleDevOverride}
+              style={[styles.settingRow, {
+                paddingVertical: 6,
+                backgroundColor: isPremium ? withOpacity(c.accentGreen, 0.06) : withOpacity(c.accentRed, 0.06),
+                borderColor: isPremium ? withOpacity(c.accentGreen, 0.2) : withOpacity(c.accentRed, 0.2),
+              }]}
+            >
+              <Text style={[styles.settingText, { fontSize: 12, color: isPremium ? c.accentGreen : c.accentRed }]}>
+                {isPremium ? '🧪 Modo Pro: ON (Teste)' : '🧪 Modo Pro: OFF (Teste)'}
+              </Text>
+              <Text style={[styles.settingArrow, { color: c.textMuted }]}>›</Text>
+            </TouchableOpacity>
+          )}
 
           {/* CONFIGURAÇÕES */}
           <Text style={[styles.sectionTitle, { color: c.textMuted }]}>CONFIGURAÇÕES</Text>
