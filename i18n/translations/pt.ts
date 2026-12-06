@@ -570,4 +570,21 @@ export default {
   pro_workouts_title: 'Treinos PRO',
   pro_workouts_unlock: 'Desbloqueia treinos profissionais por posição',
   pro_workouts_upgrade: 'Upgrade para PRO',
+
+  // Chaves usadas no código que faltavam em PT (Progresso, Treinos, Ranking, Reportar problema)
+  progresso_nivel_label: 'NÍVEL ATUAL',
+  progresso_nivel_sub: 'Nível %{num} de %{total}',
+  progresso_semana: 'Semana',
+  progresso_treinos: 'Treinos',
+  progresso_nivel_section: 'PROGRESSO NO NÍVEL',
+  progresso_pct_restantes: '%{pct}% concluído · %{remaining} treinos restantes',
+  progresso_roadmap: 'ROADMAP',
+  progresso_conquistas: 'CONQUISTAS (%{done}/%{total})',
+  progresso_historico: 'ÚLTIMOS TREINOS',
+  ranking_achievements_section: 'CONQUISTAS',
+  bug_rate_app: 'Avaliar o app ⭐',
+  treinos_player_fallback: 'Jogador',
+  treinos_week_label: 'Semana',
+  treinos_empty_title: 'Todos os treinos concluídos!',
+  treinos_empty_text: 'Você concluiu todos os treinos deste nível. Parabéns!',
 };
