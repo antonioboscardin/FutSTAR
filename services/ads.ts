@@ -7,12 +7,11 @@
 
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
+import mobileAds, {
   RewardedAd,
   RewardedAdEventType,
   AdEventType,
   TestIds,
-  mobileAds,
 } from 'react-native-google-mobile-ads';
 import { getIsPremium } from './premium';
 
