@@ -9,7 +9,7 @@ Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router (rotas em `app/`) 
 - `npx expo start` — desenvolvimento (AdMob e RevenueCat não rodam no Expo Go; use dev build).
 - `npm run build:preview` — APK de teste (EAS, perfil `preview`).
 - `npm run build:android` — AAB de produção (perfil `production`).
-- `npx tsc --noEmit` — typecheck. Erros antigos conhecidos: `edit-perfil.tsx`, `onboarding.tsx`, `SleepLogger.tsx`, `treinos.tsx`, `_layout.tsx`. Não bloqueie por eles e não crie erros novos.
+- `npx tsc --noEmit` — typecheck. Referência medida em 08/12/2026 (TypeScript 6.0.3): 12 erros antigos em 6 arquivos, `app/edit-perfil.tsx` (2), `app/onboarding.tsx` (3), `components/DaySelector.tsx` (2), `components/SleepLogger.tsx` (2), `components/Themed.tsx` (2) e `services/usageTracking.ts` (1). Não bloqueie por eles e não crie erros novos.
 
 ## Segurança (inegociável)
 - Nunca versionar `.env*` (exceto `.env.example`), keystores, `play-store-key.json` nem chaves secretas (RevenueCat, Sentry, conta de serviço da Play). Elas ficam em `.env`/`.env.production` (ignorados pelo git) e nas variáveis do EAS.
