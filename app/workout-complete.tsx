@@ -23,7 +23,6 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppContext } from '../store/progress';
 import { usePremium } from '../hooks/usePremium';
-import { showRewarded } from '../services/ads';
 import { withOpacity } from '../constants/theme';
 import ConfettiOverlay from '../components/ConfettiOverlay';
 import PressableScale from '../components/PressableScale';
@@ -34,7 +33,7 @@ import { useRewardedAd, REWARD_XP_AMOUNT } from '../hooks/useRewardedAd';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export default function WorkoutCompleteScreen() {
-  const { theme, streak, xp, unlockedAchievements, addBonusXP } = useAppContext();
+  const { theme, streak, xp, unlockedAchievements } = useAppContext();
   const c = theme.colors;
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -69,8 +68,6 @@ export default function WorkoutCompleteScreen() {
   const { canShow, remaining, isLoading: adLoading, watchAd, rewardXP } = useRewardedAd();
   const [justRewarded, setJustRewarded] = useState(false);
   const { isPremium } = usePremium();
-  const [adWatched, setAdWatched] = useState(false);
-  const [watchingAd, setWatchingAd] = useState(false);
 
   const handleWatchAd = async () => {
     const success = await watchAd();
@@ -160,17 +157,6 @@ export default function WorkoutCompleteScreen() {
   const glowStyle = useAnimatedStyle(() => ({
     opacity: glowOpacity.value,
   }));
-
-  const handleWatchAdLegacy = async () => {
-    if (adWatched || watchingAd) return;
-    setWatchingAd(true);
-    try {
-      await showRewarded();
-      await addBonusXP(50);
-      setAdWatched(true);
-    } catch {}
-    setWatchingAd(false);
-  };
 
   const handleShare = async () => {
     try {
@@ -280,39 +266,6 @@ export default function WorkoutCompleteScreen() {
           </View>
         </Animated.View>
 
-        {/* Rewarded ad legacy — só para não-PRO e não assistido */}
-        {!isPremium && !adWatched && (
-          <Animated.View
-            entering={SlideInDown.delay(1000).springify().damping(12)}
-            style={{ width: '100%', marginBottom: 10 }}
-          >
-            <PressableScale
-              onPress={handleWatchAdLegacy}
-              disabled={watchingAd}
-              style={[styles.adBtn, {
-                backgroundColor: withOpacity(c.accentYellow, 0.08),
-                borderColor: withOpacity(c.accentYellow, 0.25),
-              }]}
-            >
-              <Text style={[styles.adBtnText, { color: c.accentYellow }]}>
-                {watchingAd ? '⏳ Carregando...' : '🎬 +50 XP — Assistir vídeo'}
-              </Text>
-            </PressableScale>
-          </Animated.View>
-        )}
-
-        {adWatched && (
-          <Animated.View
-            entering={FadeIn.duration(300)}
-            style={[styles.adWatchedBadge, {
-              backgroundColor: withOpacity(c.accentGreen, 0.08),
-              borderColor: withOpacity(c.accentGreen, 0.2),
-            }]}
-          >
-            <Text style={[styles.adWatchedText, { color: c.accentGreen }]}>✅ +50 XP conquistados!</Text>
-          </Animated.View>
-        )}
-
         {/* Achievement unlocked */}
         {achievement && (
           <Animated.View
@@ -352,7 +305,7 @@ export default function WorkoutCompleteScreen() {
         </PressableScale>
 
         {/* Rewarded Ad CTA — visível apenas para utilizadores free com ads disponíveis */}
-        {canShow && (
+        {!isPremium && canShow && (
           <PressableScale
             onPress={handleWatchAd}
             disabled={adLoading || justRewarded}
@@ -529,15 +482,6 @@ const styles = StyleSheet.create({
   levelUpEmoji: { fontSize: 24 },
   levelUpLabel: { fontSize: 9, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 },
   levelUpText: { fontSize: 13, fontWeight: '800', marginTop: 1 },
-  adWatchedBadge: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 10,
-    alignItems: 'center',
-    width: '100%',
-    marginBottom: 10,
-  },
-  adWatchedText: { fontSize: 13, fontWeight: '700' },
   workoutSubtitle: {
     fontSize: 13,
     fontWeight: '600',
