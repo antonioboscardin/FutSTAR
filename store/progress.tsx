@@ -38,6 +38,7 @@ export interface UserProfile {
   faixaEtaria?: AgeGroup;      // Sub-8 a Sub-16 (derivado da idade)
   trilha?: string;             // "Todos" ou "Goleiro"
   gender?: 'M' | 'F' | null;  // Género (opcional)
+  userType?: 'player' | 'parent'; // Perfil: jogador ou pai/responsável
 }
 
 export interface ProgressRecord {

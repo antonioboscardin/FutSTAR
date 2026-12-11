@@ -7,10 +7,10 @@ import {
   TouchableOpacity, ScrollView, Linking, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { useAppContext } from '../store/progress';
 import { withOpacity } from '../constants/theme';
 import PressableScale from '../components/PressableScale';
+import BackButton from '../components/BackButton';
 import { t } from '../i18n';
 
 const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfM1vqpR-GWbz_B9I8J_JTLaEBqusKP-OlAk7cDnwgvOjMpvg/viewform';
@@ -33,7 +33,6 @@ const CATEGORIES: BugCategory[] = [
 export default function ReportBugScreen() {
   const { theme } = useAppContext();
   const c = theme.colors;
-  const router = useRouter();
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
@@ -63,9 +62,7 @@ export default function ReportBugScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <Text style={[styles.backText, { color: c.textSecondary }]}>← {t('back')}</Text>
-          </TouchableOpacity>
+          <BackButton style={styles.backBtn} />
           <Text style={[styles.title, { color: c.textPrimary }]}>
             🐛 {t('bug_title')}
           </Text>

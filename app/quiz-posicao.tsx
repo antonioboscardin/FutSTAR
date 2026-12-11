@@ -2,7 +2,7 @@
 // 5 perguntas visuais, uma por vez, com resultado e confirmação
 // Usa o sistema de scoring de data/positions.ts
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -29,6 +29,8 @@ import {
   type PositionKey,
 } from '../data/positions';
 import { t } from '../i18n';
+import { syncUserProfileToFirestore, uploadMyScore } from '../services/onlineRanking';
+import BackButton from '../components/BackButton';
 
 const { width } = Dimensions.get('window');
 
@@ -36,7 +38,7 @@ type QuizStage = 'questions' | 'result' | 'choose';
 
 export default function QuizPosicaoScreen() {
   const router = useRouter();
-  const { profile, saveProfile, theme } = useAppContext();
+  const { profile, isLoaded, saveProfile, theme, xp, streak } = useAppContext();
 
   const [stage, setStage] = useState<QuizStage>('questions');
   const [currentQ, setCurrentQ] = useState(0);
@@ -44,6 +46,16 @@ export default function QuizPosicaoScreen() {
   const [suggestedPosition, setSuggestedPosition] = useState<PositionKey | null>(null);
   const [selectedPosition, setSelectedPosition] = useState<PositionKey | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (isLoaded && profile?.userType === 'parent') {
+      router.replace('/(tabs)/treinos' as any);
+    }
+  }, [isLoaded, profile?.userType, router]);
+
+  if (profile?.userType === 'parent') {
+    return null;
+  }
 
   // Tema dinâmico pelo perfil já salvo
   const c = theme.colors;
@@ -78,6 +90,21 @@ export default function QuizPosicaoScreen() {
         trilha,
         onboardingDone: true,
       });
+
+      const posLabel = POSITIONS[selectedPosition]?.label || selectedPosition;
+      syncUserProfileToFirestore({
+        name: profile.name,
+        age: profile.age,
+        position: posLabel,
+        createdAt: profile.createdAt,
+      }).catch(() => {});
+      uploadMyScore({
+        nickname: profile.name,
+        position: posLabel,
+        xp,
+        streak,
+      }).catch(() => {});
+
       router.replace('/(tabs)/treinos' as any);
     } catch {
       setSaving(false);
@@ -253,15 +280,10 @@ export default function QuizPosicaoScreen() {
           })}
 
           {/* Back button */}
-          <TouchableOpacity
+          <BackButton
             onPress={() => setStage('result')}
             style={styles.backButton}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.backButtonText, { color: c.textMuted }]}>
-              ← {t('pais_back')}
-            </Text>
-          </TouchableOpacity>
+          />
 
           <View style={{ height: 40 }} />
         </ScrollView>

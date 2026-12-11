@@ -124,6 +124,15 @@ export default {
   progresso_watch_ad: '🎬 Assistir anúncio → +50 XP',
   progresso_recent_workouts: 'ÚLTIMOS TREINOS',
   progresso_no_workouts_yet: 'Nenhum treino concluído ainda — comece hoje!',
+  progresso_nivel_label: 'NÍVEL ATUAL',
+  progresso_nivel_sub: 'Nível %{num} de %{total}',
+  progresso_semana: 'Semana',
+  progresso_treinos: 'Treinos',
+  progresso_nivel_section: 'PROGRESSO NO NÍVEL',
+  progresso_pct_restantes: '%{pct}% concluído · %{remaining} treinos restantes',
+  progresso_roadmap: 'ROADMAP',
+  progresso_conquistas: 'CONQUISTAS (%{done}/%{total})',
+  progresso_historico: 'ÚLTIMOS TREINOS',
 
   // Ranking
   ranking_title: 'Ranking',
@@ -140,6 +149,7 @@ export default {
   ranking_xp_total: 'XP Total',
   ranking_streak: 'Streak',
   ranking_conquistas_modal: 'CONQUISTAS',
+  ranking_achievements_section: 'CONQUISTAS',
   ranking_close: 'Fechar',
   ranking_personal_stats: 'Suas estatísticas',
   ranking_stat_trainings: 'Treinos',
@@ -453,7 +463,7 @@ export default {
   workout_complete_streak: 'de streak consecutivo',
   workout_complete_achievement: 'Conquista desbloqueada!',
   workout_complete_continue: 'Continuar',
-  workout_complete_share: 'Compartilhar',
+  workout_complete_share: 'Partilhar resultado',
   workout_complete_share_msg: '⚽🔥 Acabei meu treino no FutSTAR!\n+%{xp} XP hoje · %{streak} dias de streak · %{total} XP total\n\nBaixe o app: futstar.app',
 
   // Cadastro — Referral
@@ -505,10 +515,15 @@ export default {
   bug_whatsapp_error_title: 'WhatsApp não encontrado',
   bug_whatsapp_error_msg: 'Instale o WhatsApp para enviar o report ou envie um e-mail para futstar.app@gmail.com',
   bug_info: 'Sua mensagem será enviada diretamente para nossa equipe via WhatsApp. Respondemos em até 24h!',
+  bug_rate_app: 'Avaliar o app ⭐',
   not_found_oops: 'Oops!',
   not_found_title: 'Tela não encontrada',
   not_found_back: 'Voltar ao início',
   pais_unlimited: 'Ilimitado',
+  treinos_player_fallback: 'Jogador',
+  treinos_week_label: 'Semana',
+  treinos_empty_title: 'Todos os treinos concluídos!',
+  treinos_empty_text: 'Completaste todos os treinos deste nível. Parabéns!',
   treinos_level_label: 'NÍVEL',
   treinos_count_label: 'treinos',
   treinos_today_label: 'TREINO DO DIA',
@@ -570,4 +585,23 @@ export default {
   pro_workouts_title: 'Treinos PRO',
   pro_workouts_unlock: 'Desbloqueia treinos profissionais por posição',
   pro_workouts_upgrade: 'Upgrade para PRO',
+
+  // Perfil Pai / Responsável
+  cadastro_profile_type_label: 'Qual é o teu perfil?',
+  cadastro_profile_player: 'Sou Jogador',
+  cadastro_profile_parent: 'Sou Pai/Responsável',
+  cadastro_parent_name: 'Nome do responsável',
+  cadastro_parent_name_placeholder: 'Como te chamas?',
+  cadastro_parent_age: 'Idade do teu filho (opcional, para os treinos)',
+  treinos_parent_banner: 'Acompanha o treino do teu filho 👨‍👩‍👧⚽',
+  treinos_parent_mode_label: 'MODO ACOMPANHAMENTO',
+  treinos_parent_footer_note: 'Os treinos acima estão disponíveis para acompanhares e orientares o teu filho.',
+  perfil_parent_badge: 'Responsável',
+
+  // Sequential Rewarded Ads
+  ads_watch_to_earn: 'Assiste a 3 anúncios e ganha +50 XP',
+  ads_progress: 'Anúncio %{current} de %{total}',
+  ads_stay_to_earn: 'Fica até ao fim para ganhar!',
+  ads_skipped: 'Vê todos os anúncios para receber a recompensa',
+  ads_earned: '🎉 +50 XP ganhos!',
 };

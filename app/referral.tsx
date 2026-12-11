@@ -7,12 +7,12 @@ import {
   TouchableOpacity, Share, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useAppContext } from '../store/progress';
 import { withOpacity } from '../constants/theme';
 import ProgressBar from '../components/ProgressBar';
 import PressableScale from '../components/PressableScale';
+import BackButton from '../components/BackButton';
 import { t } from '../i18n';
 import {
   getReferralCode,
@@ -26,7 +26,6 @@ import {
 export default function ReferralScreen() {
   const { theme, profile, addBonusXP } = useAppContext();
   const c = theme.colors;
-  const router = useRouter();
 
   const [code, setCode] = useState<string | null>(null);
   const [referrals, setReferrals] = useState<Referral[]>([]);
@@ -88,9 +87,7 @@ export default function ReferralScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <Text style={[styles.backText, { color: c.textSecondary }]}>← {t('back')}</Text>
-          </TouchableOpacity>
+          <BackButton style={styles.backBtn} />
           <Text style={[styles.title, { color: c.textPrimary }]}>
             🎯 {t('referral_title')}
           </Text>

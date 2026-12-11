@@ -6,11 +6,14 @@ import {
   View, Text, StyleSheet, ScrollView,
   TouchableOpacity, Image, Alert, Modal, Platform, TextInput,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useAppContext } from '../../store/progress';
+import { useTour } from '../../context/TourContext';
+import { TOUR_STORAGE_KEY } from '../../components/AppTour/tourSteps';
 import { POSITIONS } from '../../data/positions';
 import { ACHIEVEMENTS } from '../../data/achievements';
 import { withOpacity } from '../../constants/theme';
@@ -39,9 +42,11 @@ export default function PerfilScreen() {
     updateProfileField, resetAllData, logoutProfile,
     locale, changeLocale,
   } = useAppContext();
+  const { startTour } = useTour();
   const router = useRouter();
   const c = theme.colors;
   const isKids = theme.mode === 'kids';
+  const isParent = profile?.userType === 'parent';
   const [switching, setSwitching] = useState(false);
   const [notifSettings, setNotifSettings] = useState<NotifSettings | null>(null);
   const { isPremium, toggleDevOverride } = usePremium();
@@ -233,7 +238,9 @@ export default function PerfilScreen() {
               ) : (
                 <View style={[styles.avatarPlaceholder, { backgroundColor: c.bgCard }]}>
                   <Text style={styles.avatarEmoji}>
-                    {profile?.gender === 'M'
+                    {isParent
+                      ? '👨‍👩‍👧'
+                      : profile?.gender === 'M'
                       ? (isKids ? '👦' : '🧑')
                       : profile?.gender === 'F'
                       ? (isKids ? '👧' : '👩')
@@ -248,11 +255,17 @@ export default function PerfilScreen() {
           </TouchableOpacity>
 
           <Text style={[styles.heroName, { color: c.textPrimary }]}>{profile?.name || t('perfil_player')}</Text>
-          {pos && (
+          {isParent ? (
+            <View style={[styles.parentBadge, { backgroundColor: withOpacity(c.accentGreen, 0.14), borderColor: withOpacity(c.accentGreen, 0.45) }]}>
+              <Text style={[styles.parentBadgeText, { color: c.accentGreen }]}>👨‍👩‍👧 {t('perfil_parent_badge')}</Text>
+            </View>
+          ) : pos ? (
             <Text style={[styles.heroPos, { color: pos.color }]}>{pos.icon} {pos.label}</Text>
-          )}
+          ) : null}
           <Text style={[styles.heroAge, { color: c.textSecondary }]}>
-            {profile?.age} {t('perfil_years', { age: '' }).replace(/ $/, '')} · Tema {themeLabel}
+            {isParent
+              ? `Tema ${themeLabel}`
+              : `${profile?.age} ${t('perfil_years', { age: '' }).replace(/ $/, '')} · Tema ${themeLabel}`}
           </Text>
           {profile?.favoriteTeam ? (
             <Text style={[styles.heroTeam, { color: c.accentYellow }]}>⚽ {profile.favoriteTeam}</Text>
@@ -265,15 +278,15 @@ export default function PerfilScreen() {
             <Text style={[styles.editBtnText, { color: c.accentGreen }]}>✏️ {t('perfil_edit')}</Text>
           </TouchableOpacity>
 
-          {/* ── Division badge ───────────────────────────────────────────── */}
-          {division && divColor ? (
+          {/* ── Division badge (apenas jogador) ─────────────────────────── */}
+          {!isParent && division && divColor ? (
             <View style={[styles.divisionBadge, { backgroundColor: divColor + '22', borderColor: divColor }]}>
               <Text style={[styles.divisionBadgeText, { color: divColor }]}>⚽ {division}</Text>
             </View>
           ) : null}
 
-          {/* ── BirthDate editor ─────────────────────────────────────────── */}
-          {!birthDate && !bdEditing ? (
+          {/* ── BirthDate editor (apenas jogador) ───────────────────────── */}
+          {!isParent && (!birthDate && !bdEditing ? (
             <TouchableOpacity onPress={() => setBdEditing(true)} activeOpacity={0.7} style={{ marginTop: 8 }}>
               <Text style={{ color: c.textMuted, fontSize: 12 }}>{t('division_add_birth')}</Text>
             </TouchableOpacity>
@@ -318,7 +331,7 @@ export default function PerfilScreen() {
             <TouchableOpacity onPress={() => { setBdEditing(true); setBdError(''); }} activeOpacity={0.7} style={{ marginTop: 4 }}>
               <Text style={{ color: c.textMuted, fontSize: 11 }}>{t('division_birthdate')}: {birthDate}</Text>
             </TouchableOpacity>
-          ) : null}
+          ) : null)}
         </LinearGradient>
 
         <View style={styles.content}>
@@ -517,6 +530,17 @@ export default function PerfilScreen() {
             <Text style={[styles.settingArrow, { color: c.textMuted }]}>›</Text>
           </TouchableOpacity>
 
+          <TouchableOpacity
+            onPress={async () => {
+              await AsyncStorage.removeItem(TOUR_STORAGE_KEY).catch(() => {});
+              startTour();
+            }}
+            activeOpacity={0.6}
+            style={styles.debugTourBtn}
+          >
+            <Text style={[styles.debugTourText, { color: c.textMuted }]}>Ver Tour</Text>
+          </TouchableOpacity>
+
           <View style={{ height: 30 }} />
         </View>
 
@@ -657,6 +681,14 @@ const styles = StyleSheet.create({
   cameraBadgeText: { fontSize: 12 },
   heroName: { fontSize: 20, fontWeight: '900' },
   heroPos: { fontSize: 12, fontWeight: '700', marginTop: 3 },
+  parentBadge: {
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    marginTop: 5,
+  },
+  parentBadgeText: { fontSize: 12, fontWeight: '800' },
   heroAge: { fontSize: 10, marginTop: 2 },
   heroTeam: { fontSize: 11, fontWeight: '700', marginTop: 3 },
   editBtn: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 6, marginTop: 8 },
@@ -721,5 +753,16 @@ const styles = StyleSheet.create({
   birthDateSep: { fontSize: 16, fontWeight: '700' },
   birthDateSaveBtn: {
     marginTop: 10, borderRadius: 10, paddingHorizontal: 24, paddingVertical: 10,
+  },
+  debugTourBtn: {
+    alignSelf: 'center',
+    marginTop: 18,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  debugTourText: {
+    fontSize: 11,
+    fontWeight: '500',
+    opacity: 0.65,
   },
 });

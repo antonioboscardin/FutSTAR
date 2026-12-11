@@ -19,7 +19,16 @@ import {
   getDynamicSeedPlayers, type SeedPlayer,
 } from '../../data/ranking';
 import { POSITIONS, type PositionKey } from '../../data/positions';
-import { uploadMyScore, fetchLeaderboard, type OnlinePlayer } from '../../services/onlineRanking';
+import { auth } from '../../services/firebase';
+import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
+import { BANNER_AD_UNIT_ID } from '../../services/ads';
+import { usePremium } from '../../hooks/usePremium';
+import {
+  uploadMyScore,
+  fetchLeaderboard,
+  resolvePlayerDisplayName,
+  type OnlinePlayer,
+} from '../../services/onlineRanking';
 
 let _leaderboardCache: OnlinePlayer[] = [];
 let _lastFetchTime = 0;
@@ -32,6 +41,7 @@ export default function RankingScreen() {
     unlockedAchievements, completedTrainings,
   } = useAppContext();
   const c = theme.colors;
+  const { isPremium } = usePremium();
 
   const [onlinePlayers, setOnlinePlayers] = useState<OnlinePlayer[]>(_leaderboardCache);
   const [loadingRanking, setLoadingRanking] = useState(false);
@@ -53,13 +63,14 @@ export default function RankingScreen() {
     [completedTrainings, streak, profile?.createdAt]
   );
 
-  // ---- Efeito 1: upload score quando xp/streak muda ----
+  // ---- Efeito 1: upload score quando xp/streak/perfil muda (apenas jogadores) ----
   useEffect(() => {
-    const posLabel = profile?.position
+    if (!profile || profile.userType === 'parent') return;
+    const posLabel = profile.position
       ? (POSITIONS[profile.position as PositionKey]?.label || profile.position)
       : '';
     uploadMyScore({
-      nickname: profile?.name || 'Atleta',
+      nickname: profile.name?.trim() || '',
       position: posLabel,
       xp,
       streak,
@@ -68,10 +79,29 @@ export default function RankingScreen() {
         if (uid) {
           console.log('[FutStar] uploadMyScore success, uid:', uid);
           setMyUid(uid);
+          const resolvedName = resolvePlayerDisplayName(profile.name, uid);
+          setOnlinePlayers(prev => {
+            if (prev.length === 0) return prev;
+            const idx = prev.findIndex(p => p.id === uid);
+            const updated: OnlinePlayer = {
+              id: uid,
+              nickname: resolvedName,
+              name: resolvedName,
+              position: posLabel,
+              xp,
+              streak,
+            };
+            const next = idx >= 0
+              ? prev.map(p => (p.id === uid ? updated : p))
+              : [...prev, updated];
+            _leaderboardCache = next;
+            cachedOnlinePlayers.current = next;
+            return next;
+          });
         }
       })
       .catch(err => console.warn('[FutStar] uploadMyScore error:', err));
-  }, [xp, streak]);
+  }, [xp, streak, profile?.name, profile?.position]);
 
   // ---- Efeito 2: fetch leaderboard ao montar ----
   useEffect(() => {
@@ -145,16 +175,22 @@ export default function RankingScreen() {
           : [];
 
     const base: LeaderboardEntry[] = effectivePlayers.length > 0
-      ? effectivePlayers.map(p => ({
-          id: p.id,
-          nickname: p.nickname,
-          position: p.position,
-          xp: p.xp,
-          streak: p.streak,
-          isSeed: false,
-          isMe: p.id === myUid,
-          league: getLeague(p.xp),
-        }))
+      ? effectivePlayers.map(p => {
+          const isMe = p.id === myUid;
+          const rawDisplayName = isMe && profile?.name?.trim()
+            ? profile.name
+            : (p.nickname ?? p.name);
+          return {
+            id: p.id,
+            nickname: resolvePlayerDisplayName(rawDisplayName, p.id),
+            position: p.position,
+            xp: p.xp,
+            streak: p.streak,
+            isSeed: false,
+            isMe,
+            league: getLeague(p.xp),
+          };
+        })
       : getDynamicSeedPlayers().map(s => ({
           ...s,
           isMe: false,
@@ -164,9 +200,10 @@ export default function RankingScreen() {
     // Add "me" if my doc isn't in Firestore yet (first run)
     const myAlreadyIn = base.some(e => e.isMe);
     if (!myAlreadyIn) {
+      const currentUid = myUid ?? auth?.currentUser?.uid ?? null;
       base.push({
-        id: myUid ?? 'me',
-        nickname: profile?.name || 'Atleta',
+        id: currentUid ?? 'me',
+        nickname: resolvePlayerDisplayName(profile?.name, currentUid),
         position: posLabel,
         xp,
         streak,
@@ -473,6 +510,12 @@ export default function RankingScreen() {
         colors={c}
         realAchievements={unlockedAchievements}
       />
+
+      {!isPremium && (
+        <View style={styles.bannerContainer}>
+          <BannerAd unitId={BANNER_AD_UNIT_ID} size={BannerAdSize.BANNER} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -727,4 +770,13 @@ const styles = StyleSheet.create({
   modalAchName: { fontSize: 8, textAlign: 'center', fontWeight: '600' },
   modalCloseBtn: { marginTop: 10, borderWidth: 1, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 32, width: '100%', alignItems: 'center' },
   modalCloseBtnText: { fontSize: 14, fontWeight: '700' },
+  bannerContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+    zIndex: 10,
+  },
 });

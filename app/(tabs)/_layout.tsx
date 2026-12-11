@@ -2,12 +2,16 @@
 // 6 abas com ícones maiores, underline animado, badge pulsante
 // TikTok + Duolingo style
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type ComponentRef, type RefObject } from 'react';
 import { Tabs } from 'expo-router';
 import { Text, StyleSheet, View, Animated as RNAnimated, type ColorValue } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAppContext } from '../../store/progress';
 import { withOpacity } from '../../constants/theme';
 import { AdBanner } from '../../components/AdBanner';
+import AppTour from '../../components/AppTour';
+import { TOUR_STORAGE_KEY, type TourTargetKey } from '../../components/AppTour/tourSteps';
+import { useTour, type MeasurableNode } from '../../context/TourContext';
 import { t } from '../../i18n';
 import { getParentSettings } from '../../services/parentSettings';
 import { isTimeLimitReached } from '../../services/usageTracking';
@@ -19,11 +23,20 @@ interface TabIconProps {
   focused: boolean;
   color: ColorValue;
   showBadge?: boolean;
+  tourTargetKey?: TourTargetKey;
 }
 
-function TabIcon({ emoji, label, focused, color, showBadge = false }: TabIconProps) {
+function TabIcon({ emoji, label, focused, color, showBadge = false, tourTargetKey }: TabIconProps) {
+  const { registerTarget } = useTour();
+  const targetRef = useRef<ComponentRef<typeof View>>(null);
   // Pulse animation for badge
   const badgeScale = useRef(new RNAnimated.Value(1)).current;
+
+  useEffect(() => {
+    if (tourTargetKey) {
+      registerTarget(tourTargetKey, targetRef as RefObject<MeasurableNode | null>);
+    }
+  }, [tourTargetKey, registerTarget]);
 
   useEffect(() => {
     if (showBadge) {
@@ -47,7 +60,16 @@ function TabIcon({ emoji, label, focused, color, showBadge = false }: TabIconPro
   }, [showBadge]);
 
   return (
-    <View style={styles.tabIconContainer}>
+    <View
+      ref={targetRef}
+      collapsable={false}
+      onLayout={() => {
+        if (tourTargetKey) {
+          registerTarget(tourTargetKey, targetRef as RefObject<MeasurableNode | null>);
+        }
+      }}
+      style={styles.tabIconContainer}
+    >
       <View style={styles.emojiWrapper}>
         <Text style={[styles.tabEmoji, { opacity: focused ? 1 : 0.45 }]}>{emoji}</Text>
         {showBadge && (
@@ -157,10 +179,33 @@ const overlayStyles = StyleSheet.create({
 // ---- Main Tab Layout ----
 
 export default function TabLayout() {
-  const { theme, locale } = useAppContext();
+  const { theme, locale, isLoaded, profile } = useAppContext();
+  const { startTour } = useTour();
   const c = theme.colors;
   const [timeLimitBlocked, setTimeLimitBlocked] = useState(false);
   const { isPremium } = usePremium();
+
+  // Trigger guided tour once after completing cadastro + quiz
+  useEffect(() => {
+    if (!isLoaded || !profile?.onboardingDone) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
+
+    AsyncStorage.getItem(TOUR_STORAGE_KEY)
+      .then((hasSeenTour) => {
+        if (!cancelled && hasSeenTour !== 'true') {
+          timer = setTimeout(() => {
+            startTour();
+          }, 1000);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [isLoaded, profile?.onboardingDone, startTour]);
 
   // Check time limit every 60 seconds
   useEffect(() => {
@@ -191,7 +236,7 @@ export default function TabLayout() {
   }, []);
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
     {timeLimitBlocked && <TimeLimitOverlay />}
     <Tabs
       screenOptions={{
@@ -215,7 +260,7 @@ export default function TabLayout() {
         name="treinos"
         options={{
           tabBarIcon: ({ focused, color }) => (
-            <TabIcon emoji="⚽" label={t('tab_treinos')} focused={focused} color={color} />
+            <TabIcon emoji="⚽" label={t('tab_treinos')} focused={focused} color={color} tourTargetKey="treinos" />
           ),
         }}
       />
@@ -223,7 +268,7 @@ export default function TabLayout() {
         name="progresso"
         options={{
           tabBarIcon: ({ focused, color }) => (
-            <TabIcon emoji="📊" label={t('tab_progresso')} focused={focused} color={color} />
+            <TabIcon emoji="📊" label={t('tab_progresso')} focused={focused} color={color} tourTargetKey="progresso" />
           ),
         }}
       />
@@ -231,7 +276,7 @@ export default function TabLayout() {
         name="ranking"
         options={{
           tabBarIcon: ({ focused, color }) => (
-            <TabIcon emoji="🏆" label={t('tab_ranking')} focused={focused} color={color} />
+            <TabIcon emoji="🏆" label={t('tab_ranking')} focused={focused} color={color} tourTargetKey="ranking" />
           ),
         }}
       />
@@ -239,7 +284,7 @@ export default function TabLayout() {
         name="perfil"
         options={{
           tabBarIcon: ({ focused, color }) => (
-            <TabIcon emoji="👤" label={t('tab_perfil')} focused={focused} color={color} />
+            <TabIcon emoji="👤" label={t('tab_perfil')} focused={focused} color={color} tourTargetKey="perfil" />
           ),
         }}
       />
@@ -261,7 +306,8 @@ export default function TabLayout() {
       />
     </Tabs>
     <AdBanner isPremium={isPremium} />
-    </>
+    <AppTour />
+    </View>
   );
 }
 

@@ -2,17 +2,16 @@
 // Tela legal obrigatória para Play Store (app para crianças 6-16)
 // Linguagem simples, sem juridiquês
 
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { useAppContext } from '../store/progress';
 import { withOpacity } from '../constants/theme';
+import BackButton from '../components/BackButton';
 import { t } from '../i18n';
 
 export default function PrivacyPolicyScreen() {
   const { theme } = useAppContext();
   const c = theme.colors;
-  const router = useRouter();
 
   const sections = [
     {
@@ -51,9 +50,7 @@ export default function PrivacyPolicyScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: c.borderDefault }]}>
-        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.7} style={styles.backBtn}>
-          <Text style={[styles.backText, { color: c.accentGreen }]}>{t('back')}</Text>
-        </TouchableOpacity>
+        <BackButton style={styles.backBtn} />
         <Text style={[styles.headerTitle, { color: c.textPrimary }]}>{t('privacy_title')}</Text>
         <View style={styles.backBtn} />
       </View>
@@ -88,7 +85,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
   },
-  backBtn: { width: 80 },
+  backBtn: { width: 44, alignItems: 'flex-start' },
   backText: { fontSize: 14, fontWeight: '700' },
   headerTitle: { fontSize: 16, fontWeight: '900', textAlign: 'center' },
   scroll: { padding: 16, paddingBottom: 40 },

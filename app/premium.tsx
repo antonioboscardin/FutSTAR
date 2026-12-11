@@ -14,6 +14,7 @@ import { usePremium } from '../hooks/usePremium';
 import { PREMIUM_PLANS, PREMIUM_BENEFITS } from '../services/premium';
 import { t } from '../i18n';
 import PressableScale from '../components/PressableScale';
+import BackButton from '../components/BackButton';
 
 const TERMS_URL = 'https://futstar.app/terms';
 const PRIVACY_URL = 'https://futstar.app/privacy';
@@ -95,9 +96,7 @@ export default function PremiumScreen() {
     return (
       <SafeAreaView style={[s.safe, { backgroundColor: c.bgPrimary }]}>
         <View style={s.activeCtr}>
-          <TouchableOpacity onPress={() => router.back()} style={s.backBtn}>
-            <Text style={[s.backTxt, { color: c.textMuted }]}>← {t('back')}</Text>
-          </TouchableOpacity>
+          <BackButton style={s.backBtn} />
           <Animated.Text style={[s.activeEmoji, { transform: [{ scale: gemPulse }] }]}>💎</Animated.Text>
           <Text style={[s.activeTitle, { color: c.accentGreen }]}>{t('premium_active_title')}</Text>
           <Text style={[s.activeSub, { color: c.textSecondary }]}>{t('premium_active_sub')}</Text>

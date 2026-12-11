@@ -441,7 +441,7 @@ export default {
   workout_complete_streak: 'de racha consecutiva',
   workout_complete_achievement: '¡Logro desbloqueado!',
   workout_complete_continue: 'Continuar',
-  workout_complete_share: 'Compartir',
+  workout_complete_share: 'Compartir resultado',
   workout_complete_share_msg: '⚽🔥 ¡Terminé mi entreno en FutSTAR!\n+%{xp} XP hoy · %{streak} días de racha · %{total} XP total\n\nDescarga: futstar.app',
 
   // Programa de Indicación
@@ -472,6 +472,7 @@ export default {
   cadastro_referral_valid: '✅ ¡Código válido!',
 
   // Reporte de Bug
+  perfil_report_bug: '🐛 Reportar Problema',
   bug_title: 'Reportar Problema',
   bug_subtitle: '¿Encontraste un bug? ¡Cuéntanos por WhatsApp y lo resolvemos!',
   bug_category: 'Categoría',
@@ -571,4 +572,23 @@ export default {
   pro_workouts_title: 'Entrenamientos PRO',
   pro_workouts_unlock: 'Desbloquea entrenamientos profesionales por posición',
   pro_workouts_upgrade: 'Mejorar a PRO',
+
+  // Perfil Padre / Tutor
+  cadastro_profile_type_label: '¿Cuál es tu perfil?',
+  cadastro_profile_player: 'Soy Jugador',
+  cadastro_profile_parent: 'Soy Padre/Tutor',
+  cadastro_parent_name: 'Nombre del responsable',
+  cadastro_parent_name_placeholder: '¿Cómo te llamas?',
+  cadastro_parent_age: 'Edad de tu hijo (opcional, para los entrenos)',
+  treinos_parent_banner: 'Acompaña el entrenamiento de tu hijo 👨‍👩‍👧⚽',
+  treinos_parent_mode_label: 'MODO ACOMPAÑAMIENTO',
+  treinos_parent_footer_note: 'Los entrenamientos anteriores están disponibles para que acompañes y guíes a tu hijo.',
+  perfil_parent_badge: 'Responsable',
+
+  // Anuncios Recompensados Secuenciales
+  ads_watch_to_earn: 'Mira 3 anuncios y gana +50 XP',
+  ads_progress: 'Anuncio %{current} de %{total}',
+  ads_stay_to_earn: '¡Quédate hasta el final para ganar!',
+  ads_skipped: 'Mira todos los anuncios para recibir la recompensa',
+  ads_earned: '🎉 ¡+50 XP ganados!',
 };
