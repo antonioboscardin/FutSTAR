@@ -12,6 +12,8 @@ import 'react-native-reanimated';
 import * as Sentry from '@sentry/react-native';
 
 import { AppProvider, useAppContext } from '../store/progress';
+import { TourProvider } from '../context/TourContext';
+import BackButton from '../components/BackButton';
 import { initNotifications } from '../services/notifications';
 import { initAds } from '../services/ads';
 import { initI18n } from '../i18n';
@@ -65,7 +67,9 @@ function RootLayout() {
   return (
     <ErrorBoundary>
       <AppProvider>
-        <RootNavigator />
+        <TourProvider>
+          <RootNavigator />
+        </TourProvider>
       </AppProvider>
     </ErrorBoundary>
   );
@@ -108,6 +112,9 @@ function RootNavigator() {
       <Stack
         screenOptions={{
           headerShown: false,
+          headerBackTitle: '',
+          headerBackVisible: false,
+          headerLeft: () => <BackButton style={{ paddingLeft: 8 }} />,
           contentStyle: { backgroundColor: theme.colors.bgPrimary },
           animation: 'slide_from_right',
         }}
@@ -117,58 +124,58 @@ function RootNavigator() {
           - 1ª vez → consent → cadastro → quiz → tabs
           - Retorno → tabs direto
         */}
-        <Stack.Screen name="index" />
+        <Stack.Screen name="index" options={{ headerBackTitle: '' }} />
         <Stack.Screen
           name="onboarding"
-          options={{ animation: 'fade' }}
+          options={{ animation: 'fade', headerBackTitle: '' }}
         />
         <Stack.Screen
           name="cadastro"
-          options={{ animation: 'slide_from_right' }}
+          options={{ presentation: 'modal', animation: 'slide_from_bottom', headerBackTitle: '' }}
         />
         <Stack.Screen
           name="quiz-posicao"
-          options={{ animation: 'slide_from_right' }}
+          options={{ presentation: 'modal', animation: 'slide_from_bottom', headerBackTitle: '' }}
         />
         <Stack.Screen
           name="(tabs)"
-          options={{ animation: 'fade' }}
+          options={{ animation: 'fade', headerBackTitle: '' }}
         />
         <Stack.Screen
           name="area-pais"
-          options={{ animation: 'slide_from_right' }}
+          options={{ animation: 'slide_from_right', headerBackTitle: '' }}
         />
         <Stack.Screen
           name="edit-perfil"
-          options={{ animation: 'slide_from_right' }}
+          options={{ animation: 'slide_from_right', headerBackTitle: '' }}
         />
         <Stack.Screen
           name="premium"
-          options={{ animation: 'slide_from_bottom' }}
+          options={{ presentation: 'modal', animation: 'slide_from_bottom', headerBackTitle: '' }}
         />
         <Stack.Screen
           name="consent"
-          options={{ animation: 'fade' }}
+          options={{ animation: 'fade', headerBackTitle: '' }}
         />
         <Stack.Screen
           name="privacy-policy"
-          options={{ animation: 'slide_from_right' }}
+          options={{ animation: 'slide_from_right', headerBackTitle: '' }}
         />
         <Stack.Screen
           name="terms-of-use"
-          options={{ animation: 'slide_from_right' }}
+          options={{ animation: 'slide_from_right', headerBackTitle: '' }}
         />
         <Stack.Screen
           name="workout-complete"
-          options={{ animation: 'slide_from_bottom' }}
+          options={{ presentation: 'modal', animation: 'slide_from_bottom', headerBackTitle: '' }}
         />
         <Stack.Screen
           name="referral"
-          options={{ animation: 'slide_from_right' }}
+          options={{ animation: 'slide_from_right', headerBackTitle: '' }}
         />
         <Stack.Screen
           name="report-bug"
-          options={{ animation: 'slide_from_right' }}
+          options={{ animation: 'slide_from_right', headerBackTitle: '' }}
         />
       </Stack>
     </>

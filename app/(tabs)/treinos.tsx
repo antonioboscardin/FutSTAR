@@ -14,6 +14,8 @@ import Animated, {
   useSharedValue, useAnimatedStyle, withSpring,
 } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
+import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
+import { BANNER_AD_UNIT_ID } from '../../services/ads';
 import { useAppContext } from '../../store/progress';
 import { usePremium } from '../../hooks/usePremium';
 import { withOpacity } from '../../constants/theme';
@@ -514,6 +516,7 @@ export default function TreinosScreen() {
   const router = useRouter();
   const lang = (getCurrentLocale() || 'pt') as Lang;
   const { isPremium } = usePremium();
+  const isParent = profile?.userType === 'parent';
 
   const workout = getCurrentWorkout();
   const progress = getWorkoutProgress();
@@ -650,76 +653,103 @@ export default function TreinosScreen() {
                 <Text style={[styles.greeting, { color: c.textPrimary }]}>
                   {t('treinos_greeting', { name: profile?.name || t('treinos_player_fallback') })}
                 </Text>
-                {profileDivision && profileDivColor ? (
+                {!isParent && profileDivision && profileDivColor ? (
                   <View style={[styles.divPill, { backgroundColor: profileDivColor + '18' }]}>
                     <Text style={{ color: profileDivColor, fontSize: 11, fontWeight: '700' }}>
                       ⚽ {profileDivision}
                     </Text>
                   </View>
                 ) : null}
-                <Text style={[styles.greetingSub, { color: c.textSecondary }]}>
-                  {i18nText(dayLabel, lang)} · {t('treinos_week_label')} {semanaAtual}
+                <Text style={[styles.greetingSub, { color: isParent ? c.accentGreen : c.textSecondary }]}>
+                  {isParent
+                    ? t('treinos_parent_banner')
+                    : `${i18nText(dayLabel, lang)} · ${t('treinos_week_label')} ${semanaAtual}`}
                 </Text>
               </View>
-              <StreakFlame size="sm" />
+              {!isParent && <StreakFlame size="sm" />}
             </View>
           </AnimatedEntrance>
 
-          {/* ── Nível + Progresso ──────────────────────────────────────── */}
-          <AnimatedEntrance delay={80}>
-            <View style={[styles.levelCard, {
-              backgroundColor: c.bgCard,
-              borderColor: withOpacity(accentColor, 0.20),
-            }]}>
-              {/* Barra de acento no topo */}
-              <LinearGradient
-                colors={[withOpacity(accentColor, 0.75), 'transparent']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.levelAccentBar}
-              />
-              <View style={styles.levelRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.levelLabel, { color: c.textMuted }]}>
-                    {t('treinos_level_label')}
-                  </Text>
-                  <Text style={[styles.levelName, { color: accentColor }]}>
-                    {i18nText(levelInfo?.label || { pt: nivelAtual, es: nivelAtual, en: nivelAtual }, lang)}
-                  </Text>
+          {/* ── Nível + Progresso (apenas jogador) / Banner Pai ─────────── */}
+          {!isParent ? (
+            <AnimatedEntrance delay={80}>
+              <View style={[styles.levelCard, {
+                backgroundColor: c.bgCard,
+                borderColor: withOpacity(accentColor, 0.20),
+              }]}>
+                {/* Barra de acento no topo */}
+                <LinearGradient
+                  colors={[withOpacity(accentColor, 0.75), 'transparent']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.levelAccentBar}
+                />
+                <View style={styles.levelRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.levelLabel, { color: c.textMuted }]}>
+                      {t('treinos_level_label')}
+                    </Text>
+                    <Text style={[styles.levelName, { color: accentColor }]}>
+                      {i18nText(levelInfo?.label || { pt: nivelAtual, es: nivelAtual, en: nivelAtual }, lang)}
+                    </Text>
+                  </View>
+                  <View style={styles.levelStats}>
+                    <Text style={[styles.levelXP, { color: c.accentYellow }]}>⚡ {xp} XP</Text>
+                    <Text style={[styles.levelCount, { color: c.textSecondary }]}>
+                      {progress.done}/{progress.total} {t('treinos_count_label')}
+                    </Text>
+                  </View>
                 </View>
-                <View style={styles.levelStats}>
-                  <Text style={[styles.levelXP, { color: c.accentYellow }]}>⚡ {xp} XP</Text>
-                  <Text style={[styles.levelCount, { color: c.textSecondary }]}>
-                    {progress.done}/{progress.total} {t('treinos_count_label')}
-                  </Text>
-                </View>
+                <ProgressBar
+                  progress={progress.pct}
+                  color={accentColor}
+                  gradientEnd={c.accentCyan}
+                  height={7}
+                  showLabel
+                />
               </View>
-              <ProgressBar
-                progress={progress.pct}
-                color={accentColor}
-                gradientEnd={c.accentCyan}
-                height={7}
-                showLabel
-              />
-            </View>
-          </AnimatedEntrance>
+            </AnimatedEntrance>
+          ) : (
+            <AnimatedEntrance delay={80}>
+              <TouchableOpacity
+                onPress={() => router.push('/area-pais' as any)}
+                activeOpacity={0.8}
+                style={[styles.levelCard, {
+                  backgroundColor: c.bgCard,
+                  borderColor: withOpacity(c.accentGreen, 0.28),
+                }]}
+              >
+                <View style={styles.levelRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.levelLabel, { color: c.accentGreen }]}>
+                      {t('treinos_parent_mode_label')}
+                    </Text>
+                    <Text style={[styles.levelName, { color: c.textPrimary, fontSize: 16 }]}>
+                      {t('treinos_parent_banner')}
+                    </Text>
+                  </View>
+                  <Text style={{ color: c.accentGreen, fontSize: 20, fontWeight: '800' }}>›</Text>
+                </View>
+              </TouchableOpacity>
+            </AnimatedEntrance>
+          )}
 
           {/* ── Sleep Card ──────────────────────────────────────────────── */}
-          {auth?.currentUser?.uid && (
+          {!isParent && auth?.currentUser?.uid && (
             <AnimatedEntrance delay={120}>
               <SleepCard userId={auth.currentUser.uid} c={c} />
             </AnimatedEntrance>
           )}
 
           {/* ── Daily Challenge ──────────────────────────────────────────── */}
-          {auth?.currentUser?.uid && (
+          {!isParent && auth?.currentUser?.uid && (
             <AnimatedEntrance delay={140}>
               <DailyChallenge userId={auth.currentUser.uid} c={c} />
             </AnimatedEntrance>
           )}
 
           {/* ── Weekly Goal ───────────────────────────────────────────────── */}
-          {auth?.currentUser?.uid && (
+          {!isParent && auth?.currentUser?.uid && (
             <AnimatedEntrance delay={150}>
               <WeeklyGoalCard userId={auth.currentUser.uid} workoutHistory={workoutHistory} c={c} />
             </AnimatedEntrance>
@@ -750,14 +780,16 @@ export default function TreinosScreen() {
                     ⏱ {workout.duracao_minutos} min
                   </Text>
                 </View>
-                <View style={[styles.metaPill, {
-                  backgroundColor: withOpacity(c.accentYellow, 0.12),
-                  borderColor: withOpacity(c.accentYellow, 0.22),
-                }]}>
-                  <Text style={[styles.metaItem, { color: c.accentYellow }]}>
-                    ⚡ +{workout.xp_recompensa} XP
-                  </Text>
-                </View>
+                {!isParent && (
+                  <View style={[styles.metaPill, {
+                    backgroundColor: withOpacity(c.accentYellow, 0.12),
+                    borderColor: withOpacity(c.accentYellow, 0.22),
+                  }]}>
+                    <Text style={[styles.metaItem, { color: c.accentYellow }]}>
+                      ⚡ +{workout.xp_recompensa} XP
+                    </Text>
+                  </View>
+                )}
                 <View style={[styles.metaPill, {
                   backgroundColor: 'rgba(255,255,255,0.06)',
                   borderColor: 'rgba(255,255,255,0.10)',
@@ -810,60 +842,82 @@ export default function TreinosScreen() {
             </AnimatedEntrance>
           ))}
 
-          {/* ── Botão Concluir ──────────────────────────────────────────── */}
-          <AnimatedEntrance delay={500}>
-            {isCompleted ? (
+          {/* ── Botão Concluir (apenas jogador) / Nota de Acompanhamento (pai) ── */}
+          {isParent ? (
+            <AnimatedEntrance delay={500}>
               <View style={[styles.completeBtnBase, {
-                backgroundColor: withOpacity(c.accentGreen, 0.12),
+                backgroundColor: withOpacity(c.accentGreen, 0.08),
                 borderWidth: 1,
-                borderColor: withOpacity(c.accentGreen, 0.30),
+                borderColor: withOpacity(c.accentGreen, 0.25),
               }]}>
-                <Text style={[styles.completeBtnText, { color: c.accentGreen }]}>
-                  {t('treinos_completed_btn')}
+                <Text style={[styles.lockHint, { color: c.textSecondary, marginTop: 0, marginBottom: 10, fontStyle: 'normal' }]}>
+                  {t('treinos_parent_footer_note')}
                 </Text>
-              </View>
-            ) : allPhasesViewed ? (
-              <PressableScale onPress={handleComplete} disabled={completing}>
-                <LinearGradient
-                  colors={['#00FF87', '#00CC6A']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={[
-                    styles.completeBtnBase,
-                    completing && { opacity: 0.6 },
-                    Platform.OS === 'ios' && {
-                      shadowColor: '#00FF87',
-                      shadowOffset: { width: 0, height: 6 },
-                      shadowOpacity: 0.45,
-                      shadowRadius: 18,
-                    },
-                  ]}
+                <TouchableOpacity
+                  onPress={() => router.push('/area-pais' as any)}
+                  activeOpacity={0.8}
                 >
-                  <Text style={[styles.completeBtnText, { color: '#050810' }]}>
-                    {completing ? t('treinos_saving') : t('treinos_complete_btn')}
+                  <Text style={[styles.completeBtnText, { color: c.accentGreen, fontSize: 15 }]}>
+                    {t('perfil_parent_area')} ›
                   </Text>
-                </LinearGradient>
-              </PressableScale>
-            ) : (
-              <View style={[styles.completeBtnBase, {
-                backgroundColor: 'rgba(255,255,255,0.06)',
-                borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.10)',
-              }]}>
-                <Text style={[styles.completeBtnText, { color: c.textMuted }]}>
-                  {t('treinos_complete_btn')}
-                </Text>
+                </TouchableOpacity>
               </View>
-            )}
+            </AnimatedEntrance>
+          ) : (
+            <AnimatedEntrance delay={500}>
+              {isCompleted ? (
+                <View style={[styles.completeBtnBase, {
+                  backgroundColor: withOpacity(c.accentGreen, 0.12),
+                  borderWidth: 1,
+                  borderColor: withOpacity(c.accentGreen, 0.30),
+                }]}>
+                  <Text style={[styles.completeBtnText, { color: c.accentGreen }]}>
+                    {t('treinos_completed_btn')}
+                  </Text>
+                </View>
+              ) : allPhasesViewed ? (
+                <PressableScale onPress={handleComplete} disabled={completing}>
+                  <LinearGradient
+                    colors={['#00FF87', '#00CC6A']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={[
+                      styles.completeBtnBase,
+                      completing && { opacity: 0.6 },
+                      Platform.OS === 'ios' && {
+                        shadowColor: '#00FF87',
+                        shadowOffset: { width: 0, height: 6 },
+                        shadowOpacity: 0.45,
+                        shadowRadius: 18,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.completeBtnText, { color: '#050810' }]}>
+                      {completing ? t('treinos_saving') : t('treinos_complete_btn')}
+                    </Text>
+                  </LinearGradient>
+                </PressableScale>
+              ) : (
+                <View style={[styles.completeBtnBase, {
+                  backgroundColor: 'rgba(255,255,255,0.06)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.10)',
+                }]}>
+                  <Text style={[styles.completeBtnText, { color: c.textMuted }]}>
+                    {t('treinos_complete_btn')}
+                  </Text>
+                </View>
+              )}
 
-            {!allPhasesViewed && !isCompleted && (
-              <Text style={[styles.lockHint, { color: c.textMuted }]}>
-                {t('treinos_lock_hint')
-                  .replace('%{seen}', String(openedPhases.size))
-                  .replace('%{total}', String(totalPhases))}
-              </Text>
-            )}
-          </AnimatedEntrance>
+              {!allPhasesViewed && !isCompleted && (
+                <Text style={[styles.lockHint, { color: c.textMuted }]}>
+                  {t('treinos_lock_hint')
+                    .replace('%{seen}', String(openedPhases.size))
+                    .replace('%{total}', String(totalPhases))}
+                </Text>
+              )}
+            </AnimatedEntrance>
+          )}
 
           {/* ── PRO Workouts ───────────────────────────────────── */}
           <PhysicalWorkouts c={c} />
@@ -873,6 +927,12 @@ export default function TreinosScreen() {
           <View style={{ height: 40 }} />
         </View>
       </ScrollView>
+
+      {!isPremium && (
+        <View style={styles.bannerContainer}>
+          <BannerAd unitId={BANNER_AD_UNIT_ID} size={BannerAdSize.BANNER} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -1308,4 +1368,13 @@ const styles = StyleSheet.create({
     paddingVertical: 14, paddingHorizontal: 40,
   },
   birthdayBtnText: { color: '#050810', fontSize: 16, fontWeight: 'bold' as const },
+  bannerContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+    zIndex: 10,
+  },
 });

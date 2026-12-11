@@ -27,6 +27,7 @@ import {
   registerReferral,
   saveReferralCode,
 } from '../services/referral';
+import { syncUserProfileToFirestore } from '../services/onlineRanking';
 
 const AGES = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 
@@ -35,6 +36,7 @@ export default function CadastroScreen() {
   const { saveProfile, theme } = useAppContext();
   const c = theme.colors;
 
+  const [userType, setUserType] = useState<'player' | 'parent'>('player');
   const [name, setName] = useState('');
   const [age, setAge] = useState<number | null>(null);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -43,9 +45,11 @@ export default function CadastroScreen() {
   const [saving, setSaving] = useState(false);
   const [themeChoice, setThemeChoice] = useState<'kids' | 'pro' | null>(null);
 
-  // Segue themeChoice quando definido; senão, segue a idade como preview
-  const isKids = themeChoice === 'kids' || (themeChoice === null && age !== null && age <= 12);
-  const isPro  = themeChoice === 'pro'  || (themeChoice === null && age !== null && age >= 13);
+  const isParent = userType === 'parent';
+
+  // Segue themeChoice quando definido; senão, segue a idade como preview (pai usa escuro por padrão)
+  const isKids = themeChoice === 'kids' || (themeChoice === null && !isParent && age !== null && age <= 12);
+  const isPro  = themeChoice === 'pro'  || (themeChoice === null && (isParent || (age !== null && age >= 13)));
 
   // Cores dinâmicas
   const bgPrimary = isPro ? '#06100a' : isKids ? '#F0F4FF' : '#06100a';
@@ -58,7 +62,9 @@ export default function CadastroScreen() {
   const accent = isPro ? '#01875f' : isKids ? '#00C853' : '#01875f';
   const accentBg = isPro ? '#0b2218' : isKids ? '#E8F5E9' : '#0b2218';
 
-  const canSubmit = name.trim().length >= 2 && age !== null;
+  const canSubmit = isParent
+    ? name.trim().length >= 2
+    : name.trim().length >= 2 && age !== null;
 
   const handlePickPhoto = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -80,20 +86,30 @@ export default function CadastroScreen() {
 
     setSaving(true);
     try {
+      const resolvedAge = age ?? 13;
       const profile: UserProfile = {
         name: name.trim(),
-        age: age!,
-        position: 'centroavante', // será definido no quiz
+        age: resolvedAge,
+        position: 'centroavante', // será definido no quiz para jogadores
         photoUri,
-        themeOverride: themeChoice, // escolhido pelo usuário (nunca null após seleção de idade)
-        onboardingDone: false, // será true após quiz
+        themeOverride: themeChoice ?? (isParent ? 'pro' : null),
+        onboardingDone: isParent, // pais saltam o quiz; jogadores completam no quiz
         createdAt: new Date().toISOString(),
-        faixaEtaria: ageToAgeGroup(age!),
+        faixaEtaria: ageToAgeGroup(resolvedAge),
         trilha: 'Todos', // será atualizado se escolher goleiro no quiz
-        gender: gender,
+        gender: isParent ? null : gender,
+        userType,
       };
 
       await saveProfile(profile);
+
+      // Sync real player/parent profile to Firestore (non-blocking)
+      syncUserProfileToFirestore({
+        name: profile.name,
+        age: profile.age,
+        createdAt: profile.createdAt,
+        userType,
+      }).catch(() => {});
 
       // Generate referral code for this new user
       await saveReferralCode();
@@ -104,7 +120,7 @@ export default function CadastroScreen() {
         await registerReferral(trimmedCode, name.trim());
       }
 
-      router.replace('/quiz-posicao' as any);
+      router.replace((isParent ? '/(tabs)/treinos' : '/quiz-posicao') as any);
     } catch (e) {
       Alert.alert(t('cadastro_error_title'), t('cadastro_error_msg'));
     } finally {
@@ -124,13 +140,56 @@ export default function CadastroScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerEmoji}>⚽</Text>
+          <Text style={styles.headerEmoji}>{isParent ? '👨‍👩‍👧' : '⚽'}</Text>
           <Text style={[styles.headerTitle, { color: textPrimary }]}>
             {t('cadastro_title')}
           </Text>
           <Text style={[styles.headerSubtitle, { color: textMuted }]}>
             {t('cadastro_sub')}
           </Text>
+        </View>
+
+        {/* Seletor de Perfil (Jogador vs Pai/Responsável) */}
+        <View style={styles.fieldContainer}>
+          <Text style={[styles.fieldLabel, { color: textSecondary }]}>
+            {t('cadastro_profile_type_label')}
+          </Text>
+          <View style={styles.profileTypeRow}>
+            {([
+              { key: 'player' as const, emoji: '⚽', label: t('cadastro_profile_player') },
+              { key: 'parent' as const, emoji: '👨‍👩‍👧', label: t('cadastro_profile_parent') },
+            ]).map((opt) => {
+              const selected = userType === opt.key;
+              return (
+                <TouchableOpacity
+                  key={opt.key}
+                  onPress={() => setUserType(opt.key)}
+                  activeOpacity={0.75}
+                  style={[
+                    styles.profileTypeCard,
+                    {
+                      backgroundColor: selected ? accentBg : bgCard,
+                      borderColor: selected ? '#00ff88' : borderColor,
+                      borderWidth: selected ? 2 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={styles.profileTypeEmoji}>{opt.emoji}</Text>
+                  <Text
+                    style={[
+                      styles.profileTypeText,
+                      {
+                        color: selected ? '#00ff88' : textSecondary,
+                        fontWeight: selected ? '800' : '600',
+                      },
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
 
         {/* Avatar */}
@@ -145,7 +204,7 @@ export default function CadastroScreen() {
             ) : (
               <View style={[styles.avatarPlaceholder, { backgroundColor: bgCard }]}>
                 <Text style={styles.avatarEmoji}>
-                  {gender === 'M' ? (isKids ? '👦' : '🧑') : gender === 'F' ? (isKids ? '👧' : '👩') : '👤'}
+                  {isParent ? '👨‍👩‍👧' : gender === 'M' ? (isKids ? '👦' : '🧑') : gender === 'F' ? (isKids ? '👧' : '👩') : '👤'}
                 </Text>
               </View>
             )}
@@ -158,45 +217,47 @@ export default function CadastroScreen() {
           </Text>
         </TouchableOpacity>
 
-        {/* Género (opcional) */}
-        <View style={styles.fieldContainer}>
-          <Text style={[styles.fieldLabel, { color: textSecondary }]}>
-            ⚽ Quem vai treinar?
-          </Text>
-          <View style={styles.genderRow}>
-            {([
-              { key: 'M', label: 'Menino', emoji: isKids ? '👦' : '🧑' },
-              { key: 'F', label: 'Menina', emoji: isKids ? '👧' : '👩' },
-              { key: null, label: 'Neutro', emoji: '🏃' },
-            ] as const).map((opt) => {
-              const isSelected = gender === opt.key;
-              return (
-                <TouchableOpacity
-                  key={String(opt.key)}
-                  onPress={() => setGender(opt.key)}
-                  activeOpacity={0.7}
-                  style={[
-                    styles.genderBtn,
-                    {
-                      backgroundColor: isSelected ? accentBg : bgCard,
-                      borderColor: isSelected ? accent + '55' : borderColor,
-                    },
-                  ]}
-                >
-                  <Text style={styles.genderEmoji}>{opt.emoji}</Text>
-                  <Text style={[styles.genderLabel, { color: isSelected ? accent : textSecondary, fontWeight: isSelected ? '800' : '500' }]}>
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+        {/* Género (apenas para jogador) */}
+        {!isParent && (
+          <View style={styles.fieldContainer}>
+            <Text style={[styles.fieldLabel, { color: textSecondary }]}>
+              ⚽ Quem vai treinar?
+            </Text>
+            <View style={styles.genderRow}>
+              {([
+                { key: 'M', label: 'Menino', emoji: isKids ? '👦' : '🧑' },
+                { key: 'F', label: 'Menina', emoji: isKids ? '👧' : '👩' },
+                { key: null, label: 'Neutro', emoji: '🏃' },
+              ] as const).map((opt) => {
+                const isSelected = gender === opt.key;
+                return (
+                  <TouchableOpacity
+                    key={String(opt.key)}
+                    onPress={() => setGender(opt.key)}
+                    activeOpacity={0.7}
+                    style={[
+                      styles.genderBtn,
+                      {
+                        backgroundColor: isSelected ? accentBg : bgCard,
+                        borderColor: isSelected ? accent + '55' : borderColor,
+                      },
+                    ]}
+                  >
+                    <Text style={styles.genderEmoji}>{opt.emoji}</Text>
+                    <Text style={[styles.genderLabel, { color: isSelected ? accent : textSecondary, fontWeight: isSelected ? '800' : '500' }]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
-        </View>
+        )}
 
         {/* Nome */}
         <View style={styles.fieldContainer}>
           <Text style={[styles.fieldLabel, { color: textSecondary }]}>
-            ⚡ {t('cadastro_name')}
+            ⚡ {isParent ? t('cadastro_parent_name') : t('cadastro_name')}
           </Text>
           <TextInput
             style={[
@@ -207,7 +268,7 @@ export default function CadastroScreen() {
                 borderColor: name.trim().length >= 2 ? accent + '44' : borderColor,
               },
             ]}
-            placeholder={t('cadastro_name_placeholder')}
+            placeholder={isParent ? t('cadastro_parent_name_placeholder') : t('cadastro_name_placeholder')}
             placeholderTextColor={textMuted}
             value={name}
             onChangeText={setName}
@@ -223,7 +284,7 @@ export default function CadastroScreen() {
         {/* Idade */}
         <View style={styles.fieldContainer}>
           <Text style={[styles.fieldLabel, { color: textSecondary }]}>
-            🎂 {t('cadastro_age')}
+            🎂 {isParent ? t('cadastro_parent_age') : t('cadastro_age')}
           </Text>
           <View style={styles.ageGrid}>
             {AGES.map((a) => {
@@ -272,7 +333,7 @@ export default function CadastroScreen() {
           </View>
 
           {/* Theme chooser */}
-          {age !== null && (
+          {(age !== null || isParent) && (
             <View style={styles.themeChooser}>
               <Text style={[styles.themeChooserLabel, { color: textSecondary }]}>
                 🎨 {t('cadastro_theme_choose')}
@@ -605,5 +666,26 @@ const styles = StyleSheet.create({
   },
   genderLabel: {
     fontSize: 11,
+  },
+  profileTypeRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  profileTypeCard: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 10,
+  },
+  profileTypeEmoji: {
+    fontSize: 20,
+  },
+  profileTypeText: {
+    fontSize: 13,
+    flexShrink: 1,
   },
 });

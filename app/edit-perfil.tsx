@@ -13,14 +13,17 @@ import { useAppContext } from '../store/progress';
 import { POSITIONS, type PositionKey } from '../data/positions';
 import { withOpacity } from '../constants/theme';
 import { t } from '../i18n';
+import { syncUserProfileToFirestore, uploadMyScore } from '../services/onlineRanking';
+import BackButton from '../components/BackButton';
 
 const POSITION_KEYS = Object.keys(POSITIONS) as PositionKey[];
 
 export default function EditPerfilScreen() {
   const router = useRouter();
-  const { theme, profile, updateProfileField } = useAppContext();
+  const { theme, profile, updateProfileField, xp, streak } = useAppContext();
   const c = theme.colors;
   const isKids = theme.mode === 'kids';
+  const isParent = profile?.userType === 'parent';
 
   const [name, setName] = useState(profile?.name || '');
   const [position, setPosition] = useState<PositionKey>(profile?.position || 'centroavante');
@@ -51,13 +54,21 @@ export default function EditPerfilScreen() {
     setSaving(true);
     try {
       if (name !== profile?.name) await updateProfileField('name', name.trim());
-      if (position !== profile?.position) await updateProfileField('position', position);
+      if (!isParent && position !== profile?.position) await updateProfileField('position', position);
       if (favoriteTeam !== (profile?.favoriteTeam || '')) {
         await updateProfileField('favoriteTeam', favoriteTeam.trim() || undefined);
       }
       if (photoUri !== profile?.photoUri) await updateProfileField('photoUri', photoUri);
-      if (gender !== (profile?.gender ?? null)) {
+      if (!isParent && gender !== (profile?.gender ?? null)) {
         await updateProfileField('gender', gender);
+      }
+      const trimmedName = name.trim();
+      const posLabel = POSITIONS[position]?.label || position;
+      if (isParent) {
+        syncUserProfileToFirestore({ name: trimmedName, userType: 'parent' }).catch(() => {});
+      } else {
+        syncUserProfileToFirestore({ name: trimmedName, position: posLabel, userType: 'player' }).catch(() => {});
+        uploadMyScore({ nickname: trimmedName, position: posLabel, xp, streak }).catch(() => {});
       }
       router.back();
     } catch (e) {
@@ -71,9 +82,7 @@ export default function EditPerfilScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.content}>
           {/* Header */}
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <Text style={[styles.backText, { color: c.textMuted }]}>← {t('pais_back')}</Text>
-          </TouchableOpacity>
+          <BackButton style={styles.backBtn} />
 
           <View style={styles.header}>
             <Text style={styles.headerEmoji}>✏️</Text>
@@ -103,39 +112,43 @@ export default function EditPerfilScreen() {
             maxLength={30}
           />
 
-          {/* Género */}
-          <Text style={[styles.fieldLabel, { color: c.textMuted }]}>⚽ Quem vai treinar?</Text>
-          <View style={styles.genderRow}>
-            {([
-              { key: 'M' as const, label: 'Menino', emoji: isKids ? '👦' : '🧑' },
-              { key: 'F' as const, label: 'Menina', emoji: isKids ? '👧' : '👩' },
-              { key: null,          label: 'Neutro',  emoji: '🏃' },
-            ]).map((opt) => {
-              const isSelected = gender === opt.key;
-              return (
-                <TouchableOpacity
-                  key={String(opt.key)}
-                  onPress={() => setGender(opt.key)}
-                  activeOpacity={0.7}
-                  style={[
-                    styles.genderBtn,
-                    {
-                      backgroundColor: isSelected ? withOpacity(c.accentGreen, 0.08) : c.bgCard,
-                      borderColor: isSelected ? withOpacity(c.accentGreen, 0.35) : c.borderDefault,
-                    },
-                  ]}
-                >
-                  <Text style={styles.genderEmoji}>{opt.emoji}</Text>
-                  <Text style={[
-                    styles.genderLabel,
-                    { color: isSelected ? c.accentGreen : c.textMuted, fontWeight: isSelected ? '800' : '500' },
-                  ]}>
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+          {/* Género (apenas jogador) */}
+          {!isParent && (
+            <>
+              <Text style={[styles.fieldLabel, { color: c.textMuted }]}>⚽ Quem vai treinar?</Text>
+              <View style={styles.genderRow}>
+                {([
+                  { key: 'M' as const, label: 'Menino', emoji: isKids ? '👦' : '🧑' },
+                  { key: 'F' as const, label: 'Menina', emoji: isKids ? '👧' : '👩' },
+                  { key: null,          label: 'Neutro',  emoji: '🏃' },
+                ]).map((opt) => {
+                  const isSelected = gender === opt.key;
+                  return (
+                    <TouchableOpacity
+                      key={String(opt.key)}
+                      onPress={() => setGender(opt.key)}
+                      activeOpacity={0.7}
+                      style={[
+                        styles.genderBtn,
+                        {
+                          backgroundColor: isSelected ? withOpacity(c.accentGreen, 0.08) : c.bgCard,
+                          borderColor: isSelected ? withOpacity(c.accentGreen, 0.35) : c.borderDefault,
+                        },
+                      ]}
+                    >
+                      <Text style={styles.genderEmoji}>{opt.emoji}</Text>
+                      <Text style={[
+                        styles.genderLabel,
+                        { color: isSelected ? c.accentGreen : c.textMuted, fontWeight: isSelected ? '800' : '500' },
+                      ]}>
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </>
+          )}
 
           {/* Favorite Team */}
           <Text style={[styles.fieldLabel, { color: c.textMuted }]}>{t('perfil_favorite_team')}</Text>
@@ -148,39 +161,43 @@ export default function EditPerfilScreen() {
             maxLength={30}
           />
 
-          {/* Position */}
-          <Text style={[styles.fieldLabel, { color: c.textMuted }]}>{t('perfil_edit_position')}</Text>
-          <View style={styles.posGrid}>
-            {POSITION_KEYS.map(key => {
-              const pos = POSITIONS[key];
-              const isSelected = position === key;
-              return (
-                <TouchableOpacity
-                  key={key}
-                  onPress={() => setPosition(key)}
-                  activeOpacity={0.7}
-                  style={[
-                    styles.posItem,
-                    {
-                      backgroundColor: isSelected ? withOpacity(pos.color, 0.12) : c.bgCard,
-                      borderColor: isSelected ? withOpacity(pos.color, 0.4) : c.borderDefault,
-                    },
-                  ]}
-                >
-                  <Text style={styles.posIcon}>{pos.icon}</Text>
-                  <Text style={[
-                    styles.posLabel,
-                    {
-                      color: isSelected ? pos.color : c.textMuted,
-                      fontWeight: isSelected ? '800' : '500',
-                    },
-                  ]}>
-                    {pos.shortLabel}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+          {/* Position (apenas jogador) */}
+          {!isParent && (
+            <>
+              <Text style={[styles.fieldLabel, { color: c.textMuted }]}>{t('perfil_edit_position')}</Text>
+              <View style={styles.posGrid}>
+                {POSITION_KEYS.map(key => {
+                  const pos = POSITIONS[key];
+                  const isSelected = position === key;
+                  return (
+                    <TouchableOpacity
+                      key={key}
+                      onPress={() => setPosition(key)}
+                      activeOpacity={0.7}
+                      style={[
+                        styles.posItem,
+                        {
+                          backgroundColor: isSelected ? withOpacity(pos.color, 0.12) : c.bgCard,
+                          borderColor: isSelected ? withOpacity(pos.color, 0.4) : c.borderDefault,
+                        },
+                      ]}
+                    >
+                      <Text style={styles.posIcon}>{pos.icon}</Text>
+                      <Text style={[
+                        styles.posLabel,
+                        {
+                          color: isSelected ? pos.color : c.textMuted,
+                          fontWeight: isSelected ? '800' : '500',
+                        },
+                      ]}>
+                        {pos.shortLabel}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </>
+          )}
 
           {/* Save button */}
           <TouchableOpacity

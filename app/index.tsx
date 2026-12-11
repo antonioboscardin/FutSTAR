@@ -66,7 +66,9 @@ export default function IndexRouter() {
           router.replace('/consent' as any);
         } else if (!profile) {
           router.replace('/cadastro' as any);
-        } else if (!profile.onboardingDone) {
+        } else if (profile.userType === 'parent') {
+          router.replace('/(tabs)/treinos' as any);
+        } else if (!profile.onboardingDone || !profile.position) {
           router.replace('/quiz-posicao' as any);
         } else {
           router.replace('/(tabs)/treinos' as any);

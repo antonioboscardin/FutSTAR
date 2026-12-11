@@ -18,7 +18,9 @@ import { getIsPremium } from './premium';
 // ---- Constantes públicas ----
 
 export const REWARD_XP_AMOUNT = 25;
+export const SEQUENTIAL_REWARD_XP = 50;
 export const MAX_DAILY_REWARDED = 3;
+export const REWARDED_AD_COUNT = 3;
 
 const STORAGE_KEY = 'futstar_ads_daily_v1';
 
@@ -32,6 +34,14 @@ const AD_UNIT_ID: string = __DEV__
       ios: process.env.EXPO_PUBLIC_ADMOB_REWARDED_IOS ?? TestIds.REWARDED,
       android: process.env.EXPO_PUBLIC_ADMOB_REWARDED_ANDROID ?? TestIds.REWARDED,
       default: TestIds.REWARDED,
+    })!;
+
+export const BANNER_AD_UNIT_ID: string = __DEV__
+  ? TestIds.BANNER
+  : Platform.select({
+      ios: process.env.EXPO_PUBLIC_ADMOB_BANNER_IOS ?? TestIds.BANNER,
+      android: process.env.EXPO_PUBLIC_ADMOB_BANNER_ANDROID ?? TestIds.BANNER,
+      default: TestIds.BANNER,
     })!;
 
 // ---- Estado interno ----
@@ -160,6 +170,103 @@ export async function showRewardedAd(): Promise<{ rewarded: boolean; xp: number 
 
     ad.load();
   });
+}
+
+/**
+ * Mostra REWARDED_AD_COUNT anúncios em sequência.
+ * Chama onComplete() apenas se o utilizador assistiu a TODOS.
+ * Chama onSkipped() se cancelar algum no meio ou ocorrer erro.
+ */
+export async function showSequentialRewardedAds(
+  onComplete: () => void,
+  onSkipped: () => void,
+  onProgress?: (current: number, total: number) => void,
+): Promise<void> {
+  if (getIsPremium()) {
+    onSkipped();
+    return;
+  }
+
+  let adsWatched = 0;
+
+  const showNext = async (): Promise<void> => {
+    if (adsWatched >= REWARDED_AD_COUNT) {
+      await incrementDailyCount();
+      onComplete();
+      return;
+    }
+
+    onProgress?.(adsWatched + 1, REWARDED_AD_COUNT);
+
+    try {
+      const rewarded = RewardedAd.createForAdRequest(AD_UNIT_ID, {
+        requestNonPersonalizedAdsOnly: false,
+        keywords: ['sport', 'football', 'fitness', 'game', 'kids'],
+      });
+
+      await new Promise<void>((resolve, reject) => {
+        let earnedThisAd = false;
+        let settled = false;
+
+        const finish = (err?: Error) => {
+          if (settled) return;
+          settled = true;
+          unsubLoaded();
+          unsubEarned();
+          unsubClosed();
+          unsubError();
+          if (err) reject(err);
+          else resolve();
+        };
+
+        const unsubLoaded = rewarded.addAdEventListener(
+          RewardedAdEventType.LOADED,
+          () => {
+            rewarded.show();
+          },
+        );
+
+        const unsubEarned = rewarded.addAdEventListener(
+          RewardedAdEventType.EARNED_REWARD,
+          () => {
+            earnedThisAd = true;
+          },
+        );
+
+        const unsubClosed = rewarded.addAdEventListener(
+          AdEventType.CLOSED,
+          () => {
+            if (earnedThisAd) {
+              adsWatched++;
+              finish();
+            } else {
+              finish(new Error('skipped'));
+            }
+          },
+        );
+
+        const unsubError = rewarded.addAdEventListener(
+          AdEventType.ERROR,
+          (error) => {
+            console.warn('[Ads] Erro sequential rewarded:', error);
+            finish(new Error('ad_error'));
+          },
+        );
+
+        rewarded.load();
+      });
+
+      // Pequena pausa entre anúncios (500ms)
+      if (adsWatched < REWARDED_AD_COUNT) {
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      await showNext();
+    } catch {
+      onSkipped();
+    }
+  };
+
+  await showNext();
 }
 
 /** Alias de compatibilidade (não necessário com RevenueCat) */

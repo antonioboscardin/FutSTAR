@@ -9,12 +9,12 @@ import {
   TouchableOpacity, TextInput, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { useAppContext } from '../store/progress';
 import { PHASES } from '../data/phases';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { withOpacity } from '../constants/theme';
 import ProgressBar from '../components/ProgressBar';
+import BackButton from '../components/BackButton';
 import { getOrCreateParentCode, regenerateParentCode, type ParentAccess } from '../services/parentAccess';
 import {
   getParentSettings, saveParentSettings, verifyPin, setPin, clearPin,
@@ -29,7 +29,6 @@ import { t } from '../i18n';
 type Stage = 'auth' | 'code-entry' | 'pin-entry' | 'dashboard' | 'pin-setup';
 
 export default function AreaPaisScreen() {
-  const router = useRouter();
   const {
     theme, profile, xp, streak, playerLevel, levelProgress,
     getTotalProgress, getPhaseProgress, unlockedAchievements,
@@ -179,9 +178,7 @@ export default function AreaPaisScreen() {
       <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.content}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-              <Text style={[styles.backText, { color: c.textMuted }]}>← {t('pais_back')}</Text>
-            </TouchableOpacity>
+            <BackButton style={styles.backBtn} />
 
             <View style={styles.header}>
               <Text style={styles.headerEmoji}>👨‍👩‍👦</Text>
@@ -241,9 +238,7 @@ export default function AreaPaisScreen() {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
         <View style={styles.content}>
-          <TouchableOpacity onPress={() => setStage('auth')} style={styles.backBtn}>
-            <Text style={[styles.backText, { color: c.textMuted }]}>← {t('pais_back')}</Text>
-          </TouchableOpacity>
+          <BackButton onPress={() => setStage('auth')} style={styles.backBtn} />
 
           <View style={styles.header}>
             <Text style={styles.headerEmoji}>🔑</Text>
@@ -286,9 +281,7 @@ export default function AreaPaisScreen() {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
         <View style={styles.content}>
-          <TouchableOpacity onPress={() => setStage('auth')} style={styles.backBtn}>
-            <Text style={[styles.backText, { color: c.textMuted }]}>← {t('pais_back')}</Text>
-          </TouchableOpacity>
+          <BackButton onPress={() => setStage('auth')} style={styles.backBtn} />
 
           <View style={styles.header}>
             <Text style={styles.headerEmoji}>🔐</Text>
@@ -347,9 +340,7 @@ export default function AreaPaisScreen() {
       <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.content}>
-            <TouchableOpacity onPress={() => setStage('dashboard')} style={styles.backBtn}>
-              <Text style={[styles.backText, { color: c.textMuted }]}>← {t('pais_back')}</Text>
-            </TouchableOpacity>
+            <BackButton onPress={() => setStage('dashboard')} style={styles.backBtn} />
 
             <View style={styles.header}>
               <Text style={styles.headerEmoji}>🔐</Text>
@@ -412,9 +403,7 @@ export default function AreaPaisScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.content}>
-          <TouchableOpacity onPress={() => setStage('auth')} style={styles.backBtn}>
-            <Text style={[styles.backText, { color: c.textMuted }]}>← {t('pais_back')}</Text>
-          </TouchableOpacity>
+          <BackButton onPress={() => setStage('auth')} style={styles.backBtn} />
 
           <View style={styles.header}>
             <Text style={styles.headerEmoji}>👨‍👩‍👦</Text>
