@@ -22,7 +22,8 @@ import {
 } from '../services/parentSettings';
 import { getWeeklySleep, formatDuration, getWeeklySleepLogs, type WeeklySleep, type SleepLog } from '../services/sleep';
 import { getWeeklyUsageReport, type DailyUsage } from '../services/usageTracking';
-import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
+import { TestIds } from 'react-native-google-mobile-ads';
+import ChildSafeBanner from '../components/ChildSafeBanner';
 import { auth } from '../services/firebase';
 import { t } from '../i18n';
 
@@ -745,10 +746,8 @@ export default function AreaPaisScreen() {
 
       {/* ── Banner AdMob — rodapé fixo (zona adultos) ───────────────────── */}
       <View style={[styles.bannerContainer, { backgroundColor: c.bgPrimary }]}>
-        <BannerAd
+        <ChildSafeBanner
           unitId={__DEV__ ? TestIds.BANNER : 'ca-app-pub-9242849123042157/7033977826'}
-          size={BannerAdSize.BANNER}
-          requestOptions={{ requestNonPersonalizedAdsOnly: false }}
         />
       </View>
     </SafeAreaView>

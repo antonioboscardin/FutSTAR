@@ -16,6 +16,7 @@ Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router (rotas em `app/`) 
 - Nunca escrever chave real em código, comentário, commit, doc ou resposta.
 - Não adicionar novos arquivos de credencial ao repositório. A situação do `google-services.json` está no plano de gestão.
 - App infantil: sem anúncios personalizados, sem coletar dados pessoais além do necessário, sem dados pessoais no Sentry.
+- Anúncios (AdMob): todo banner usa `components/ChildSafeBanner.tsx` e todo vídeo premiado passa por `services/ads.ts`. Os dois aplicam `configureAdsForChildren()` (classificação G + tratamento infantil) e pedem só anúncios NÃO personalizados. Nunca usar `<BannerAd>` direto nas telas nem `requestNonPersonalizedAdsOnly: false`. (`components/AdBanner.tsx` é um stub vazio antigo, não é o banner real.)
 
 ## Convenções de código
 - Todo texto de interface usa `t('chave')`, e a chave existe em `i18n/translations/pt.ts`, `en.ts` e `es.ts`. Conteúdo de treino (JSON) sempre com pt, es e en.

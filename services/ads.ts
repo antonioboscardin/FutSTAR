@@ -4,6 +4,8 @@
 // - Limite: 3 rewarded ads/dia (AsyncStorage)
 // - Reward: 25 XP por anúncio completo
 // - Requer dev build — não funciona no Expo Go
+// - App infantil (6–16 anos): configureAdsForChildren() aplica classificação G + tratamento
+//   para crianças ANTES de qualquer pedido de anúncio, e todos os pedidos são NÃO personalizados
 
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -12,6 +14,8 @@ import mobileAds, {
   RewardedAdEventType,
   AdEventType,
   TestIds,
+  MaxAdContentRating,
+  AgeRestrictedTreatment,
 } from 'react-native-google-mobile-ads';
 import { getIsPremium } from './premium';
 
@@ -47,6 +51,7 @@ export const BANNER_AD_UNIT_ID: string = __DEV__
 // ---- Estado interno ----
 
 let _initialized = false;
+let _childConfig: Promise<boolean> | null = null;
 
 // ---- Tipos ----
 
@@ -89,10 +94,40 @@ async function incrementDailyCount(): Promise<void> {
 // ---- API pública ----
 
 /**
+ * App infantil (6–16 anos): configura o AdMob para crianças — classificação máxima G e
+ * tratamento de conteúdo para crianças. Tem de rodar ANTES de qualquer pedido de anúncio
+ * e antes do initialize(). Pode ser chamada várias vezes: só configura uma vez por execução.
+ * Nunca lança erro. Resolve false se falhar — nesse caso NÃO mostrar anúncio.
+ */
+export function configureAdsForChildren(): Promise<boolean> {
+  if (_childConfig) return _childConfig;
+  const attempt = (async () => {
+    try {
+      await mobileAds().setRequestConfiguration({
+        maxAdContentRating: MaxAdContentRating.G,
+        ageRestrictedTreatment: AgeRestrictedTreatment.CHILD,
+      });
+      return true;
+    } catch (e) {
+      console.warn('[Ads] configuração infantil falhou:', e);
+      return false;
+    }
+  })();
+  _childConfig = attempt;
+  // Se falhou, a próxima chamada tenta de novo
+  attempt.then((ok) => {
+    if (!ok && _childConfig === attempt) _childConfig = null;
+  });
+  return attempt;
+}
+
+/**
  * Inicializar o SDK AdMob — chamar uma vez no App startup (_layout.tsx ou AppProvider).
  */
 export async function initAds(): Promise<void> {
   if (_initialized) return;
+  // Crianças: a configuração infantil vem antes do initialize()
+  if (!(await configureAdsForChildren())) return;
   try {
     await mobileAds().initialize();
     _initialized = true;
@@ -130,10 +165,14 @@ export async function showRewardedAd(): Promise<{ rewarded: boolean; xp: number 
   const usage = await getAdsUsageToday();
   if (!usage.canShow) return { rewarded: false, xp: 0 };
 
+  // Crianças: sem a configuração infantil aplicada, não pede anúncio
+  if (!(await configureAdsForChildren())) return { rewarded: false, xp: 0 };
+
   return new Promise<{ rewarded: boolean; xp: number }>((resolve) => {
     let earned = false;
 
     const ad = RewardedAd.createForAdRequest(AD_UNIT_ID, {
+      requestNonPersonalizedAdsOnly: true,
       keywords: ['sport', 'football', 'fitness', 'game', 'kids'],
     });
 
@@ -187,6 +226,12 @@ export async function showSequentialRewardedAds(
     return;
   }
 
+  // Crianças: sem a configuração infantil aplicada, não pede anúncio
+  if (!(await configureAdsForChildren())) {
+    onSkipped();
+    return;
+  }
+
   let adsWatched = 0;
 
   const showNext = async (): Promise<void> => {
@@ -200,7 +245,7 @@ export async function showSequentialRewardedAds(
 
     try {
       const rewarded = RewardedAd.createForAdRequest(AD_UNIT_ID, {
-        requestNonPersonalizedAdsOnly: false,
+        requestNonPersonalizedAdsOnly: true,
         keywords: ['sport', 'football', 'fitness', 'game', 'kids'],
       });
 

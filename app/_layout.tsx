@@ -15,7 +15,7 @@ import { AppProvider, useAppContext } from '../store/progress';
 import { TourProvider } from '../context/TourContext';
 import BackButton from '../components/BackButton';
 import { initNotifications } from '../services/notifications';
-import { initAds } from '../services/ads';
+import { initAds, configureAdsForChildren } from '../services/ads';
 import { initI18n } from '../i18n';
 import { initUsageTracking } from '../services/usageTracking';
 import { initPremium } from '../services/premium';
@@ -83,6 +83,8 @@ function RootNavigator() {
   useEffect(() => {
     if (isLoaded) {
       SplashScreen.hideAsync();
+      // App infantil: a configuração do AdMob para crianças vale sempre, com ou sem consentimento
+      configureAdsForChildren();
       initPremium().then(async () => {
         // AdMob só inicializa se consentimento foi aceito (LGPD)
         const consent = await AsyncStorage.getItem('futstar_consent_accepted');

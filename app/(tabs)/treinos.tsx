@@ -14,8 +14,7 @@ import Animated, {
   useSharedValue, useAnimatedStyle, withSpring,
 } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
-import { BANNER_AD_UNIT_ID } from '../../services/ads';
+import ChildSafeBanner from '../../components/ChildSafeBanner';
 import { useAppContext } from '../../store/progress';
 import { usePremium } from '../../hooks/usePremium';
 import { withOpacity } from '../../constants/theme';
@@ -930,7 +929,7 @@ export default function TreinosScreen() {
 
       {!isPremium && (
         <View style={styles.bannerContainer}>
-          <BannerAd unitId={BANNER_AD_UNIT_ID} size={BannerAdSize.BANNER} />
+          <ChildSafeBanner />
         </View>
       )}
     </SafeAreaView>

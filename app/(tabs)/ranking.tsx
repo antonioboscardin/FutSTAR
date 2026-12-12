@@ -20,8 +20,7 @@ import {
 } from '../../data/ranking';
 import { POSITIONS, type PositionKey } from '../../data/positions';
 import { auth } from '../../services/firebase';
-import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
-import { BANNER_AD_UNIT_ID } from '../../services/ads';
+import ChildSafeBanner from '../../components/ChildSafeBanner';
 import { usePremium } from '../../hooks/usePremium';
 import {
   uploadMyScore,
@@ -513,7 +512,7 @@ export default function RankingScreen() {
 
       {!isPremium && (
         <View style={styles.bannerContainer}>
-          <BannerAd unitId={BANNER_AD_UNIT_ID} size={BannerAdSize.BANNER} />
+          <ChildSafeBanner />
         </View>
       )}
     </SafeAreaView>
