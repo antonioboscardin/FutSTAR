@@ -17,7 +17,7 @@ import mobileAds, {
   MaxAdContentRating,
   AgeRestrictedTreatment,
 } from 'react-native-google-mobile-ads';
-import { getIsPremium } from './premium';
+import { getIsPremium, PRO_TEST_ENABLED } from './premium';
 
 // ---- Constantes públicas ----
 
@@ -28,11 +28,15 @@ export const REWARDED_AD_COUNT = 3;
 
 const STORAGE_KEY = 'futstar_ads_daily_v1';
 
-// Ad Unit IDs — TestIds em __DEV__, IDs reais (via .env) em produção
+// Build de teste (__DEV__ ou perfis "development"/"preview" do EAS) NUNCA usa anúncio real:
+// clicar no próprio anúncio real pode fazer o AdMob suspender a conta. Ver PRO_TEST_ENABLED.
+export const USE_TEST_ADS: boolean = PRO_TEST_ENABLED;
+
+// Ad Unit IDs — TestIds em build de teste, IDs reais (via .env) em produção
 // Adicionar ao .env:
 //   EXPO_PUBLIC_ADMOB_REWARDED_IOS=ca-app-pub-XXXX/YYYY
 //   EXPO_PUBLIC_ADMOB_REWARDED_ANDROID=ca-app-pub-XXXX/YYYY
-const AD_UNIT_ID: string = __DEV__
+const AD_UNIT_ID: string = USE_TEST_ADS
   ? TestIds.REWARDED
   : Platform.select({
       ios: process.env.EXPO_PUBLIC_ADMOB_REWARDED_IOS ?? TestIds.REWARDED,
@@ -40,7 +44,7 @@ const AD_UNIT_ID: string = __DEV__
       default: TestIds.REWARDED,
     })!;
 
-export const BANNER_AD_UNIT_ID: string = __DEV__
+export const BANNER_AD_UNIT_ID: string = USE_TEST_ADS
   ? TestIds.BANNER
   : Platform.select({
       ios: process.env.EXPO_PUBLIC_ADMOB_BANNER_IOS ?? TestIds.BANNER,

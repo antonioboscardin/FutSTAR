@@ -17,6 +17,7 @@ Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router (rotas em `app/`) 
 - Não adicionar novos arquivos de credencial ao repositório. A situação do `google-services.json` está no plano de gestão.
 - App infantil: sem anúncios personalizados, sem coletar dados pessoais além do necessário, sem dados pessoais no Sentry.
 - Anúncios (AdMob): todo banner usa `components/ChildSafeBanner.tsx` e todo vídeo premiado passa por `services/ads.ts`. Os dois aplicam `configureAdsForChildren()` (classificação G + tratamento infantil) e pedem só anúncios NÃO personalizados. Nunca usar `<BannerAd>` direto nas telas nem `requestNonPersonalizedAdsOnly: false`. (`components/AdBanner.tsx` é um stub vazio antigo, não é o banner real.)
+- Build de teste nunca mostra anúncio real: `USE_TEST_ADS` (= `PRO_TEST_ENABLED`, em `services/ads.ts`) força os `TestIds` em `__DEV__` e nos perfis `development` e `preview`. Todo ID de anúncio novo passa por ele. Clicar no próprio anúncio real pode suspender a conta do AdMob.
 
 ## Convenções de código
 - Todo texto de interface usa `t('chave')`, e a chave existe em `i18n/translations/pt.ts`, `en.ts` e `es.ts`. Conteúdo de treino (JSON) sempre com pt, es e en.

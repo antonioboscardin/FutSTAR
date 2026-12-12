@@ -24,6 +24,7 @@ import { getWeeklySleep, formatDuration, getWeeklySleepLogs, type WeeklySleep, t
 import { getWeeklyUsageReport, type DailyUsage } from '../services/usageTracking';
 import { TestIds } from 'react-native-google-mobile-ads';
 import ChildSafeBanner from '../components/ChildSafeBanner';
+import { USE_TEST_ADS } from '../services/ads';
 import { auth } from '../services/firebase';
 import { t } from '../i18n';
 
@@ -747,7 +748,7 @@ export default function AreaPaisScreen() {
       {/* ── Banner AdMob — rodapé fixo (zona adultos) ───────────────────── */}
       <View style={[styles.bannerContainer, { backgroundColor: c.bgPrimary }]}>
         <ChildSafeBanner
-          unitId={__DEV__ ? TestIds.BANNER : 'ca-app-pub-9242849123042157/7033977826'}
+          unitId={USE_TEST_ADS ? TestIds.BANNER : 'ca-app-pub-9242849123042157/7033977826'}
         />
       </View>
     </SafeAreaView>
