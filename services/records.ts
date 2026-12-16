@@ -1,0 +1,163 @@
+// FutStar — Serviço de Recordes Pessoais (local em AsyncStorage)
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getRecordChallenge, type RecordChallengeId } from '../data/records';
+
+export const RECORDS_STORAGE_KEY = 'futstar_records_v1';
+const MAX_RECORDS_PER_CHALLENGE = 100;
+
+export interface RecordEntry {
+  date: string; // ISO string
+  value: number;
+}
+
+export interface AddRecordResult {
+  isNewBest: boolean;
+  previousBest: number | null;
+}
+
+type RecordsStore = Partial<Record<RecordChallengeId, RecordEntry[]>>;
+
+function isValidEntry(item: unknown): item is RecordEntry {
+  if (!item || typeof item !== 'object') return false;
+  const candidate = item as Partial<RecordEntry>;
+  return (
+    typeof candidate.date === 'string' &&
+    candidate.date.length > 0 &&
+    typeof candidate.value === 'number' &&
+    Number.isFinite(candidate.value)
+  );
+}
+
+async function loadAllRecords(): Promise<RecordsStore> {
+  try {
+    const raw = await AsyncStorage.getItem(RECORDS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {};
+    }
+
+    const sanitized: RecordsStore = {};
+    for (const [key, list] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!Array.isArray(list)) continue;
+      const validList = list.filter(isValidEntry);
+      sanitized[key as RecordChallengeId] = validList.slice(-MAX_RECORDS_PER_CHALLENGE);
+    }
+    return sanitized;
+  } catch {
+    return {};
+  }
+}
+
+async function saveAllRecords(store: RecordsStore): Promise<void> {
+  await AsyncStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(store));
+}
+
+function validateValue(id: RecordChallengeId, value: number): void {
+  const challenge = getRecordChallenge(id);
+  if (!challenge) {
+    throw new Error(`Desafio inválido: ${id}`);
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error('Valor inválido');
+  }
+  if (challenge.id === 'slalom_5_cones') {
+    if (value <= 0 || value > challenge.max) {
+      throw new Error(`Valor fora do intervalo permitido (maior que 0 até ${challenge.max})`);
+    }
+    return;
+  }
+  if (value < 0 || value > challenge.max) {
+    throw new Error(`Valor fora do intervalo permitido (0 a ${challenge.max})`);
+  }
+}
+
+function computeBestValue(entries: RecordEntry[], better: 'higher' | 'lower'): number | null {
+  if (entries.length === 0) return null;
+  let best = entries[0].value;
+  for (let i = 1; i < entries.length; i++) {
+    const v = entries[i].value;
+    if (better === 'lower' ? v < best : v > best) {
+      best = v;
+    }
+  }
+  return best;
+}
+
+/**
+ * Adiciona uma marca validada e mantém no máximo 100 registros por desafio.
+ */
+export async function addRecord(
+  id: RecordChallengeId,
+  value: number,
+): Promise<AddRecordResult> {
+  validateValue(id, value);
+  const challenge = getRecordChallenge(id)!;
+
+  const store = await loadAllRecords();
+  const current = store[id] ?? [];
+  const previousBest = computeBestValue(current, challenge.better);
+
+  const isNewBest =
+    previousBest === null
+      ? true
+      : challenge.better === 'lower'
+        ? value < previousBest
+        : value > previousBest;
+
+  const nextList = [...current, { date: new Date().toISOString(), value }].slice(
+    -MAX_RECORDS_PER_CHALLENGE,
+  );
+  store[id] = nextList;
+  await saveAllRecords(store);
+
+  return { isNewBest, previousBest };
+}
+
+/**
+ * Retorna o histórico cronológico (até 100 registros) do desafio.
+ */
+export async function getHistory(id: RecordChallengeId): Promise<RecordEntry[]> {
+  const store = await loadAllRecords();
+  return store[id] ?? [];
+}
+
+/**
+ * Retorna a melhor marca do desafio, ou null se não houver registros.
+ */
+export async function getBest(id: RecordChallengeId): Promise<RecordEntry | null> {
+  const challenge = getRecordChallenge(id);
+  if (!challenge) return null;
+  const history = await getHistory(id);
+  if (history.length === 0) return null;
+
+  let bestEntry = history[0];
+  for (let i = 1; i < history.length; i++) {
+    const entry = history[i];
+    if (
+      challenge.better === 'lower'
+        ? entry.value < bestEntry.value
+        : entry.value > bestEntry.value
+    ) {
+      bestEntry = entry;
+    }
+  }
+  return bestEntry;
+}
+
+/**
+ * Retorna o registro mais recente do desafio, ou null se não houver registros.
+ */
+export async function getLast(id: RecordChallengeId): Promise<RecordEntry | null> {
+  const history = await getHistory(id);
+  if (history.length === 0) return null;
+  return history[history.length - 1];
+}
+
+/**
+ * Remove todos os recordes salvos no aparelho.
+ */
+export async function clearRecords(): Promise<void> {
+  await AsyncStorage.removeItem(RECORDS_STORAGE_KEY);
+}

@@ -10,6 +10,7 @@ import { TRAINING_DAY_INDICES, PHASES } from '../data/phases';
 import { XP_PER_TRAINING, getPlayerLevel, getLevelProgress, type PlayerLevel, type AchievementKey, ACHIEVEMENTS } from '../data/achievements';
 import { cancelTodayStreakAlert, sendAchievementNotification } from '../services/notifications';
 import { onTrainingCompleted } from '../services/ads';
+import { clearRecords } from '../services/records';
 import { TagKey } from '../constants/tags';
 import { initI18n, setLanguage as setI18nLanguage, getCurrentLocale } from '../i18n';
 import {
@@ -517,6 +518,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const freshState = { ...defaultState, isLoaded: true };
     setState(freshState);
     await AsyncStorage.removeItem(STORAGE_KEY);
+    await clearRecords();
   }, []);
 
   // ---- Trocar idioma ----

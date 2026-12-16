@@ -11,6 +11,9 @@ import { ACHIEVEMENTS } from '../../data/achievements';
 import { withOpacity } from '../../constants/theme';
 import ProgressBar from '../../components/ProgressBar';
 import StreakCalendar from '../../components/StreakCalendar';
+import RecordsCard from '../../components/RecordsCard';
+import Toast, { type ToastData } from '../../components/Toast';
+import ConfettiOverlay from '../../components/ConfettiOverlay';
 import { usePremium } from '../../hooks/usePremium';
 import { useRewardedAd } from '../../hooks/useRewardedAd';
 import { getCurrentLocale, t } from '../../i18n';
@@ -45,6 +48,8 @@ export default function ProgressoScreen() {
 
   const { canShow, remaining, isLoading: adLoading, watchAd, rewardXP } = useRewardedAd();
   const [adJustRewarded, setAdJustRewarded] = useState(false);
+  const [recordToast, setRecordToast] = useState<ToastData | null>(null);
+  const [showRecordConfetti, setShowRecordConfetti] = useState(false);
 
   // Training calendar: date → xp lookup (84 days / 12 weeks)
   const trainedMap = useMemo(() => {
@@ -283,6 +288,18 @@ export default function ProgressoScreen() {
             })}
           </View>
 
+          <RecordsCard
+            onNewRecord={(message) => {
+              setRecordToast({
+                id: String(Date.now()),
+                message,
+                emoji: '🏆',
+                type: 'celebration',
+              });
+              setShowRecordConfetti(true);
+            }}
+          />
+
           {/* ---- Conquistas ---- */}
           <Text style={[styles.sectionTitle, { color: c.textMuted }]}>
             {t('progresso_conquistas', { done: unlockedAchievements.length, total: ACHIEVEMENTS.length })}
@@ -359,6 +376,14 @@ export default function ProgressoScreen() {
           <View style={{ height: 40 }} />
         </View>
       </ScrollView>
+
+      <ConfettiOverlay
+        visible={showRecordConfetti}
+        onComplete={() => setShowRecordConfetti(false)}
+      />
+      {recordToast && (
+        <Toast toast={recordToast} onDismiss={() => setRecordToast(null)} />
+      )}
     </SafeAreaView>
   );
 }
