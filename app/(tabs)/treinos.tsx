@@ -4,7 +4,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Pressable, Platform, Image, Linking, ActivityIndicator,
+  Pressable, Platform, Image, ActivityIndicator,
   Modal, Dimensions,
   Animated as RNAnimated, Easing,
 } from 'react-native';
@@ -32,6 +32,8 @@ import { startOfWeek, format } from 'date-fns';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ProWorkouts } from '../../components/ProWorkouts';
 import { PhysicalWorkouts } from '../../components/PhysicalWorkouts';
+import ExerciseDemoModal from '../../components/ExerciseDemoModal';
+import { getExerciseDemo } from '../../data/exerciseDemos';
 import ProgressBar from '../../components/ProgressBar';
 import StreakFlame from '../../components/StreakFlame';
 import AnimatedEntrance from '../../components/AnimatedEntrance';
@@ -1024,11 +1026,8 @@ interface ExerciseItemProps {
 
 function ExerciseItem({ exercise, index, phaseIndex, colors: c, lang, phaseColor, isRead, onOpened }: ExerciseItemProps) {
   const [expanded, setExpanded] = useState(false);
-
-  const openYouTube = () => {
-    const query = encodeURIComponent(i18nText(exercise.nome, lang) + ' futebol treino');
-    Linking.openURL('https://youtube.com/results?search_query=' + query);
-  };
+  const [showDemo, setShowDemo] = useState(false);
+  const demo = getExerciseDemo(exercise);
 
   let durationText = '';
   if (exercise.duracao_segundos) {
@@ -1121,21 +1120,31 @@ function ExerciseItem({ exercise, index, phaseIndex, colors: c, lang, phaseColor
               </Text>
             </View>
           )}
-          <TouchableOpacity
-            onPress={openYouTube}
-            activeOpacity={0.75}
-            style={[
-              styles.demoBtn,
-              {
-                backgroundColor: withOpacity(phaseColor, 0.10),
-                borderColor: withOpacity(phaseColor, 0.30),
-              },
-            ]}
-          >
-            <Text style={[styles.demoBtnText, { color: phaseColor }]}>
-              {i18nText({ pt: '▶ Demonstração no YouTube', en: '▶ YouTube Demo', es: '▶ Demo en YouTube' }, lang)}
-            </Text>
-          </TouchableOpacity>
+          {demo && (
+            <>
+              <TouchableOpacity
+                onPress={() => setShowDemo(true)}
+                activeOpacity={0.75}
+                style={[
+                  styles.demoBtn,
+                  {
+                    backgroundColor: withOpacity(phaseColor, 0.10),
+                    borderColor: withOpacity(phaseColor, 0.30),
+                  },
+                ]}
+              >
+                <Text style={[styles.demoBtnText, { color: phaseColor }]}>
+                  {t('demo_watch')}
+                </Text>
+              </TouchableOpacity>
+              <ExerciseDemoModal
+                visible={showDemo}
+                uri={demo.uri}
+                title={i18nText(exercise.nome, lang)}
+                onClose={() => setShowDemo(false)}
+              />
+            </>
+          )}
         </View>
       )}
     </TouchableOpacity>

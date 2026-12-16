@@ -3,16 +3,18 @@
 
 import { useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { withOpacity } from '../constants/theme';
 import { t } from '../i18n';
+import ExerciseDemoModal from './ExerciseDemoModal';
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 interface Drill {
   title: string;
   dur: string;
-  url: string;
+  url: string | null;
 }
 
 interface Position {
@@ -26,69 +28,48 @@ interface Position {
 const PRO_POSITIONS: Position[] = [
   { id: 'gr', emoji: '🥅', label: 'Guarda-Redes', color: '#FF6B6B',
     drills: [
-      { title: 'Mergulho Lateral',     dur: '3:45', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      { title: 'Saída pelo Chão',      dur: '4:20', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      { title: 'Defesa de Cruzamento', dur: '5:10', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
+      { title: 'Mergulho Lateral',     dur: '3:45', url: null },
+      { title: 'Saída pelo Chão',      dur: '4:20', url: null },
+      { title: 'Defesa de Cruzamento', dur: '5:10', url: null },
     ]},
   { id: 'dc', emoji: '🛡️', label: 'Defesa Central', color: '#60B4FF',
     drills: [
-      { title: 'Corte de Cabeça', dur: '4:00', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      { title: 'Marcação 1vs1',   dur: '3:30', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      { title: 'Saída a Jogar',   dur: '5:00', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
+      { title: 'Corte de Cabeça', dur: '4:00', url: null },
+      { title: 'Marcação 1vs1',   dur: '3:30', url: null },
+      { title: 'Saída a Jogar',   dur: '5:00', url: null },
     ]},
   { id: 'lat', emoji: '↔️', label: 'Lateral', color: '#5ECFFF',
     drills: [
-      { title: 'Sobreposição Ofensiva', dur: '4:15', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      { title: 'Cobertura Defensiva',   dur: '3:50', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      { title: 'Cruzamento Rasteiro',   dur: '4:30', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
+      { title: 'Sobreposição Ofensiva', dur: '4:15', url: null },
+      { title: 'Cobertura Defensiva',   dur: '3:50', url: null },
+      { title: 'Cruzamento Rasteiro',   dur: '4:30', url: null },
     ]},
   { id: 'med', emoji: '⚙️', label: 'Médio', color: '#00C9A7',
     drills: [
-      { title: 'Passe de Ruptura', dur: '3:20', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      { title: 'Pressing Alto',    dur: '4:00', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      { title: 'Jogo de Apoio',    dur: '5:30', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
+      { title: 'Passe de Ruptura', dur: '3:20', url: null },
+      { title: 'Pressing Alto',    dur: '4:00', url: null },
+      { title: 'Jogo de Apoio',    dur: '5:30', url: null },
     ]},
   { id: 'ala', emoji: '⚡', label: 'Extremo', color: '#7CFF6B',
     drills: [
-      { title: 'Drible em Velocidade',  dur: '3:45', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      { title: 'Corte Interior',        dur: '4:10', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      { title: 'Finalização em Ângulo', dur: '5:00', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
+      { title: 'Drible em Velocidade',  dur: '3:45', url: null },
+      { title: 'Corte Interior',        dur: '4:10', url: null },
+      { title: 'Finalização em Ângulo', dur: '5:00', url: null },
     ]},
   { id: 'av', emoji: '⚽', label: 'Avançado', color: '#00FF87',
     drills: [
-      { title: 'Movimento de Ruptura', dur: '4:00', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      { title: 'Finalização em Área',  dur: '3:30', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      { title: 'Cabecear Ofensivo',    dur: '4:45', url: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
+      { title: 'Movimento de Ruptura', dur: '4:00', url: null },
+      { title: 'Finalização em Área',  dur: '3:30', url: null },
+      { title: 'Cabecear Ofensivo',    dur: '4:45', url: null },
     ]},
 ];
-
-// ── VideoModal ───────────────────────────────────────────────────────────────
-// expo-video / expo-av / react-native-webview not installed → placeholder
-function VideoModal({ visible, url, onClose }: { visible: boolean; url: string; onClose: () => void }) {
-  return (
-    <Modal visible={visible} transparent={false} animationType="slide" statusBarTranslucent>
-      <View style={s.videoModalBg}>
-        <View style={s.videoPlaceholder}>
-          <Text style={s.videoPlaceholderIcon}>🎬</Text>
-          <Text style={s.videoPlaceholderText}>
-            {'Instala expo-video para\nver o vídeo aqui.'}
-          </Text>
-          <Text style={s.videoPlaceholderUrl} numberOfLines={1}>{url}</Text>
-        </View>
-        <TouchableOpacity style={s.videoClose} onPress={onClose} activeOpacity={0.8}>
-          <Text style={s.videoCloseText}>✕</Text>
-        </TouchableOpacity>
-      </View>
-    </Modal>
-  );
-}
 
 // ── ProWorkouts ──────────────────────────────────────────────────────────────
 export function ProWorkouts({ isPro, c }: { isPro: boolean; c: any }) {
   const router = useRouter();
   const [selectedPos, setSelectedPos] = useState(0);
-  const [videoUrl, setVideoUrl] = useState('');
-  const [showVideo, setShowVideo] = useState(false);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [videoTitle, setVideoTitle] = useState<string>('');
 
   const position = PRO_POSITIONS[selectedPos];
 
@@ -133,7 +114,7 @@ export function ProWorkouts({ isPro, c }: { isPro: boolean; c: any }) {
                     s.chip,
                     isSelected
                       ? { backgroundColor: pos.color + '30', borderColor: pos.color, borderWidth: 1 }
-                      : { backgroundColor: '#1A2340', borderColor: '#FFFFFF15', borderWidth: 1 },
+                      : { backgroundColor: c.bgElevated, borderColor: c.borderDefault, borderWidth: 1 },
                   ]}
                   onPress={() => setSelectedPos(idx)}
                   activeOpacity={0.75}
@@ -148,31 +129,56 @@ export function ProWorkouts({ isPro, c }: { isPro: boolean; c: any }) {
           </ScrollView>
 
           {/* Drill list */}
-          {position.drills.map((drill, dIdx) => (
-            <TouchableOpacity
-              key={dIdx}
-              style={s.drillCard}
-              onPress={() => { setVideoUrl(drill.url); setShowVideo(true); }}
-              activeOpacity={0.8}
-            >
-              {/* Play circle */}
-              <View style={[s.playCircle, { backgroundColor: position.color + '30' }]}>
-                <Text style={[s.playIcon, { color: position.color }]}>▶</Text>
-              </View>
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={[s.drillTitle, { color: c.textPrimary }]}>{drill.title}</Text>
-                <Text style={[s.drillDur, { color: c.textMuted }]}>{drill.dur}</Text>
-              </View>
-            </TouchableOpacity>
-          ))}
+          {position.drills.map((drill, dIdx) => {
+            const hasVideo = Boolean(drill.url && drill.url.startsWith('https://'));
+            return (
+              <TouchableOpacity
+                key={dIdx}
+                style={[s.drillCard, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}
+                disabled={!hasVideo}
+                onPress={() => {
+                  if (hasVideo && drill.url) {
+                    setVideoUrl(drill.url);
+                    setVideoTitle(drill.title);
+                  }
+                }}
+                activeOpacity={0.8}
+              >
+                {/* Play circle */}
+                <View style={[s.playCircle, { backgroundColor: position.color + '30' }]}>
+                  <Text style={[s.playIcon, { color: position.color }]}>▶</Text>
+                </View>
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <Text style={[s.drillTitle, { color: c.textPrimary }]}>{drill.title}</Text>
+                  <Text style={[s.drillDur, { color: c.textMuted }]}>{drill.dur}</Text>
+                </View>
+                {!hasVideo && (
+                  <View
+                    style={[
+                      s.soonBadge,
+                      {
+                        backgroundColor: withOpacity(c.textMuted, 0.12),
+                        borderColor: c.borderDefault,
+                      },
+                    ]}
+                  >
+                    <Text style={[s.soonBadgeText, { color: c.textMuted }]}>
+                      {t('demo_soon')}
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          })}
         </>
       )}
 
       {/* Video modal */}
-      <VideoModal
-        visible={showVideo}
-        url={videoUrl}
-        onClose={() => setShowVideo(false)}
+      <ExerciseDemoModal
+        visible={Boolean(videoUrl)}
+        uri={videoUrl}
+        title={videoTitle}
+        onClose={() => setVideoUrl(null)}
       />
     </View>
   );
@@ -206,25 +212,23 @@ const s = StyleSheet.create({
   chipText: { fontSize: 13, fontWeight: '600' },
 
   drillCard: {
-    backgroundColor: '#0D1529', borderRadius: 12, padding: 14,
+    borderWidth: 1, borderRadius: 12, padding: 14,
     flexDirection: 'row', alignItems: 'center', marginBottom: 8,
   },
   playCircle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   playIcon: { fontSize: 16, textAlign: 'center' },
   drillTitle: { fontSize: 14, fontWeight: 'bold' },
   drillDur: { fontSize: 12, marginTop: 2 },
-
-  // Video modal
-  videoModalBg: { flex: 1, backgroundColor: '#000000', justifyContent: 'center', alignItems: 'center' },
-  videoPlaceholder: { alignItems: 'center', paddingHorizontal: 32 },
-  videoPlaceholderIcon: { fontSize: 48, marginBottom: 16 },
-  videoPlaceholderText: { color: '#FFFFFF', fontSize: 15, textAlign: 'center', marginBottom: 12 },
-  videoPlaceholderUrl: { color: '#888888', fontSize: 11, textAlign: 'center' },
-  videoClose: {
-    position: 'absolute', top: 56, right: 20,
-    width: 40, height: 40, borderRadius: 20,
-    backgroundColor: '#FFFFFF22', alignItems: 'center', justifyContent: 'center',
+  soonBadge: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginLeft: 8,
   },
-  videoCloseText: { color: '#FFFFFF', fontSize: 24, fontWeight: '300' },
+  soonBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
 });
 

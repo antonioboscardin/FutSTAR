@@ -636,4 +636,10 @@ export default {
   records_hint_slalom_5_cones: 'Em quantos segundos você passa por 5 cones driblando a bola? Quanto menor, melhor!',
   records_challenge_chute_alvo: 'Chute no alvo',
   records_hint_chute_alvo: 'De 10 chutes, quantos você acertou no alvo?',
+
+  // Demonstração de exercícios (P117)
+  demo_watch: '▶ Ver demonstração',
+  demo_soon: 'Em breve',
+  demo_error: 'Não foi possível carregar o vídeo. Verifique sua conexão e tente novamente.',
+  demo_close: 'Fechar vídeo',
 };

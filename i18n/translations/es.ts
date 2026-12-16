@@ -623,4 +623,10 @@ export default {
   records_hint_slalom_5_cones: '¿En cuántos segundos pasas 5 conos conduciendo el balón? ¡Menor es mejor!',
   records_challenge_chute_alvo: 'Tiros al blanco',
   records_hint_chute_alvo: 'De 10 tiros, ¿cuántos acertaste en el blanco?',
+
+  // Demostraciones de ejercicios (P117)
+  demo_watch: '▶ Ver demostración',
+  demo_soon: 'Próximamente',
+  demo_error: 'No se pudo cargar el video. Revisa tu conexión e inténtalo de nuevo.',
+  demo_close: 'Cerrar video',
 };

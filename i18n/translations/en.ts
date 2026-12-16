@@ -610,4 +610,10 @@ export default {
   records_hint_slalom_5_cones: 'How many seconds does it take you to dribble through 5 cones? Lower is better!',
   records_challenge_chute_alvo: 'Target shots',
   records_hint_chute_alvo: 'Out of 10 shots, how many hit the target?',
+
+  // Exercise demonstrations (P117)
+  demo_watch: '▶ Watch demo',
+  demo_soon: 'Coming soon',
+  demo_error: 'Could not load the video. Check your connection and try again.',
+  demo_close: 'Close video',
 };
