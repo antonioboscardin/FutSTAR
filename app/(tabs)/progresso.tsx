@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useAppContext } from '../../store/progress';
+import { useWeeklyStreak } from '../../hooks/useWeeklyStreak';
 import { ACHIEVEMENTS } from '../../data/achievements';
 import { withOpacity } from '../../constants/theme';
 import ProgressBar from '../../components/ProgressBar';
@@ -39,6 +40,7 @@ export default function ProgressoScreen() {
   const dateLocale = LOCALE_MAP[lang] ?? 'pt-BR';
 
   const progress = getWorkoutProgress();
+  const weeklyStreak = useWeeklyStreak();
   const levelInfo = WORKOUT_LEVELS.find(l => l.key === nivelAtual);
   const levelIdx = LEVEL_ORDER.indexOf(nivelAtual);
   const dayLabel = DAY_LABELS[(diaAtual - 1)] || DAY_LABELS[0];
@@ -127,8 +129,8 @@ export default function ProgressoScreen() {
             <View style={[styles.statBox, { backgroundColor: c.bgCard, borderColor: c.borderDefault, overflow: 'hidden' }]}>
               <LinearGradient colors={[c.accentOrange, 'transparent']} style={styles.statBoxBar} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
               <Text style={styles.statEmoji}>🔥</Text>
-              <Text style={[styles.statNum, { color: c.accentOrange }]}>{streak}</Text>
-              <Text style={[styles.statLabel, { color: c.textMuted }]}>{t('progresso_streak')}</Text>
+              <Text style={[styles.statNum, { color: c.accentOrange }]}>{weeklyStreak.current}</Text>
+              <Text style={[styles.statLabel, { color: c.textMuted }]}>{t('weekly_streak_short')}</Text>
             </View>
             <View style={[styles.statBox, { backgroundColor: c.bgCard, borderColor: c.borderDefault, overflow: 'hidden' }]}>
               <LinearGradient colors={[c.accentYellow, 'transparent']} style={styles.statBoxBar} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
@@ -149,6 +151,25 @@ export default function ProgressoScreen() {
             />
             <Text style={[styles.progressSub, { color: c.textSecondary }]}>
               {t('progresso_pct_restantes', { pct: progress.pct, remaining: progress.total - progress.done })}
+            </Text>
+          </View>
+
+          {/* ---- Sequência semanal ---- */}
+          <View style={[styles.progressCard, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
+            <Text style={[styles.sectionLabel, { color: c.accentOrange }]}>
+              🔥 {weeklyStreak.current === 0
+                ? t('weekly_streak_empty')
+                : weeklyStreak.current === 1
+                  ? t('weekly_streak_label_singular', { count: weeklyStreak.current })
+                  : t('weekly_streak_label', { count: weeklyStreak.current })}
+            </Text>
+            <Text style={[styles.progressSub, { color: c.textSecondary }]}>
+              {t('weekly_goal_progress', { current: weeklyStreak.thisWeekDone, goal: weeklyStreak.thisWeekGoal })}
+              {' · '}
+              {t('weekly_streak_daily_sub', { count: streak })}
+            </Text>
+            <Text style={[styles.progressSub, { color: c.textMuted }]}>
+              {t('weekly_streak_rest_hint')}
             </Text>
           </View>
 
@@ -307,11 +328,15 @@ export default function ProgressoScreen() {
           <View style={styles.badgeGrid}>
             {ACHIEVEMENTS.map(ach => {
               const unlocked = unlockedAchievements.includes(ach.key);
+              const achLabel =
+                ach.key === 'semana_2' || ach.key === 'semana_4' || ach.key === 'semana_8'
+                  ? t(`achievement_${ach.key}`)
+                  : ach.name;
               return (
                 <View key={ach.key} style={[styles.badge, { opacity: unlocked ? 1 : 0.25 }]}>
                   <Text style={styles.badgeIcon}>{ach.icon}</Text>
                   <Text style={[styles.badgeName, { color: unlocked ? c.accentYellow : c.textMuted }]}>
-                    {ach.name}
+                    {achLabel}
                   </Text>
                 </View>
               );

@@ -10,6 +10,9 @@ export type AchievementKey =
   | 'streak_3'
   | 'streak_14'
   | 'streak_30'
+  | 'semana_2'
+  | 'semana_4'
+  | 'semana_8'
   | 'todas_fases';
 
 export interface Achievement {
@@ -93,6 +96,30 @@ export const ACHIEVEMENTS: Achievement[] = [
     icon: '⭐',
     xp: 2000,
     condition: 'Completar todas as 4 fases',
+  },
+  {
+    key: 'semana_2',
+    name: 'Duas semanas firmes',
+    description: 'Cumpriu a meta semanal por 2 semanas seguidas',
+    icon: '🗓️',
+    xp: 150,
+    condition: '2 semanas seguidas',
+  },
+  {
+    key: 'semana_4',
+    name: 'Mês de craque',
+    description: 'Cumpriu a meta semanal por 4 semanas seguidas',
+    icon: '🏅',
+    xp: 400,
+    condition: '4 semanas seguidas',
+  },
+  {
+    key: 'semana_8',
+    name: 'Dois meses de rotina',
+    description: 'Cumpriu a meta semanal por 8 semanas seguidas',
+    icon: '🏆',
+    xp: 800,
+    condition: '8 semanas seguidas',
   },
 ];
 

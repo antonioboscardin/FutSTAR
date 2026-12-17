@@ -28,7 +28,9 @@ import { logSleep, getTodaySleepHours } from '../../services/sleep';
 import { auth, db } from '../../services/firebase';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { calculateDivision, DIVISION_COLORS } from '../../utils/division';
-import { startOfWeek, format } from 'date-fns';
+import { getWeeklyStreak } from '../../utils/weeklyStreak';
+import { fetchWeeklyGoalSetting, setWeeklyGoal, DEFAULT_WEEKLY_GOAL } from '../../services/weeklyGoal';
+import { format } from 'date-fns';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ProWorkouts } from '../../components/ProWorkouts';
 import { PhysicalWorkouts } from '../../components/PhysicalWorkouts';
@@ -383,36 +385,37 @@ function WeeklyGoalCard({ userId, workoutHistory, c }: {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!db) {
-      setLoading(false);
-      return;
-    }
-    getDoc(doc(db, 'weekly_goals', userId))
-      .then(snap => {
-        if (snap.exists()) setGoal(snap.data().daysPerWeek as number);
+    fetchWeeklyGoalSetting(userId)
+      .then((res) => {
+        if (res.isCustom) setGoal(res.goal);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [userId]);
 
-  const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
-  const current = workoutHistory.filter(h => new Date(h.date) >= weekStart).length;
+  const weekly = getWeeklyStreak(workoutHistory, goal ?? DEFAULT_WEEKLY_GOAL);
+  const current = weekly.thisWeekDone;
 
   const handleSetGoal = useCallback(async (n: number) => {
-    if (!db || saving) return;
+    if (saving) return;
     setSaving(true);
     try {
-      await setDoc(doc(db, 'weekly_goals', userId), {
-        daysPerWeek: n,
-        setAt: serverTimestamp(),
-      }, { merge: true });
-      setGoal(n);
-      setEditing(false);
+      const saved = await setWeeklyGoal(userId, n);
+      if (saved) {
+        setGoal(n);
+        setEditing(false);
+      }
     } catch {}
     setSaving(false);
   }, [saving, userId]);
 
   if (loading) return null;
+
+  const weeklyBadgeText = weekly.current === 0
+    ? t('weekly_streak_empty')
+    : weekly.current === 1
+      ? t('weekly_streak_label_singular', { count: weekly.current })
+      : t('weekly_streak_label', { count: weekly.current });
 
   // ── Sem meta ──
   if (goal === null || editing) {
@@ -434,6 +437,9 @@ function WeeklyGoalCard({ userId, workoutHistory, c }: {
             </TouchableOpacity>
           ))}
         </View>
+        <Text style={[styles.weeklyGoalSubText, { color: c.textMuted, marginTop: 10, textAlign: 'center' }]}>
+          {t('weekly_streak_rest_hint')}
+        </Text>
       </View>
     );
   }
@@ -447,7 +453,12 @@ function WeeklyGoalCard({ userId, workoutHistory, c }: {
     return (
       <View style={styles.weeklyGoalCardDone}>
         <Text style={styles.weeklyGoalDoneText}>{t('weekly_goal_done')}</Text>
-        <Text style={[styles.weeklyGoalSubText, { color: c.textMuted }]}>{t('weekly_goal_great')}</Text>
+        <Text style={[styles.weeklyGoalSubText, { color: c.textMuted }]}>
+          {t('weekly_goal_great')} · {weeklyBadgeText}
+        </Text>
+        <Text style={[styles.weeklyGoalSubText, { color: c.textMuted, marginTop: 4 }]}>
+          {t('weekly_streak_rest_hint')}
+        </Text>
       </View>
     );
   }
@@ -467,7 +478,10 @@ function WeeklyGoalCard({ userId, workoutHistory, c }: {
         <View style={[styles.weeklyGoalBarFill, { width: `${fillPct * 100}%` as any }]} />
       </View>
       <Text style={[styles.weeklyGoalSubText, { color: c.textMuted, marginTop: 6 }]}>
-        {t('weekly_goal_remaining', { n: remaining })}
+        {t('weekly_goal_remaining', { n: remaining })} · {weeklyBadgeText}
+      </Text>
+      <Text style={[styles.weeklyGoalSubText, { color: c.textMuted, marginTop: 4 }]}>
+        {t('weekly_streak_rest_hint')}
       </Text>
     </View>
   );

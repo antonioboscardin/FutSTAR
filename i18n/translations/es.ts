@@ -306,12 +306,15 @@ export default {
   time_limit_parent_note: '💡 Los padres pueden ajustar el límite en el Área de Padres (Perfil → Área de Padres → Controles Parentales).',
 
   // Notificaciones
-  notif_training_title: '¡Hora del entreno!',
-  notif_training_body: 'Tu entrenamiento de hoy te espera. ¡Vamos a evolucionar! ⚽',
-  notif_streak_title: '¡Racha en riesgo!',
-  notif_streak_body: 'Aún no has entrenado hoy. ¡No pierdas tu racha! 🔥',
+  notif_training_title: '¡Hora de entrenar! ⚽',
+  notif_training_body: 'Tu entrenamiento de hoy está listo.',
+  notif_streak_title: 'Tu meta de la semana',
+  notif_streak_body: 'Falta poco para cumplir la meta. ¿Vamos?',
   notif_achievement_title: '¡Logro desbloqueado!',
   notif_achievement_body: '%{name} — +%{xp} XP!',
+  notif_streak_alert_label: 'Recordatorio extra por la noche',
+  notif_extra_on: 'Recordatorio extra por la noche: ACTIVADO',
+  notif_extra_off: 'Recordatorio extra por la noche: DESACTIVADO',
 
   // Premium
   premium_title: 'FutStar Premium',
@@ -629,4 +632,15 @@ export default {
   demo_soon: 'Próximamente',
   demo_error: 'No se pudo cargar el video. Revisa tu conexión e inténtalo de nuevo.',
   demo_close: 'Cerrar video',
+
+  // Semanas seguidas (P118)
+  weekly_streak_label: '%{count} semanas seguidas',
+  weekly_streak_label_singular: '%{count} semana seguida',
+  weekly_streak_short: 'Semanas',
+  weekly_streak_daily_sub: '%{count} días seguidos',
+  weekly_streak_empty: 'Cumple la meta semanal para empezar la racha',
+  weekly_streak_rest_hint: 'El día de descanso también es parte del entrenamiento.',
+  achievement_semana_2: 'Dos semanas firmes',
+  achievement_semana_4: 'Mes de crack',
+  achievement_semana_8: 'Dos meses de rutina',
 };

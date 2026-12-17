@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
-  TouchableOpacity, Image, Alert, Modal, Platform, TextInput,
+  TouchableOpacity, Image, Alert, Modal, Platform, TextInput, Switch,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useAppContext } from '../../store/progress';
+import { useWeeklyStreak } from '../../hooks/useWeeklyStreak';
 import { useTour } from '../../context/TourContext';
 import { TOUR_STORAGE_KEY } from '../../components/AppTour/tourSteps';
 import { POSITIONS } from '../../data/positions';
@@ -44,6 +45,7 @@ export default function PerfilScreen() {
     locale, changeLocale,
   } = useAppContext();
   const { startTour } = useTour();
+  const weeklyStreak = useWeeklyStreak();
   const router = useRouter();
   const c = theme.colors;
   const isKids = theme.mode === 'kids';
@@ -113,6 +115,13 @@ export default function PerfilScreen() {
     const idx = times.indexOf(notifSettings.reminderHour);
     const next = times[(idx + 1) % times.length];
     const updated = { ...notifSettings, reminderHour: next, reminderMinute: 0 };
+    setNotifSettings(updated);
+    await saveNotifSettings(updated);
+  };
+
+  const handleToggleExtraNotif = async () => {
+    if (!notifSettings) return;
+    const updated = { ...notifSettings, streakAlertEnabled: !notifSettings.streakAlertEnabled };
     setNotifSettings(updated);
     await saveNotifSettings(updated);
   };
@@ -361,8 +370,8 @@ export default function PerfilScreen() {
             <View style={[styles.statBox, { backgroundColor: c.bgCard, borderColor: c.borderDefault, overflow: 'hidden' }]}>
               <LinearGradient colors={[c.accentOrange, 'transparent']} style={styles.statBoxBar} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
               <Text style={styles.statEmoji}>🔥</Text>
-              <Text style={[styles.statNum, { color: c.accentOrange }]}>{streak}</Text>
-              <Text style={[styles.statLabel, { color: c.textMuted }]}>{t('perfil_streak')}</Text>
+              <Text style={[styles.statNum, { color: c.accentOrange }]}>{weeklyStreak.current}</Text>
+              <Text style={[styles.statLabel, { color: c.textMuted }]}>{t('weekly_streak_short')}</Text>
             </View>
             <View style={[styles.statBox, { backgroundColor: c.bgCard, borderColor: c.borderDefault, overflow: 'hidden' }]}>
               <LinearGradient colors={[c.accentGreen, 'transparent']} style={styles.statBoxBar} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
@@ -389,10 +398,14 @@ export default function PerfilScreen() {
           <View style={styles.badgeGrid}>
             {ACHIEVEMENTS.map(ach => {
               const unlocked = unlockedAchievements.includes(ach.key);
+              const achLabel =
+                ach.key === 'semana_2' || ach.key === 'semana_4' || ach.key === 'semana_8'
+                  ? t(`achievement_${ach.key}`)
+                  : ach.name;
               return (
                 <View key={ach.key} style={[styles.badgeItem, { backgroundColor: unlocked ? withOpacity(c.accentGreen, 0.06) : c.bgCard, borderColor: unlocked ? withOpacity(c.accentGreen, 0.2) : c.borderDefault, opacity: unlocked ? 1 : 0.4 }]}>
                   <Text style={styles.badgeIcon}>{ach.icon}</Text>
-                  <Text style={[styles.badgeName, { color: unlocked ? c.textPrimary : c.textMuted }]}>{ach.name}</Text>
+                  <Text style={[styles.badgeName, { color: unlocked ? c.textPrimary : c.textMuted }]}>{achLabel}</Text>
                 </View>
               );
             })}
@@ -451,12 +464,25 @@ export default function PerfilScreen() {
           </TouchableOpacity>
 
           {notifSettings?.enabled && (
-            <TouchableOpacity onPress={handleCycleTime} style={[styles.settingRow, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
-              <Text style={[styles.settingText, { color: c.textSecondary }]}>
-                ⏰ {t('perfil_daily_reminder', { hour: notifSettings.reminderHour })}
-              </Text>
-              <Text style={[styles.settingArrow, { color: c.textMuted }]}>›</Text>
-            </TouchableOpacity>
+            <>
+              <TouchableOpacity onPress={handleCycleTime} style={[styles.settingRow, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
+                <Text style={[styles.settingText, { color: c.textSecondary }]}>
+                  ⏰ {t('perfil_daily_reminder', { hour: notifSettings.reminderHour })}
+                </Text>
+                <Text style={[styles.settingArrow, { color: c.textMuted }]}>›</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleToggleExtraNotif} activeOpacity={0.8} style={[styles.settingRow, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
+                <Text style={[styles.settingText, { color: c.textSecondary, flex: 1 }]}>
+                  🌙 {t('notif_streak_alert_label')}
+                </Text>
+                <Switch
+                  value={notifSettings.streakAlertEnabled}
+                  onValueChange={handleToggleExtraNotif}
+                  trackColor={{ false: c.borderDefault, true: c.accentGreen }}
+                  thumbColor={c.textPrimary}
+                />
+              </TouchableOpacity>
+            </>
           )}
 
           {/* Premium (só se ativo) */}

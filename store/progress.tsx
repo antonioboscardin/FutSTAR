@@ -8,11 +8,14 @@ import { ThemeMode, Theme, getThemeByAge, PRO_THEME, KIDS_THEME } from '../const
 import { PositionKey } from '../data/positions';
 import { TRAINING_DAY_INDICES, PHASES } from '../data/phases';
 import { XP_PER_TRAINING, getPlayerLevel, getLevelProgress, type PlayerLevel, type AchievementKey, ACHIEVEMENTS } from '../data/achievements';
-import { cancelTodayStreakAlert, sendAchievementNotification } from '../services/notifications';
+import { cancelTodayStreakAlert, scheduleAllNotifications, sendAchievementNotification } from '../services/notifications';
 import { onTrainingCompleted } from '../services/ads';
 import { clearRecords } from '../services/records';
+import { auth } from '../services/firebase';
+import { DEFAULT_WEEKLY_GOAL, getWeeklyGoal } from '../services/weeklyGoal';
+import { getWeeklyStreak } from '../utils/weeklyStreak';
 import { TagKey } from '../constants/tags';
-import { initI18n, setLanguage as setI18nLanguage, getCurrentLocale } from '../i18n';
+import { initI18n, setLanguage as setI18nLanguage, getCurrentLocale, t } from '../i18n';
 import {
   type Workout, type WorkoutLevel, type AgeGroup,
   getWorkoutByWeekDay, getWorkoutsForPlayer, getXPForLevel,
@@ -415,6 +418,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (ach) { newXP += ach.xp; xpGained += ach.xp; }
       }
 
+      // Conquistas de semanas seguidas
+      const weeklyGoal = await getWeeklyGoal(auth?.currentUser?.uid).catch(() => DEFAULT_WEEKLY_GOAL);
+      const weeklyCurrent = getWeeklyStreak(
+        [...state.workoutHistory, { date: now.toISOString() }],
+        weeklyGoal,
+        now,
+      ).current;
+      if (weeklyCurrent >= 2 && !newAchievements.includes('semana_2')) {
+        newAchievements.push('semana_2');
+        const ach = ACHIEVEMENTS.find(a => a.key === 'semana_2');
+        if (ach) { newXP += ach.xp; xpGained += ach.xp; }
+      }
+      if (weeklyCurrent >= 4 && !newAchievements.includes('semana_4')) {
+        newAchievements.push('semana_4');
+        const ach = ACHIEVEMENTS.find(a => a.key === 'semana_4');
+        if (ach) { newXP += ach.xp; xpGained += ach.xp; }
+      }
+      if (weeklyCurrent >= 8 && !newAchievements.includes('semana_8')) {
+        newAchievements.push('semana_8');
+        const ach = ACHIEVEMENTS.find(a => a.key === 'semana_8');
+        if (ach) { newXP += ach.xp; xpGained += ach.xp; }
+      }
+
       // Semana completa — check if marking this day completed a week
       const weekNowComplete = TRAINING_DAY_INDICES.every(di =>
         !!newTrainings[makeTrainingKey(phaseId, weekIndex, di)]
@@ -470,7 +496,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     for (const achKey of newlyUnlocked) {
       const ach = ACHIEVEMENTS.find(a => a.key === achKey);
       if (ach) {
-        sendAchievementNotification(ach.name, ach.icon, ach.xp).catch(() => {});
+        const achTitle =
+          ach.key === 'semana_2' || ach.key === 'semana_4' || ach.key === 'semana_8'
+            ? t(`achievement_${ach.key}`)
+            : ach.name;
+        sendAchievementNotification(achTitle, ach.icon, ach.xp).catch(() => {});
       }
     }
 
@@ -525,6 +555,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const changeLocale = useCallback(async (lang: string) => {
     await setI18nLanguage(lang);
     setLocale(lang);
+    scheduleAllNotifications().catch(() => {});
   }, []);
 
   // ---- Bonus XP (rewarded ads) ----
@@ -595,6 +626,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (newStreak >= 7 && !newAchievements.includes('maquina')) {
       newAchievements.push('maquina');
     }
+    const weeklyGoal = await getWeeklyGoal(auth?.currentUser?.uid).catch(() => DEFAULT_WEEKLY_GOAL);
+    const weeklyCurrent = getWeeklyStreak(newHistory, weeklyGoal).current;
+    if (weeklyCurrent >= 2 && !newAchievements.includes('semana_2')) {
+      newAchievements.push('semana_2');
+    }
+    if (weeklyCurrent >= 4 && !newAchievements.includes('semana_4')) {
+      newAchievements.push('semana_4');
+    }
+    if (weeklyCurrent >= 8 && !newAchievements.includes('semana_8')) {
+      newAchievements.push('semana_8');
+    }
     if (levelUp && !newAchievements.includes('fase_conquistada')) {
       newAchievements.push('fase_conquistada');
     }
@@ -604,7 +646,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const newlyUnlocked = newAchievements.filter(a => !previousAchievements.includes(a));
     for (const achKey of newlyUnlocked) {
       const ach = ACHIEVEMENTS.find(a => a.key === achKey);
-      if (ach) sendAchievementNotification(ach.name, ach.icon, ach.xp).catch(() => {});
+      if (ach) {
+        const achTitle =
+          ach.key === 'semana_2' || ach.key === 'semana_4' || ach.key === 'semana_8'
+            ? t(`achievement_${ach.key}`)
+            : ach.name;
+        sendAchievementNotification(achTitle, ach.icon, ach.xp).catch(() => {});
+      }
     }
 
     cancelTodayStreakAlert().catch(() => {});

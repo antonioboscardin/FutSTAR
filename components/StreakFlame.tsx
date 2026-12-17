@@ -14,6 +14,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useAppContext } from '../store/progress';
+import { useWeeklyStreak } from '../hooks/useWeeklyStreak';
 import { withOpacity } from '../constants/theme';
 import { t } from '../i18n';
 
@@ -22,7 +23,9 @@ interface StreakFlameProps {
 }
 
 export default function StreakFlame({ size = 'lg' }: StreakFlameProps) {
-  const { streak, theme } = useAppContext();
+  const { theme } = useAppContext();
+  const weekly = useWeeklyStreak();
+  const weeklyCount = weekly.current;
   const c = theme.colors;
 
   // Flame flickering animation
@@ -71,8 +74,8 @@ export default function StreakFlame({ size = 'lg' }: StreakFlameProps) {
       true
     );
 
-    // Particles (only if streak >= 7)
-    if (streak >= 7) {
+    // Particles (only if 2+ weeks)
+    if (weeklyCount >= 2) {
       const animateParticle = (y: SharedValue<number>, opacity: SharedValue<number>, delay: number) => {
         y.value = withRepeat(
           withSequence(
@@ -95,7 +98,7 @@ export default function StreakFlame({ size = 'lg' }: StreakFlameProps) {
       animateParticle(particle2Y, particle2Opacity, 300);
       animateParticle(particle3Y, particle3Opacity, 600);
     }
-  }, [streak]);
+  }, [weeklyCount]);
 
   const flameStyle = useAnimatedStyle(() => ({
     transform: [
@@ -123,11 +126,28 @@ export default function StreakFlame({ size = 'lg' }: StreakFlameProps) {
     opacity: particle3Opacity.value,
   }));
 
-  // Colors based on streak level
+  // Colors based on weekly streak level
   const getStreakConfig = () => {
-    if (streak === 0) return { color: c.textMuted, label: t('streak_start'), bg: c.bgCard };
-    if (streak < 7) return { color: '#FB923C', label: t('streak_warming'), bg: withOpacity('#FB923C', 0.08) };
-    return { color: '#EF4444', label: t('streak_fire'), bg: withOpacity('#EF4444', 0.08) };
+    if (weeklyCount === 0) return { color: c.textMuted, label: t('weekly_streak_empty'), bg: c.bgCard };
+    if (weeklyCount === 1) {
+      return {
+        color: '#FB923C',
+        label: t('weekly_streak_label_singular', { count: weeklyCount }),
+        bg: withOpacity('#FB923C', 0.08),
+      };
+    }
+    if (weeklyCount < 4) {
+      return {
+        color: '#FB923C',
+        label: t('weekly_streak_label', { count: weeklyCount }),
+        bg: withOpacity('#FB923C', 0.08),
+      };
+    }
+    return {
+      color: '#EF4444',
+      label: t('weekly_streak_label', { count: weeklyCount }),
+      bg: withOpacity('#EF4444', 0.08),
+    };
   };
 
   const config = getStreakConfig();
@@ -138,19 +158,19 @@ export default function StreakFlame({ size = 'lg' }: StreakFlameProps) {
   return (
     <View style={[styles.container, isLarge && styles.containerLg, { backgroundColor: config.bg, borderColor: withOpacity(config.color, 0.2) }]}>
       {/* Glow */}
-      {streak > 0 && (
+      {weeklyCount > 0 && (
         <Animated.View style={[styles.glow, glowStyle, { backgroundColor: config.color }]} />
       )}
 
       {/* Flame */}
       <Animated.View style={[flameStyle]}>
         <Text style={{ fontSize: flameSize }}>
-          {streak === 0 ? '💤' : '🔥'}
+          {weeklyCount === 0 ? '💤' : '🔥'}
         </Text>
       </Animated.View>
 
-      {/* Particles (streak 7+) */}
-      {streak >= 7 && (
+      {/* Particles (2+ weeks) */}
+      {weeklyCount >= 2 && (
         <View style={styles.particlesContainer}>
           <Animated.View style={[styles.particle, particle1Style, { backgroundColor: '#FCA5A5' }]} />
           <Animated.View style={[styles.particle, particle2Style, { backgroundColor: '#FDBA74' }]} />
@@ -160,13 +180,22 @@ export default function StreakFlame({ size = 'lg' }: StreakFlameProps) {
 
       {/* Number */}
       <Text style={[styles.number, { color: config.color, fontSize: numSize }]}>
-        {streak}
+        {weeklyCount}
       </Text>
 
       {/* Label */}
-      {isLarge && (
-        <Text style={[styles.label, { color: config.color }]}>
-          {config.label}
+      {isLarge ? (
+        <>
+          <Text style={[styles.label, { color: config.color, textAlign: 'center' }]}>
+            {config.label}
+          </Text>
+          <Text style={[styles.restHint, { color: c.textMuted }]}>
+            {t('weekly_streak_rest_hint')}
+          </Text>
+        </>
+      ) : (
+        <Text style={[styles.compactLabel, { color: config.color }]}>
+          {t('weekly_streak_short')}
         </Text>
       )}
     </View>
@@ -206,6 +235,15 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     fontWeight: '700',
+  },
+  compactLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  restHint: {
+    fontSize: 10,
+    textAlign: 'center',
+    marginTop: 2,
   },
   particlesContainer: {
     position: 'absolute',

@@ -295,12 +295,15 @@ export default {
   time_limit_parent_note: '💡 Parents can adjust the limit in the Parent Area (Profile → Parent Area → Parental Controls).',
 
   // Notifications
-  notif_training_title: 'Training time!',
-  notif_training_body: 'Your training for today is waiting. Let\'s evolve! ⚽',
-  notif_streak_title: 'Streak at risk!',
-  notif_streak_body: 'You haven\'t trained today yet. Don\'t lose your streak! 🔥',
+  notif_training_title: 'Training time! ⚽',
+  notif_training_body: 'Your training for today is ready.',
+  notif_streak_title: 'Your weekly goal',
+  notif_streak_body: 'You are close to reaching your goal. Ready?',
   notif_achievement_title: 'Achievement unlocked!',
   notif_achievement_body: '%{name} — +%{xp} XP!',
+  notif_streak_alert_label: 'Extra evening reminder',
+  notif_extra_on: 'Extra evening reminder: ON',
+  notif_extra_off: 'Extra evening reminder: OFF',
 
   // Premium
   premium_title: 'FutStar Premium',
@@ -616,4 +619,15 @@ export default {
   demo_soon: 'Coming soon',
   demo_error: 'Could not load the video. Check your connection and try again.',
   demo_close: 'Close video',
+
+  // Weekly streak (P118)
+  weekly_streak_label: '%{count} weeks in a row',
+  weekly_streak_label_singular: '%{count} week in a row',
+  weekly_streak_short: 'Weeks',
+  weekly_streak_daily_sub: '%{count} day streak',
+  weekly_streak_empty: 'Reach your weekly goal to start your streak',
+  weekly_streak_rest_hint: 'Rest days are part of training too.',
+  achievement_semana_2: 'Two steady weeks',
+  achievement_semana_4: 'Pro month',
+  achievement_semana_8: 'Two-month routine',
 };
