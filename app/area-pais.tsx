@@ -24,8 +24,11 @@ import { getWeeklySleep, formatDuration, getWeeklySleepLogs, type WeeklySleep, t
 import { getWeeklyUsageReport, type DailyUsage } from '../services/usageTracking';
 import { TestIds } from 'react-native-google-mobile-ads';
 import ChildSafeBanner from '../components/ChildSafeBanner';
+import WeeklySummaryCard from '../components/WeeklySummaryCard';
 import { USE_TEST_ADS } from '../services/ads';
 import { auth } from '../services/firebase';
+import { getWeeklyGoal, DEFAULT_WEEKLY_GOAL } from '../services/weeklyGoal';
+import { getWeeklyStreak } from '../utils/weeklyStreak';
 import { t } from '../i18n';
 
 type Stage = 'auth' | 'code-entry' | 'pin-entry' | 'dashboard' | 'pin-setup';
@@ -34,7 +37,7 @@ export default function AreaPaisScreen() {
   const {
     theme, profile, xp, streak, playerLevel, levelProgress,
     getTotalProgress, getPhaseProgress, unlockedAchievements,
-    updateProfileField,
+    updateProfileField, workoutHistory,
   } = useAppContext();
   const c = theme.colors;
 
@@ -48,6 +51,7 @@ export default function AreaPaisScreen() {
   const [parentSettings, setParentSettings] = useState<ParentSettings | null>(null);
   const [weeklySleep, setWeeklySleep] = useState<WeeklySleep | null>(null);
   const [sleepLogs, setSleepLogs] = useState<SleepLog[]>([]);
+  const [weeklyGoal, setWeeklyGoal] = useState<number>(DEFAULT_WEEKLY_GOAL);
   const [usageReport, setUsageReport] = useState<{
     records: DailyUsage[];
     averageMinutes: number;
@@ -64,8 +68,9 @@ export default function AreaPaisScreen() {
     getParentSettings().then(setParentSettings);
     getWeeklySleep().then(setWeeklySleep);
     getWeeklyUsageReport().then(setUsageReport);
-    // Firestore sleep logs (painel dos pais)
+    // Firestore sleep logs e meta semanal (painel dos pais)
     const uid = auth?.currentUser?.uid;
+    getWeeklyGoal(uid).then(setWeeklyGoal).catch(() => {});
     if (uid) {
       getWeeklySleepLogs(uid).then(setSleepLogs).catch(() => {});
     }
@@ -521,8 +526,9 @@ export default function AreaPaisScreen() {
 
           {/* ── Treinos essa semana ───────────────────────────────────────── */}
           {(() => {
-            const daysThisWeek = Math.min(streak, 7);
-            const pct = Math.round((daysThisWeek / 7) * 100);
+            const weeklyInfo = getWeeklyStreak(workoutHistory, weeklyGoal);
+            const daysThisWeek = weeklyInfo.thisWeekDone;
+            const pct = Math.min(Math.round((daysThisWeek / weeklyInfo.thisWeekGoal) * 100), 100);
             return (
               <View style={[styles.trainingWeekCard, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
                 <View style={styles.trainingWeekRow}>
@@ -532,7 +538,7 @@ export default function AreaPaisScreen() {
                       {t('parents_training_week')}
                     </Text>
                     <Text style={[styles.trainingWeekSub, { color: c.textMuted }]}>
-                      {t('parents_training_days', { count: daysThisWeek, total: 7 })}
+                      {t('parents_training_days', { count: daysThisWeek, total: weeklyInfo.thisWeekGoal })}
                     </Text>
                   </View>
                 </View>
@@ -540,6 +546,9 @@ export default function AreaPaisScreen() {
               </View>
             );
           })()}
+
+          {/* ── Resumo semanal compartilhável ─────────────────────────────── */}
+          <WeeklySummaryCard sleepLogs={sleepLogs} weeklyGoal={weeklyGoal} />
 
           {/* Stats overview */}
           <View style={styles.statsRow}>            <View style={[styles.statBox, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>

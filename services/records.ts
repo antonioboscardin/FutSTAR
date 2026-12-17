@@ -1,7 +1,7 @@
 // FutStar — Serviço de Recordes Pessoais (local em AsyncStorage)
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getRecordChallenge, type RecordChallengeId } from '../data/records';
+import { RECORD_CHALLENGES, getRecordChallenge, type RecordChallengeId } from '../data/records';
 
 export const RECORDS_STORAGE_KEY = 'futstar_records_v1';
 const MAX_RECORDS_PER_CHALLENGE = 100;
@@ -14,6 +14,12 @@ export interface RecordEntry {
 export interface AddRecordResult {
   isNewBest: boolean;
   previousBest: number | null;
+}
+
+export interface BrokenRecord {
+  id: RecordChallengeId;
+  from: number;
+  to: number;
 }
 
 type RecordsStore = Partial<Record<RecordChallengeId, RecordEntry[]>>;
@@ -160,4 +166,78 @@ export async function getLast(id: RecordChallengeId): Promise<RecordEntry | null
  */
 export async function clearRecords(): Promise<void> {
   await AsyncStorage.removeItem(RECORDS_STORAGE_KEY);
+}
+
+/**
+ * Identifica recordes batidos dentro do intervalo [start, end] a partir de um mapa já carregado.
+ */
+export function findBrokenRecordsInRange(
+  store: Partial<Record<RecordChallengeId, ReadonlyArray<RecordEntry>>>,
+  start: Date,
+  end: Date,
+): BrokenRecord[] {
+  const startMs = start.getTime();
+  const endMs = end.getTime();
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
+    return [];
+  }
+
+  const broken: BrokenRecord[] = [];
+
+  for (const ch of RECORD_CHALLENGES) {
+    const entries = store[ch.id];
+    if (!entries || entries.length === 0) continue;
+
+    const sorted = entries
+      .map(e => ({ time: new Date(e.date).getTime(), value: e.value }))
+      .filter(e => Number.isFinite(e.time) && Number.isFinite(e.value))
+      .sort((a, b) => a.time - b.time);
+
+    let runningBest: number | null = null;
+    let brokenFrom: number | null = null;
+    let brokenTo: number | null = null;
+
+    for (const item of sorted) {
+      const isBetter = (val: number, cur: number) =>
+        ch.better === 'lower' ? val < cur : val > cur;
+
+      if (item.time < startMs) {
+        if (runningBest === null || isBetter(item.value, runningBest)) {
+          runningBest = item.value;
+        }
+      } else if (item.time <= endMs) {
+        if (runningBest === null) {
+          runningBest = item.value;
+        } else if (isBetter(item.value, runningBest)) {
+          if (brokenFrom === null) brokenFrom = runningBest;
+          runningBest = item.value;
+          brokenTo = item.value;
+        }
+      }
+    }
+
+    if (brokenFrom !== null && brokenTo !== null) {
+      broken.push({ id: ch.id, from: brokenFrom, to: brokenTo });
+    }
+  }
+
+  return broken;
+}
+
+/**
+ * Retorna os recordes batidos dentro do intervalo [start, end] lidos do AsyncStorage.
+ */
+export async function listBrokenRecordsInRange(
+  start: Date,
+  end: Date,
+): Promise<BrokenRecord[]> {
+  const store = await loadAllRecords();
+  return findBrokenRecordsInRange(store, start, end);
+}
+
+/**
+ * Carrega todos os históricos de recordes (por desafio) para cálculos locais puros.
+ */
+export async function getAllRecordsHistory(): Promise<RecordsStore> {
+  return loadAllRecords();
 }
