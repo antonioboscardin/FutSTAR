@@ -59,12 +59,17 @@ export function formatSummarySleepDuration(avgHours: number): string {
 }
 
 /**
- * Formata valor de um recorde (segundos ou contagem inteira) para texto.
+ * Formata valor de um recorde (segundos ou contagem inteira) para texto conforme o idioma.
  */
-export function formatSummaryRecordValue(id: RecordChallengeId, value: number): string {
+export function formatSummaryRecordValue(
+  id: RecordChallengeId,
+  value: number,
+  locale = 'pt',
+): string {
   const ch = getRecordChallenge(id);
   if (ch?.unit === 'seconds') {
-    return `${value.toFixed(1).replace('.', ',')}s`;
+    const fixed = value.toFixed(1);
+    return `${locale === 'en' ? fixed : fixed.replace('.', ',')}s`;
   }
   return String(Math.round(value));
 }
@@ -172,6 +177,7 @@ export function buildWeeklySummary(
 export function formatSummaryText(
   summary: WeeklySummary,
   translate: TranslateFn,
+  locale = 'pt',
 ): string {
   const title = translate('summary_text_title');
 
@@ -208,7 +214,7 @@ export function formatSummaryText(
     const listText = summary.recordsBroken
       .map((r) => {
         const name = translate(`records_challenge_${r.id}`).toLowerCase();
-        return `${name} ${formatSummaryRecordValue(r.id, r.from)} → ${formatSummaryRecordValue(r.id, r.to)}`;
+        return `${name} ${formatSummaryRecordValue(r.id, r.from, locale)} → ${formatSummaryRecordValue(r.id, r.to, locale)}`;
       })
       .join(', ');
     lines.push(translate('summary_line_records', { list: listText }));

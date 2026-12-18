@@ -12,7 +12,7 @@ import {
 import { startOfWeek, endOfWeek, subWeeks } from 'date-fns';
 import { useAppContext } from '../store/progress';
 import { withOpacity } from '../constants/theme';
-import { t } from '../i18n';
+import { getCurrentLocale, t } from '../i18n';
 import { auth } from '../services/firebase';
 import { DEFAULT_WEEKLY_GOAL, getWeeklyGoal } from '../services/weeklyGoal';
 import { getSleepRecords, type SleepLog, type SleepRecord } from '../services/sleep';
@@ -111,13 +111,14 @@ export default function WeeklySummaryCard({
   const empty = isSummaryEmpty(summary);
 
   const handleShare = useCallback(async () => {
-    const message = formatSummaryText(summary, t);
+    const activeLocale = getCurrentLocale() || locale || 'pt';
+    const message = formatSummaryText(summary, t, activeLocale);
     try {
       await Share.share({ message });
     } catch {
       // Cancelamento ou erro ignorado em silêncio
     }
-  }, [summary]);
+  }, [summary, locale]);
 
   return (
     <View
@@ -232,8 +233,10 @@ export default function WeeklySummaryCard({
               <Text style={[styles.metricValue, { color: c.accentGreen, flex: 1, textAlign: 'right' }]}>
                 {summary.recordsBroken
                   .map(
-                    (r) =>
-                      `${t(`records_challenge_${r.id}`).toLowerCase()} ${formatSummaryRecordValue(r.id, r.from)} → ${formatSummaryRecordValue(r.id, r.to)}`,
+                    (r) => {
+                      const activeLocale = getCurrentLocale() || locale || 'pt';
+                      return `${t(`records_challenge_${r.id}`).toLowerCase()} ${formatSummaryRecordValue(r.id, r.from, activeLocale)} → ${formatSummaryRecordValue(r.id, r.to, activeLocale)}`;
+                    },
                   )
                   .join(', ')}
               </Text>

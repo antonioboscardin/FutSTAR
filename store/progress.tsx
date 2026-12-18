@@ -12,7 +12,7 @@ import { cancelTodayStreakAlert, scheduleAllNotifications, sendAchievementNotifi
 import { onTrainingCompleted } from '../services/ads';
 import { clearRecords } from '../services/records';
 import { auth } from '../services/firebase';
-import { DEFAULT_WEEKLY_GOAL, getWeeklyGoal } from '../services/weeklyGoal';
+import { DEFAULT_WEEKLY_GOAL, getWeeklyGoalFast } from '../services/weeklyGoal';
 import { getWeeklyStreak } from '../utils/weeklyStreak';
 import { TagKey } from '../constants/tags';
 import { initI18n, setLanguage as setI18nLanguage, getCurrentLocale, t } from '../i18n';
@@ -419,7 +419,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       // Conquistas de semanas seguidas
-      const weeklyGoal = await getWeeklyGoal(auth?.currentUser?.uid).catch(() => DEFAULT_WEEKLY_GOAL);
+      const weeklyGoal = await getWeeklyGoalFast(auth?.currentUser?.uid).catch(() => DEFAULT_WEEKLY_GOAL);
       const weeklyCurrent = getWeeklyStreak(
         [...state.workoutHistory, { date: now.toISOString() }],
         weeklyGoal,
@@ -626,7 +626,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (newStreak >= 7 && !newAchievements.includes('maquina')) {
       newAchievements.push('maquina');
     }
-    const weeklyGoal = await getWeeklyGoal(auth?.currentUser?.uid).catch(() => DEFAULT_WEEKLY_GOAL);
+    const weeklyGoal = await getWeeklyGoalFast(auth?.currentUser?.uid).catch(() => DEFAULT_WEEKLY_GOAL);
     const weeklyCurrent = getWeeklyStreak(newHistory, weeklyGoal).current;
     if (weeklyCurrent >= 2 && !newAchievements.includes('semana_2')) {
       newAchievements.push('semana_2');

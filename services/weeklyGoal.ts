@@ -1,13 +1,21 @@
-// FutStar — Serviço de Meta Semanal (Firestore weekly_goals/{uid})
+// FutStar — Serviço de Meta Semanal (Firestore weekly_goals/{uid} + cache AsyncStorage)
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
 
 export const DEFAULT_WEEKLY_GOAL = 3;
+export const WEEKLY_GOAL_CACHE_KEY = 'futstar_weekly_goal_v1';
+const FIRESTORE_TIMEOUT_MS = 1500;
 
 export interface WeeklyGoalSetting {
   goal: number;
   isCustom: boolean;
+}
+
+interface CachedWeeklyGoal {
+  uid: string;
+  goal: number;
 }
 
 const listeners = new Set<(goal: number) => void>();
@@ -19,31 +27,104 @@ export function subscribeWeeklyGoal(cb: (goal: number) => void): () => void {
   };
 }
 
-/**
- * Lê a meta semanal do Firestore e indica se já foi configurada pelo jogador.
- * Sem meta, sem db ou sem rede, devolve goal = 3 (isCustom = false).
- */
-export async function fetchWeeklyGoalSetting(
-  userId?: string | null,
-): Promise<WeeklyGoalSetting> {
-  if (!db || !userId) {
+function notifyGoalListeners(goal: number): void {
+  listeners.forEach((cb) => {
+    try {
+      cb(goal);
+    } catch {}
+  });
+}
+
+async function readCachedGoalSetting(userId?: string | null): Promise<WeeklyGoalSetting> {
+  if (!userId) {
     return { goal: DEFAULT_WEEKLY_GOAL, isCustom: false };
   }
   try {
-    const snap = await getDoc(doc(db, 'weekly_goals', userId));
-    if (snap.exists()) {
-      const val = snap.data().daysPerWeek;
-      if (typeof val === 'number' && Number.isFinite(val) && val >= 1) {
-        return { goal: Math.floor(val), isCustom: true };
-      }
+    const raw = await AsyncStorage.getItem(WEEKLY_GOAL_CACHE_KEY);
+    if (!raw) return { goal: DEFAULT_WEEKLY_GOAL, isCustom: false };
+    const parsed = JSON.parse(raw) as Partial<CachedWeeklyGoal>;
+    if (
+      parsed &&
+      parsed.uid === userId &&
+      typeof parsed.goal === 'number' &&
+      Number.isFinite(parsed.goal) &&
+      parsed.goal >= 1
+    ) {
+      return { goal: Math.floor(parsed.goal), isCustom: true };
     }
   } catch {}
   return { goal: DEFAULT_WEEKLY_GOAL, isCustom: false };
 }
 
+async function writeCachedGoal(uid: string, goal: number): Promise<void> {
+  try {
+    const payload: CachedWeeklyGoal = { uid, goal: Math.floor(goal) };
+    await AsyncStorage.setItem(WEEKLY_GOAL_CACHE_KEY, JSON.stringify(payload));
+  } catch {}
+}
+
 /**
- * Retorna a meta semanal de treinos do usuário.
- * Sem meta definida, sem db ou sem rede, retorna 3.
+ * Lê apenas o AsyncStorage e devolve a meta guardada do mesmo uid, ou DEFAULT_WEEKLY_GOAL.
+ * Nunca toca no Firestore — ideal para concluir treino sem aguardar rede.
+ */
+export async function getWeeklyGoalFast(userId?: string | null): Promise<number> {
+  const { goal } = await readCachedGoalSetting(userId);
+  return goal;
+}
+
+/**
+ * Lê a meta semanal do Firestore com timeout máximo de 1500 ms.
+ * Em timeout ou erro devolve a meta guardada no cache (ou 3).
+ * Quando o Firestore responder, mesmo após o timeout, atualiza o cache local.
+ */
+export async function fetchWeeklyGoalSetting(
+  userId?: string | null,
+): Promise<WeeklyGoalSetting> {
+  const cached = await readCachedGoalSetting(userId);
+  if (!db || !userId) {
+    return cached;
+  }
+
+  let settled = false;
+  let timerId: ReturnType<typeof setTimeout> | null = null;
+
+  const remotePromise: Promise<WeeklyGoalSetting> = getDoc(doc(db, 'weekly_goals', userId))
+    .then(async (snap) => {
+      if (snap.exists()) {
+        const val = snap.data().daysPerWeek;
+        if (typeof val === 'number' && Number.isFinite(val) && val >= 1) {
+          const normalized = Math.floor(val);
+          await writeCachedGoal(userId, normalized);
+          if (settled && normalized !== cached.goal) {
+            notifyGoalListeners(normalized);
+          }
+          return { goal: normalized, isCustom: true };
+        }
+      }
+      return { goal: DEFAULT_WEEKLY_GOAL, isCustom: false };
+    })
+    .catch(() => cached);
+
+  const timeoutPromise = new Promise<WeeklyGoalSetting>((resolve) => {
+    timerId = setTimeout(() => {
+      settled = true;
+      resolve(cached);
+    }, FIRESTORE_TIMEOUT_MS);
+  });
+
+  try {
+    const result = await Promise.race([remotePromise, timeoutPromise]);
+    settled = true;
+    return result;
+  } finally {
+    if (timerId !== null) {
+      clearTimeout(timerId);
+    }
+  }
+}
+
+/**
+ * Retorna a meta semanal de treinos do usuário (Firestore com timeout 1500ms, fallback cache/3).
  */
 export async function getWeeklyGoal(userId?: string | null): Promise<number> {
   const { goal } = await fetchWeeklyGoalSetting(userId);
@@ -51,7 +132,7 @@ export async function getWeeklyGoal(userId?: string | null): Promise<number> {
 }
 
 /**
- * Salva a meta semanal (dias por semana) em weekly_goals/{uid}.
+ * Salva a meta semanal (dias por semana) em weekly_goals/{uid} e atualiza o cache ao confirmar.
  */
 export async function setWeeklyGoal(userId: string, daysPerWeek: number): Promise<boolean> {
   if (!db || !userId) return false;
@@ -64,11 +145,8 @@ export async function setWeeklyGoal(userId: string, daysPerWeek: number): Promis
       },
       { merge: true },
     );
-    listeners.forEach((cb) => {
-      try {
-        cb(daysPerWeek);
-      } catch {}
-    });
+    await writeCachedGoal(userId, daysPerWeek);
+    notifyGoalListeners(Math.floor(daysPerWeek));
     return true;
   } catch {
     return false;
