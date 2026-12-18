@@ -652,4 +652,19 @@ export default {
   summary_value_trainings: '%{count} of %{goal} (goal)',
   summary_value_sleep: '%{duration} (%{nights} nights)',
   summary_value_sleep_one: '%{duration} (%{nights} night)',
+
+  // Virtual Coach (P120)
+  coach_tip_done_today: 'Today\'s training is done! Resting is part of training too.',
+  coach_tip_rest_day: 'You trained 3 days in a row. Today is a great day to rest or stretch.',
+  coach_tip_welcome_back: 'Great to see you back! How about starting with a light workout?',
+  coach_tip_light_day: 'Short on sleep? Pick a lighter workout today.',
+  coach_tip_goal_done: 'Weekly goal reached! Extra training is a bonus, resting counts too.',
+  coach_tip_goal_near: '1 workout left to reach your weekly goal.',
+  coach_tip_ready: 'Your training for today is ready.',
+  coach_dismiss: 'Dismiss tip',
+  coach_parent_title: 'Virtual Coach',
+  coach_parent_desc: 'Shows training, rest and weekly goal tips inside the app. Everything is calculated on the device using your already logged workouts and sleep; nothing is sent online. You can turn it off anytime.',
+  coach_parent_usual_time: 'Most common training time: %{hour}:00',
+  coach_parent_use_time: 'Use as daily reminder time',
+  coach_parent_time_saved: 'Reminder time updated.',
 };

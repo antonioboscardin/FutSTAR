@@ -678,4 +678,19 @@ export default {
   summary_value_trainings: '%{count} de %{goal} (meta)',
   summary_value_sleep: '%{duration} (%{nights} noites)',
   summary_value_sleep_one: '%{duration} (%{nights} noite)',
+
+  // Técnico Virtual (P120)
+  coach_tip_done_today: 'Treino de hoje feito! Descansar também faz parte do treino.',
+  coach_tip_rest_day: 'Você treinou 3 dias seguidos. Hoje pode ser dia de descanso ou de alongar.',
+  coach_tip_welcome_back: 'Que bom ver você de volta! Que tal começar com um treino leve?',
+  coach_tip_light_day: 'Dormiu pouco? Escolha um treino mais leve hoje.',
+  coach_tip_goal_done: 'Meta da semana cumprida! Treinar mais é bônus, descansar também vale.',
+  coach_tip_goal_near: 'Falta 1 treino para a meta da semana.',
+  coach_tip_ready: 'Seu treino de hoje está pronto.',
+  coach_dismiss: 'Dispensar dica',
+  coach_parent_title: 'Técnico Virtual',
+  coach_parent_desc: 'Mostra dicas de treino, descanso e meta da semana dentro do app. Tudo é calculado no aparelho, com os treinos e o sono já registrados; nada é enviado para a internet. Você pode desligar quando quiser.',
+  coach_parent_usual_time: 'Horário em que mais treina: %{hour}h',
+  coach_parent_use_time: 'Usar como horário do lembrete diário',
+  coach_parent_time_saved: 'Horário do lembrete atualizado.',
 };

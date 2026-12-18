@@ -36,6 +36,7 @@ import { ProWorkouts } from '../../components/ProWorkouts';
 import { PhysicalWorkouts } from '../../components/PhysicalWorkouts';
 import ExerciseDemoModal from '../../components/ExerciseDemoModal';
 import { getExerciseDemo } from '../../data/exerciseDemos';
+import CoachTipCard from '../../components/CoachTipCard';
 import ProgressBar from '../../components/ProgressBar';
 import StreakFlame from '../../components/StreakFlame';
 import AnimatedEntrance from '../../components/AnimatedEntrance';
@@ -766,6 +767,7 @@ export default function TreinosScreen() {
           {/* ── Weekly Goal ───────────────────────────────────────────────── */}
           {!isParent && auth?.currentUser?.uid && (
             <AnimatedEntrance delay={150}>
+              <CoachTipCard />
               <WeeklyGoalCard userId={auth.currentUser.uid} workoutHistory={workoutHistory} c={c} />
             </AnimatedEntrance>
           )}

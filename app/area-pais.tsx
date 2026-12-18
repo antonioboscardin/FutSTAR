@@ -6,7 +6,7 @@
 import { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
-  TouchableOpacity, TextInput, Alert,
+  TouchableOpacity, TextInput, Alert, Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppContext } from '../store/progress';
@@ -29,6 +29,8 @@ import { USE_TEST_ADS } from '../services/ads';
 import { auth } from '../services/firebase';
 import { getWeeklyGoal, DEFAULT_WEEKLY_GOAL } from '../services/weeklyGoal';
 import { getWeeklyStreak } from '../utils/weeklyStreak';
+import { getUsualTrainingHour } from '../utils/coachTip';
+import { getNotifSettings, saveNotifSettings, type NotifSettings } from '../services/notifications';
 import { t } from '../i18n';
 
 type Stage = 'auth' | 'code-entry' | 'pin-entry' | 'dashboard' | 'pin-setup';
@@ -49,6 +51,7 @@ export default function AreaPaisScreen() {
   const [confirmPin, setConfirmPin] = useState('');
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [parentSettings, setParentSettings] = useState<ParentSettings | null>(null);
+  const [notifSettings, setNotifSettings] = useState<NotifSettings | null>(null);
   const [weeklySleep, setWeeklySleep] = useState<WeeklySleep | null>(null);
   const [sleepLogs, setSleepLogs] = useState<SleepLog[]>([]);
   const [weeklyGoal, setWeeklyGoal] = useState<number>(DEFAULT_WEEKLY_GOAL);
@@ -66,6 +69,7 @@ export default function AreaPaisScreen() {
   useEffect(() => {
     getOrCreateParentCode().then(setParentAccess);
     getParentSettings().then(setParentSettings);
+    getNotifSettings().then(setNotifSettings);
     getWeeklySleep().then(setWeeklySleep);
     getWeeklyUsageReport().then(setUsageReport);
     // Firestore sleep logs e meta semanal (painel dos pais)
@@ -112,6 +116,22 @@ export default function AreaPaisScreen() {
     if (updated.kidsModeLocked && profile) {
       await updateProfileField('themeOverride', 'kids');
     }
+  };
+
+  const handleToggleCoach = async () => {
+    if (!parentSettings) return;
+    const updated = { ...parentSettings, coachEnabled: !parentSettings.coachEnabled };
+    setParentSettings(updated);
+    await saveParentSettings(updated);
+  };
+
+  const handleUseUsualTrainingHour = async (hour: number) => {
+    const current = await getNotifSettings();
+    if (!current.enabled) return;
+    const updated = { ...current, reminderHour: hour, reminderMinute: 0 };
+    setNotifSettings(updated);
+    await saveNotifSettings(updated);
+    Alert.alert(t('coach_parent_title'), t('coach_parent_time_saved'));
   };
 
   const handleCycleTimeLimit = async () => {
@@ -653,6 +673,61 @@ export default function AreaPaisScreen() {
             <Text style={[styles.controlArrow, { color: c.textMuted }]}>›</Text>
           </TouchableOpacity>
 
+          {/* Técnico Virtual (local, opt-in pelos pais) */}
+          {(() => {
+            const coachOn = Boolean(parentSettings?.coachEnabled);
+            const usualHour = coachOn ? getUsualTrainingHour(workoutHistory, new Date()) : null;
+            return (
+              <View
+                style={[styles.coachBlock, {
+                  backgroundColor: c.bgCard,
+                  borderColor: coachOn
+                    ? withOpacity(c.accentGreen, 0.2)
+                    : c.borderDefault,
+                }]}
+              >
+                <View style={styles.coachTopRow}>
+                  <Text style={[styles.controlText, { color: c.textPrimary, flex: 1 }]}>
+                    ⚽ {t('coach_parent_title')}
+                  </Text>
+                  <Switch
+                    value={coachOn}
+                    onValueChange={handleToggleCoach}
+                    accessibilityLabel={t('coach_parent_title')}
+                    trackColor={{ false: c.borderDefault, true: c.accentGreen }}
+                    thumbColor={c.textPrimary}
+                  />
+                </View>
+                <Text style={[styles.coachDesc, { color: c.textSecondary }]}>
+                  {t('coach_parent_desc')}
+                </Text>
+                {coachOn && usualHour !== null && (
+                  <View style={[styles.coachTimeBox, { borderTopColor: c.borderDefault }]}>
+                    <Text style={[styles.coachUsualTime, { color: c.textSecondary }]}>
+                      {t('coach_parent_usual_time', { hour: usualHour })}
+                    </Text>
+                    {notifSettings?.enabled && (
+                      <TouchableOpacity
+                        onPress={() => handleUseUsualTrainingHour(usualHour)}
+                        activeOpacity={0.75}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('coach_parent_use_time')}
+                        style={[styles.coachUseTimeBtn, {
+                          backgroundColor: withOpacity(c.accentGreen, 0.12),
+                          borderColor: withOpacity(c.accentGreen, 0.35),
+                        }]}
+                      >
+                        <Text style={[styles.coachUseTimeText, { color: c.accentGreen }]}>
+                          {t('coach_parent_use_time')}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+              </View>
+            );
+          })()}
+
           {/* Time Limit */}
           <TouchableOpacity
             onPress={handleCycleTimeLimit}
@@ -826,6 +901,13 @@ const styles = StyleSheet.create({
   controlRow: { borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 6, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   controlText: { fontSize: 13, fontWeight: '600' },
   controlArrow: { fontSize: 18 },
+  coachBlock: { borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 6, gap: 8 },
+  coachTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  coachDesc: { fontSize: 11, lineHeight: 17 },
+  coachTimeBox: { borderTopWidth: 1, paddingTop: 10, marginTop: 2, gap: 8 },
+  coachUsualTime: { fontSize: 12, fontWeight: '700' },
+  coachUseTimeBtn: { borderWidth: 1, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, alignItems: 'center' },
+  coachUseTimeText: { fontSize: 12, fontWeight: '700' },
   // Note
   noteCard: { borderWidth: 1, borderRadius: 12, padding: 14, marginTop: 8 },
   noteTitle: { fontSize: 11, fontWeight: '800', marginBottom: 6 },

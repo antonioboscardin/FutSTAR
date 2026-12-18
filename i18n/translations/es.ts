@@ -665,4 +665,19 @@ export default {
   summary_value_trainings: '%{count} de %{goal} (meta)',
   summary_value_sleep: '%{duration} (%{nights} noches)',
   summary_value_sleep_one: '%{duration} (%{nights} noche)',
+
+  // Entrenador Virtual (P120)
+  coach_tip_done_today: '¡Entrenamiento de hoy hecho! Descansar también es parte del entrenamiento.',
+  coach_tip_rest_day: 'Entrenaste 3 días seguidos. Hoy puede ser un buen día para descansar o estirar.',
+  coach_tip_welcome_back: '¡Qué bueno verte de nuevo! ¿Qué tal empezar con un entrenamiento ligero?',
+  coach_tip_light_day: '¿Dormiste poco? Elige un entrenamiento más ligero hoy.',
+  coach_tip_goal_done: '¡Meta semanal cumplida! Entrenar más es un extra, descansar también vale.',
+  coach_tip_goal_near: 'Falta 1 entrenamiento para tu meta semanal.',
+  coach_tip_ready: 'Tu entrenamiento de hoy está listo.',
+  coach_dismiss: 'Descartar consejo',
+  coach_parent_title: 'Entrenador Virtual',
+  coach_parent_desc: 'Muestra consejos de entrenamiento, descanso y meta semanal dentro de la app. Todo se calcula en el dispositivo con los entrenamientos y el sueño ya registrados; no se envía nada a internet. Puedes desactivarlo cuando quieras.',
+  coach_parent_usual_time: 'Horario en el que más entrena: %{hour}h',
+  coach_parent_use_time: 'Usar como horario del recordatorio diario',
+  coach_parent_time_saved: 'Horario del recordatorio actualizado.',
 };

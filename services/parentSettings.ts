@@ -9,6 +9,7 @@ export interface ParentSettings {
   pin: string | null;            // PIN de 4 dígitos (null = não configurado)
   dailyTimeLimitMinutes: number | null; // null = ilimitado
   kidsModeLocked: boolean;       // Se true, filho não pode trocar tema
+  coachEnabled: boolean;         // Técnico Virtual (desligado por padrão)
   createdAt: string;
 }
 
@@ -16,6 +17,7 @@ const DEFAULT_SETTINGS: ParentSettings = {
   pin: null,
   dailyTimeLimitMinutes: null,
   kidsModeLocked: false,
+  coachEnabled: false,
   createdAt: new Date().toISOString(),
 };
 
