@@ -680,4 +680,15 @@ export default {
   coach_parent_usual_time: 'Horario en el que más entrena: %{hour}h',
   coach_parent_use_time: 'Usar como horario del recordatorio diario',
   coach_parent_time_saved: 'Horario del recordatorio actualizado.',
+
+  // Misiones de la semana (P121)
+  missions_title: 'Misiones de la semana',
+  missions_technique: 'Cumplir la meta de la semana',
+  missions_physical: 'Hacer 1 entrenamiento físico',
+  missions_physical_hint: 'Está más abajo, en Entrenamiento físico. Márcalo al terminar.',
+  missions_sleep: 'Registrar el sueño en 3 días',
+  missions_sleep_hint: 'Toca para abrir la pestaña Sueño.',
+  missions_all_done: '¡Misiones de la semana completas! Buen trabajo.',
+  physical_mark_done: 'Marcar como hecho',
+  physical_marked_today: 'Hecho hoy ✓',
 };

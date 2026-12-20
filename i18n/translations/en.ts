@@ -667,4 +667,15 @@ export default {
   coach_parent_usual_time: 'Most common training time: %{hour}:00',
   coach_parent_use_time: 'Use as daily reminder time',
   coach_parent_time_saved: 'Reminder time updated.',
+
+  // Weekly missions (P121)
+  missions_title: 'Weekly missions',
+  missions_technique: 'Hit your weekly goal',
+  missions_physical: 'Do 1 physical workout',
+  missions_physical_hint: 'Find it below in Physical Training. Mark it when you finish.',
+  missions_sleep: 'Log sleep on 3 days',
+  missions_sleep_hint: 'Tap to open the Sleep tab.',
+  missions_all_done: 'Weekly missions complete! Great job.',
+  physical_mark_done: 'Mark as done',
+  physical_marked_today: 'Done today ✓',
 };

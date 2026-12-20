@@ -1,8 +1,17 @@
 // FutStar — PhysicalWorkouts component
 // Treino Físico: Força, Resistência, Velocidade, Agilidade (disponível para todos)
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { withOpacity } from '../constants/theme';
+import { t } from '../i18n';
+import {
+  getPhysicalDone,
+  isPhysicalDoneToday,
+  markPhysicalDone,
+  subscribePhysicalLog,
+  type PhysicalDone,
+} from '../services/physicalLog';
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 interface Exercise {
@@ -79,7 +88,34 @@ const PHYSICAL_CATEGORIES: PhysicalCategory[] = [
 // ── PhysicalWorkouts ─────────────────────────────────────────────────────────
 export function PhysicalWorkouts({ c }: { c: any }) {
   const [selectedCat, setSelectedCat] = useState(0);
+  const [doneList, setDoneList] = useState<PhysicalDone[]>([]);
   const category = PHYSICAL_CATEGORIES[selectedCat];
+
+  useEffect(() => {
+    let active = true;
+    getPhysicalDone()
+      .then((list) => {
+        if (active) setDoneList(list);
+      })
+      .catch(() => {});
+    const unsub = subscribePhysicalLog((list) => {
+      if (active) setDoneList(list);
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
+
+  const doneToday = isPhysicalDoneToday(doneList, category.id);
+
+  const handleMarkDone = useCallback(async () => {
+    if (doneToday) return;
+    const updated = await markPhysicalDone(category.id);
+    if (updated.length > 0) {
+      setDoneList(updated);
+    }
+  }, [doneToday, category.id]);
 
   return (
     <View style={s.wrap}>
@@ -149,6 +185,31 @@ export function PhysicalWorkouts({ c }: { c: any }) {
           </View>
         </View>
       ))}
+
+      {/* Botão marcar treino físico como feito */}
+      <TouchableOpacity
+        onPress={handleMarkDone}
+        disabled={doneToday}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={doneToday ? t('physical_marked_today') : t('physical_mark_done')}
+        style={[
+          s.doneBtn,
+          {
+            backgroundColor: doneToday ? c.bgCard : withOpacity(c.accentGreen, 0.14),
+            borderColor: doneToday ? c.borderDefault : withOpacity(c.accentGreen, 0.35),
+          },
+        ]}
+      >
+        <Text
+          style={[
+            s.doneBtnText,
+            { color: doneToday ? c.textMuted : c.accentGreen },
+          ]}
+        >
+          {doneToday ? t('physical_marked_today') : t('physical_mark_done')}
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -188,4 +249,18 @@ const s = StyleSheet.create({
   exMeta: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 3 },
   exMetaTag: { fontSize: 12 },
   exMetaDot: { fontSize: 12 },
+  doneBtn: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginTop: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doneBtnText: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
 });
