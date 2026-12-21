@@ -15,18 +15,20 @@ import {
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 interface Exercise {
-  name: string;
+  nameKey: string;
   sets: string;
-  reps: string;
-  rest: string;
+  reps?: string;
+  repsKey?: string;
+  rest?: string;
+  restKey?: string;
 }
 
 interface PhysicalCategory {
   id: string;
   emoji: string;
-  label: string;
+  labelKey: string;
   color: string;
-  description: string;
+  descKey: string;
   exercises: Exercise[];
 }
 
@@ -34,53 +36,53 @@ const PHYSICAL_CATEGORIES: PhysicalCategory[] = [
   {
     id: 'forca',
     emoji: '💪',
-    label: 'Força',
+    labelKey: 'physical_cat_forca',
     color: '#FF6B6B',
-    description: 'Desenvolve potência muscular para duelos e disputas de bola',
+    descKey: 'physical_cat_forca_desc',
     exercises: [
-      { name: 'Agachamento',       sets: '3', reps: '12',    rest: '60s' },
-      { name: 'Afundo Dinâmico',   sets: '3', reps: '10/perna', rest: '45s' },
-      { name: 'Flexão de Braço',   sets: '3', reps: '15',    rest: '45s' },
-      { name: 'Prancha Lateral',   sets: '3', reps: '30s',   rest: '30s' },
+      { nameKey: 'physical_ex_agachamento',     sets: '3', reps: '12',                         rest: '60s' },
+      { nameKey: 'physical_ex_afundo_dinamico', sets: '3', repsKey: 'physical_reps_10_perna',  rest: '45s' },
+      { nameKey: 'physical_ex_flexao_braco',    sets: '3', reps: '15',                         rest: '45s' },
+      { nameKey: 'physical_ex_prancha_lateral', sets: '3', reps: '30s',                        rest: '30s' },
     ],
   },
   {
     id: 'resistencia',
     emoji: '🏃',
-    label: 'Resistência',
+    labelKey: 'physical_cat_resistencia',
     color: '#60B4FF',
-    description: 'Melhora a capacidade aeróbica para manter o ritmo por 90 min',
+    descKey: 'physical_cat_resistencia_desc',
     exercises: [
-      { name: 'Corrida Contínua',  sets: '1', reps: '20 min',  rest: '—' },
-      { name: 'Trote Intervalado', sets: '5', reps: '3 min',   rest: '1 min' },
-      { name: 'Pular Corda',       sets: '4', reps: '2 min',   rest: '30s' },
-      { name: 'Burpee',            sets: '3', reps: '10',      rest: '60s' },
+      { nameKey: 'physical_ex_corrida_continua',  sets: '1', repsKey: 'physical_reps_20_min', rest: '—' },
+      { nameKey: 'physical_ex_trote_intervalado', sets: '5', repsKey: 'physical_reps_3_min',  restKey: 'physical_rest_1_min' },
+      { nameKey: 'physical_ex_pular_corda',       sets: '4', repsKey: 'physical_reps_2_min',  rest: '30s' },
+      { nameKey: 'physical_ex_burpee',            sets: '3', reps: '10',                      rest: '60s' },
     ],
   },
   {
     id: 'velocidade',
     emoji: '⚡',
-    label: 'Velocidade',
+    labelKey: 'physical_cat_velocidade',
     color: '#FFD700',
-    description: 'Trabalha a aceleração e sprint para criar vantagem sobre o adversário',
+    descKey: 'physical_cat_velocidade_desc',
     exercises: [
-      { name: 'Sprint 20m',         sets: '6', reps: '20m',   rest: '90s' },
-      { name: 'Saída Explosiva',    sets: '5', reps: '10m',   rest: '60s' },
-      { name: 'Escada de Agilidade',sets: '4', reps: '1 passagem', rest: '45s' },
-      { name: 'Corrida com Skipping',sets: '3',reps: '30m',   rest: '45s' },
+      { nameKey: 'physical_ex_sprint_20m',       sets: '6', reps: '20m',                        rest: '90s' },
+      { nameKey: 'physical_ex_saida_explosiva',  sets: '5', reps: '10m',                        rest: '60s' },
+      { nameKey: 'physical_ex_escada_agilidade', sets: '4', repsKey: 'physical_reps_1_passagem', rest: '45s' },
+      { nameKey: 'physical_ex_corrida_skipping', sets: '3', reps: '30m',                        rest: '45s' },
     ],
   },
   {
     id: 'agilidade',
     emoji: '🤸',
-    label: 'Agilidade',
+    labelKey: 'physical_cat_agilidade',
     color: '#00C9A7',
-    description: 'Treina mudança de direção e coordenação para driblar e defender',
+    descKey: 'physical_cat_agilidade_desc',
     exercises: [
-      { name: 'Cone Slalom',        sets: '4', reps: '1 passagem', rest: '45s' },
-      { name: 'T-Test',             sets: '4', reps: '1 passagem', rest: '60s' },
-      { name: 'Lateral Shuffle',    sets: '3', reps: '10m',   rest: '30s' },
-      { name: 'Salto Unipodal',     sets: '3', reps: '8/perna',rest: '30s' },
+      { nameKey: 'physical_ex_cone_slalom',     sets: '4', repsKey: 'physical_reps_1_passagem', rest: '45s' },
+      { nameKey: 'physical_ex_t_test',          sets: '4', repsKey: 'physical_reps_1_passagem', rest: '60s' },
+      { nameKey: 'physical_ex_lateral_shuffle', sets: '3', reps: '10m',                         rest: '30s' },
+      { nameKey: 'physical_ex_salto_unipodal',  sets: '3', repsKey: 'physical_reps_8_perna',    rest: '30s' },
     ],
   },
 ];
@@ -121,9 +123,9 @@ export function PhysicalWorkouts({ c }: { c: any }) {
     <View style={s.wrap}>
       {/* Header */}
       <View style={s.header}>
-        <Text style={[s.headerTitle, { color: c.textPrimary }]}>🏋️ Treino Físico</Text>
+        <Text style={[s.headerTitle, { color: c.textPrimary }]}>🏋️ {t('physical_title')}</Text>
         <View style={s.freeBadge}>
-          <Text style={s.freeBadgeText}>GRÁTIS</Text>
+          <Text style={s.freeBadgeText}>{t('physical_free_badge')}</Text>
         </View>
       </View>
 
@@ -149,7 +151,7 @@ export function PhysicalWorkouts({ c }: { c: any }) {
             >
               <Text style={{ fontSize: 14 }}>{cat.emoji} </Text>
               <Text style={[s.chipText, { color: isSelected ? cat.color : c.textPrimary }]}>
-                {cat.label}
+                {t(cat.labelKey)}
               </Text>
             </TouchableOpacity>
           );
@@ -157,7 +159,7 @@ export function PhysicalWorkouts({ c }: { c: any }) {
       </ScrollView>
 
       {/* Description */}
-      <Text style={[s.catDescription, { color: c.textMuted }]}>{category.description}</Text>
+      <Text style={[s.catDescription, { color: c.textMuted }]}>{t(category.descKey)}</Text>
 
       {/* Exercise list */}
       {category.exercises.map((ex, idx) => (
@@ -168,18 +170,18 @@ export function PhysicalWorkouts({ c }: { c: any }) {
           </View>
 
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={[s.exName, { color: c.textPrimary }]}>{ex.name}</Text>
+            <Text style={[s.exName, { color: c.textPrimary }]}>{t(ex.nameKey)}</Text>
             <View style={s.exMeta}>
               <Text style={[s.exMetaTag, { color: c.textMuted }]}>
-                {ex.sets} séries
+                {ex.sets} {t('physical_sets_label')}
               </Text>
               <Text style={[s.exMetaDot, { color: c.textMuted }]}> · </Text>
               <Text style={[s.exMetaTag, { color: c.textMuted }]}>
-                {ex.reps}
+                {ex.repsKey ? t(ex.repsKey) : ex.reps}
               </Text>
               <Text style={[s.exMetaDot, { color: c.textMuted }]}> · </Text>
               <Text style={[s.exMetaTag, { color: c.textMuted }]}>
-                descanso {ex.rest}
+                {t('physical_rest_label')} {ex.restKey ? t(ex.restKey) : ex.rest}
               </Text>
             </View>
           </View>
