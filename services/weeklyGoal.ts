@@ -3,10 +3,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
+import { createSharedAsync } from '../utils/sharedAsync';
 
 export const DEFAULT_WEEKLY_GOAL = 3;
 export const WEEKLY_GOAL_CACHE_KEY = 'futstar_weekly_goal_v1';
 const FIRESTORE_TIMEOUT_MS = 1500;
+const sharedGoalFetch = createSharedAsync<WeeklyGoalSetting>();
 
 export interface WeeklyGoalSetting {
   goal: number;
@@ -80,47 +82,49 @@ export async function getWeeklyGoalFast(userId?: string | null): Promise<number>
 export async function fetchWeeklyGoalSetting(
   userId?: string | null,
 ): Promise<WeeklyGoalSetting> {
-  const cached = await readCachedGoalSetting(userId);
   if (!db || !userId) {
-    return cached;
+    return readCachedGoalSetting(userId);
   }
 
-  let settled = false;
-  let timerId: ReturnType<typeof setTimeout> | null = null;
+  return sharedGoalFetch.run(userId, async () => {
+    const cached = await readCachedGoalSetting(userId);
+    let settled = false;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
 
-  const remotePromise: Promise<WeeklyGoalSetting> = getDoc(doc(db, 'weekly_goals', userId))
-    .then(async (snap) => {
-      if (snap.exists()) {
-        const val = snap.data().daysPerWeek;
-        if (typeof val === 'number' && Number.isFinite(val) && val >= 1) {
-          const normalized = Math.floor(val);
-          await writeCachedGoal(userId, normalized);
-          if (settled && normalized !== cached.goal) {
-            notifyGoalListeners(normalized);
+    const remotePromise: Promise<WeeklyGoalSetting> = getDoc(doc(db!, 'weekly_goals', userId))
+      .then(async (snap) => {
+        if (snap.exists()) {
+          const val = snap.data().daysPerWeek;
+          if (typeof val === 'number' && Number.isFinite(val) && val >= 1) {
+            const normalized = Math.floor(val);
+            await writeCachedGoal(userId, normalized);
+            if (settled && normalized !== cached.goal) {
+              notifyGoalListeners(normalized);
+            }
+            return { goal: normalized, isCustom: true };
           }
-          return { goal: normalized, isCustom: true };
         }
-      }
-      return { goal: DEFAULT_WEEKLY_GOAL, isCustom: false };
-    })
-    .catch(() => cached);
+        return { goal: DEFAULT_WEEKLY_GOAL, isCustom: false };
+      })
+      .catch(() => cached);
 
-  const timeoutPromise = new Promise<WeeklyGoalSetting>((resolve) => {
-    timerId = setTimeout(() => {
+    const timeoutPromise = new Promise<WeeklyGoalSetting>((resolve) => {
+      timerId = setTimeout(() => {
+        settled = true;
+        resolve(cached);
+      }, FIRESTORE_TIMEOUT_MS);
+    });
+
+    try {
+      const result = await Promise.race([remotePromise, timeoutPromise]);
       settled = true;
-      resolve(cached);
-    }, FIRESTORE_TIMEOUT_MS);
-  });
-
-  try {
-    const result = await Promise.race([remotePromise, timeoutPromise]);
-    settled = true;
-    return result;
-  } finally {
-    if (timerId !== null) {
-      clearTimeout(timerId);
+      return result;
+    } finally {
+      if (timerId !== null) {
+        clearTimeout(timerId);
+      }
     }
-  }
+  });
 }
 
 /**
@@ -146,6 +150,7 @@ export async function setWeeklyGoal(userId: string, daysPerWeek: number): Promis
       { merge: true },
     );
     await writeCachedGoal(userId, daysPerWeek);
+    sharedGoalFetch.invalidate(userId);
     notifyGoalListeners(Math.floor(daysPerWeek));
     return true;
   } catch {
