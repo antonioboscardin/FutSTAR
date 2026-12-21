@@ -5,6 +5,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { useAppContext } from '../store/progress';
 import { withOpacity } from '../constants/theme';
 import { type SleepRecord, formatDuration, getSleepBarColor } from '../services/sleep';
+import { toLocalDateString } from '../utils/sleepDates';
 import { t } from '../i18n';
 
 const GOAL_MINUTES = 480; // 8h
@@ -36,7 +37,7 @@ export default function SleepChart({ records, averageMinutes, daysLogged }: Slee
   for (let i = 6; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
-    const dateStr = d.toISOString().split('T')[0];
+    const dateStr = toLocalDateString(d);
     const dayOfWeek = d.getDay();
     days.push({
       label: dayLabels[dayOfWeek],

@@ -4,6 +4,7 @@
 // ── Firestore sleep log (para painel dos pais) ──────────────────────────────
 import { db } from './firebase';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { toLocalDateString, normalizeSleepRecords } from '../utils/sleepDates';
 
 export interface SleepLog {
   userId: string;
@@ -13,7 +14,7 @@ export interface SleepLog {
 }
 
 function todayStr(): string {
-  return new Date().toISOString().split('T')[0];
+  return toLocalDateString(new Date());
 }
 
 export const logSleep = async (userId: string, hours: number): Promise<void> => {
@@ -41,7 +42,7 @@ export const getWeeklySleepLogs = async (userId: string): Promise<SleepLog[]> =>
   for (let i = 6; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
-    const date = d.toISOString().split('T')[0];
+    const date = toLocalDateString(d);
     const snap = await getDoc(doc(db, 'sleep_logs', `${userId}_${date}`));
     logs.push({
       userId,
@@ -128,7 +129,7 @@ export function getSleepBarColor(durationMinutes: number, accentGreen: string, a
 async function loadRecords(): Promise<SleepRecord[]> {
   try {
     const raw = await AsyncStorage.getItem(SLEEP_STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return normalizeSleepRecords(JSON.parse(raw));
   } catch {}
   return [];
 }
@@ -142,7 +143,7 @@ async function saveRecords(records: SleepRecord[]): Promise<void> {
  */
 export async function saveSleepRecord(bedtime: string, wakeTime: string): Promise<SleepRecord> {
   const records = await loadRecords();
-  const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+  const today = toLocalDateString(new Date()); // YYYY-MM-DD
 
   const duration = calculateDuration(bedtime, wakeTime);
 
@@ -162,7 +163,7 @@ export async function saveSleepRecord(bedtime: string, wakeTime: string): Promis
   // Manter apenas últimos 90 dias
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 90);
-  const cutoffStr = cutoff.toISOString().split('T')[0];
+  const cutoffStr = toLocalDateString(cutoff);
   const trimmed = filtered.filter(r => r.date >= cutoffStr);
 
   await saveRecords(trimmed);
@@ -181,7 +182,7 @@ export async function getSleepRecords(): Promise<SleepRecord[]> {
  */
 export async function getTodaySleep(): Promise<SleepRecord | null> {
   const records = await loadRecords();
-  const today = new Date().toISOString().split('T')[0];
+  const today = toLocalDateString(new Date());
   return records.find(r => r.date === today) || null;
 }
 
@@ -196,7 +197,7 @@ export async function getWeeklySleep(): Promise<WeeklySleep> {
   for (let i = 0; i < 7; i++) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
-    const dateStr = d.toISOString().split('T')[0];
+    const dateStr = toLocalDateString(d);
     const record = records.find(r => r.date === dateStr);
     if (record) weekRecords.push(record);
   }
