@@ -4,8 +4,8 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Pressable, Platform, Image, ActivityIndicator,
-  Modal, Dimensions, Alert,
+  Pressable, Platform, Image,
+  Modal, Dimensions,
   Animated as RNAnimated, Easing,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,13 +24,13 @@ import {
   i18nText, getPhaseIcon, getPhaseColor,
   WORKOUT_LEVELS, LEVEL_ORDER, DAY_LABELS,
 } from '../../data/workoutsData';
-import { db } from '../../services/firebase';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { calculateDivision, DIVISION_COLORS } from '../../utils/division';
-import { getWeeklyStreak } from '../../utils/weeklyStreak';
-import { toLocalDateString } from '../../utils/sleepDates';
 import { useUid } from '../../hooks/useUid';
-import { fetchWeeklyGoalSetting, setWeeklyGoal, DEFAULT_WEEKLY_GOAL } from '../../services/weeklyGoal';
+import {
+  fetchWeeklyGoalSetting,
+  getWeeklyGoalSettingFast,
+  subscribeWeeklyGoal,
+} from '../../services/weeklyGoal';
 import { format } from 'date-fns';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ProWorkouts } from '../../components/ProWorkouts';
@@ -38,144 +38,14 @@ import { PhysicalWorkouts } from '../../components/PhysicalWorkouts';
 import ExerciseDemoModal from '../../components/ExerciseDemoModal';
 import { getExerciseDemo } from '../../data/exerciseDemos';
 import CoachTipCard from '../../components/CoachTipCard';
+import WeeklyGoalCard from '../../components/WeeklyGoalCard';
+import DailyChallengeCard from '../../components/DailyChallengeCard';
 import WeeklyMissionsCard from '../../components/WeeklyMissionsCard';
 import ProgressBar from '../../components/ProgressBar';
 import StreakFlame from '../../components/StreakFlame';
 import AnimatedEntrance from '../../components/AnimatedEntrance';
 
 type Lang = 'pt' | 'es' | 'en';
-
-// ── DailyChallenge ──────────────────────────────────────────────────────────
-const CHALLENGES = [
-  { id: 'c01', name: 'Passe Curto', durationMin: 10, difficulty: 1 as const, xp: 50 },
-  { id: 'c02', name: 'Drible 1x1', durationMin: 15, difficulty: 2 as const, xp: 50 },
-  { id: 'c03', name: 'Recepção com Peito', durationMin: 10, difficulty: 1 as const, xp: 50 },
-  { id: 'c04', name: 'Finalização em Golo', durationMin: 20, difficulty: 3 as const, xp: 50 },
-  { id: 'c05', name: 'Pressão Defensiva', durationMin: 15, difficulty: 2 as const, xp: 50 },
-  { id: 'c06', name: 'Controlo com Sole', durationMin: 10, difficulty: 1 as const, xp: 50 },
-  { id: 'c07', name: 'Finta de Corpo', durationMin: 15, difficulty: 2 as const, xp: 50 },
-  { id: 'c08', name: 'Cabeceamento', durationMin: 12, difficulty: 2 as const, xp: 50 },
-  { id: 'c09', name: 'Lançamento de Linha', durationMin: 8, difficulty: 1 as const, xp: 50 },
-  { id: 'c10', name: 'Cruzamento Rasteiro', durationMin: 15, difficulty: 2 as const, xp: 50 },
-  { id: 'c11', name: 'Chute de Vôlei', durationMin: 20, difficulty: 3 as const, xp: 50 },
-  { id: 'c12', name: 'Tabela a Dois', durationMin: 10, difficulty: 1 as const, xp: 50 },
-  { id: 'c13', name: 'Condução em Zigue-Zague', durationMin: 12, difficulty: 2 as const, xp: 50 },
-  { id: 'c14', name: 'Passe Longo', durationMin: 15, difficulty: 2 as const, xp: 50 },
-  { id: 'c15', name: 'Domínio de Coxa', durationMin: 10, difficulty: 1 as const, xp: 50 },
-  { id: 'c16', name: 'Sprint com Bola', durationMin: 15, difficulty: 2 as const, xp: 50 },
-  { id: 'c17', name: 'Remate de Primeira', durationMin: 20, difficulty: 3 as const, xp: 50 },
-  { id: 'c18', name: 'Cobertura Defensiva', durationMin: 12, difficulty: 2 as const, xp: 50 },
-  { id: 'c19', name: 'Elastico', durationMin: 15, difficulty: 3 as const, xp: 50 },
-  { id: 'c20', name: 'Passe de Calcanhar', durationMin: 10, difficulty: 2 as const, xp: 50 },
-  { id: 'c21', name: 'Interceptação', durationMin: 12, difficulty: 2 as const, xp: 50 },
-  { id: 'c22', name: 'Simulação de Jogo', durationMin: 20, difficulty: 3 as const, xp: 50 },
-  { id: 'c23', name: 'Controlo de Peito', durationMin: 10, difficulty: 1 as const, xp: 50 },
-  { id: 'c24', name: 'Remate ao Ângulo', durationMin: 15, difficulty: 3 as const, xp: 50 },
-  { id: 'c25', name: 'Meia Lua', durationMin: 12, difficulty: 2 as const, xp: 50 },
-  { id: 'c26', name: 'Passe em Profundidade', durationMin: 15, difficulty: 2 as const, xp: 50 },
-  { id: 'c27', name: 'Bloco Defensivo', durationMin: 10, difficulty: 1 as const, xp: 50 },
-  { id: 'c28', name: 'Dribble em Velocidade', durationMin: 15, difficulty: 3 as const, xp: 50 },
-  { id: 'c29', name: 'Passe Sem Olhar', durationMin: 12, difficulty: 2 as const, xp: 50 },
-  { id: 'c30', name: 'Finalização de Cabeça', durationMin: 15, difficulty: 2 as const, xp: 50 },
-];
-
-function getDayOfYear(now = new Date()): number {
-  const start = new Date(now.getFullYear(), 0, 0);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((today.getTime() - start.getTime()) / 86400000);
-}
-
-function DailyChallenge({ userId, c }: { userId: string; c: any }) {
-  const challenge = CHALLENGES[getDayOfYear() % CHALLENGES.length];
-  const [done, setDone] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  const todayStr = toLocalDateString(new Date());
-  const docId = `${userId}_${todayStr}`;
-
-  useEffect(() => {
-    if (!db) {
-      setLoading(false);
-      return;
-    }
-    getDoc(doc(db, 'challenge_completions', docId))
-      .then(snap => { if (snap.exists()) setDone(true); })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [docId]);
-
-  const handleAccept = useCallback(async () => {
-    if (saving || done) return;
-    if (!db) {
-      Alert.alert(t('treinos_save_error_title'), t('treinos_save_error_msg'));
-      return;
-    }
-    setSaving(true);
-    try {
-      await setDoc(doc(db, 'challenge_completions', docId), {
-        userId,
-        date: todayStr,
-        challengeId: challenge.id,
-        xp: 50,
-        completedAt: serverTimestamp(),
-      });
-      setDone(true);
-    } catch {
-      Alert.alert(t('treinos_save_error_title'), t('treinos_save_error_msg'));
-    } finally {
-      setSaving(false);
-    }
-  }, [saving, done, docId, userId, todayStr, challenge.id]);
-
-  const pillColor = challenge.difficulty === 1 ? '#00FF87' : challenge.difficulty === 2 ? '#F59E0B' : '#FF6B6B';
-  const pillLabel = challenge.difficulty === 1 ? '⭐ Fácil' : challenge.difficulty === 2 ? '🔥 Médio' : '⚡ Difícil';
-
-  if (loading) {
-    return (
-      <View style={styles.challengeCard}>
-        <ActivityIndicator size="small" color="#00FF87" />
-      </View>
-    );
-  }
-
-  if (done) {
-    return (
-      <View style={styles.challengeCardDone}>
-        <Text style={styles.challengeDoneRow}>{t('daily_challenge_done')}</Text>
-        <Text style={[styles.challengeDoneXp, { color: c.textMuted }]}>
-          {t('daily_challenge_xp', { xp: 50 })}
-        </Text>
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.challengeCard}>
-      <View style={[styles.challengePill, { backgroundColor: pillColor + '22' }]}>
-        <Text style={{ color: pillColor, fontSize: 11, fontWeight: '700' }}>{pillLabel}</Text>
-      </View>
-      <Text style={[styles.challengeLabel, { color: c.textMuted }]}>{t('daily_challenge_label')}</Text>
-      <Text style={[styles.challengeName, { color: c.textPrimary }]}>{challenge.name}</Text>
-      <View style={styles.challengeSeparator} />
-      <Text style={[styles.challengeMeta, { color: c.textMuted }]}>
-        ⏱ {t('daily_challenge_meta', { min: challenge.durationMin })}{'  •  '}🎯 +{challenge.xp} XP
-      </Text>
-      <TouchableOpacity
-        style={styles.challengeBtn}
-        onPress={handleAccept}
-        disabled={saving}
-        activeOpacity={0.85}
-      >
-        {saving
-          ? <ActivityIndicator size="small" color="#050810" />
-          : <Text style={styles.challengeBtnText}>{t('daily_challenge_accept')}</Text>
-        }
-      </TouchableOpacity>
-    </View>
-  );
-}
-// ────────────────────────────────────────────────────────────────────────────
 
 // ── BirthdayModal ───────────────────────────────────────────────────────────
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -250,126 +120,6 @@ function BirthdayModal({
 }
 // ────────────────────────────────────────────────────────────────────────────
 
-// ── WeeklyGoalCard ─────────────────────────────────────────────────────────
-function WeeklyGoalCard({ userId, workoutHistory, c }: {
-  userId: string;
-  workoutHistory: { id: string; date: string; xp: number; title?: string }[];
-  c: any;
-}) {
-  const [goal, setGoal] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    fetchWeeklyGoalSetting(userId)
-      .then((res) => {
-        if (res.isCustom) setGoal(res.goal);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [userId]);
-
-  const weekly = getWeeklyStreak(workoutHistory, goal ?? DEFAULT_WEEKLY_GOAL);
-  const current = weekly.thisWeekDone;
-
-  const handleSetGoal = useCallback(async (n: number) => {
-    if (saving) return;
-    setSaving(true);
-    try {
-      const saved = await setWeeklyGoal(userId, n);
-      if (saved) {
-        setGoal(n);
-        setEditing(false);
-      } else {
-        Alert.alert(t('treinos_save_error_title'), t('treinos_save_error_msg'));
-      }
-    } catch {
-      Alert.alert(t('treinos_save_error_title'), t('treinos_save_error_msg'));
-    } finally {
-      setSaving(false);
-    }
-  }, [saving, userId]);
-
-  if (loading) return null;
-
-  const weeklyBadgeText = weekly.current === 0
-    ? t('weekly_streak_empty')
-    : weekly.current === 1
-      ? t('weekly_streak_label_singular', { count: weekly.current })
-      : t('weekly_streak_label', { count: weekly.current });
-
-  // ── Sem meta ──
-  if (goal === null || editing) {
-    return (
-      <View style={styles.weeklyGoalDash}>
-        <Text style={[{ color: c.textMuted, fontSize: 13, marginBottom: 10, textAlign: 'center' }]}>
-          {t('weekly_goal_set')}
-        </Text>
-        <View style={styles.weeklyGoalPillRow}>
-          {[2, 3, 4, 5, 6, 7].map(n => (
-            <TouchableOpacity
-              key={n}
-              style={styles.weeklyGoalPill}
-              onPress={() => handleSetGoal(n)}
-              activeOpacity={0.75}
-              disabled={saving}
-            >
-              <Text style={[{ color: c.textPrimary, fontWeight: '700', fontSize: 14 }]}>{n}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-        <Text style={[styles.weeklyGoalSubText, { color: c.textMuted, marginTop: 10, textAlign: 'center' }]}>
-          {t('weekly_streak_rest_hint')}
-        </Text>
-      </View>
-    );
-  }
-
-  const reached = current >= goal;
-  const fillPct = Math.min(current / goal, 1);
-  const remaining = Math.max(goal - current, 0);
-
-  // ── Meta atingida ──
-  if (reached) {
-    return (
-      <View style={styles.weeklyGoalCardDone}>
-        <Text style={styles.weeklyGoalDoneText}>{t('weekly_goal_done')}</Text>
-        <Text style={[styles.weeklyGoalSubText, { color: c.textMuted }]}>
-          {t('weekly_goal_great')} · {weeklyBadgeText}
-        </Text>
-        <Text style={[styles.weeklyGoalSubText, { color: c.textMuted, marginTop: 4 }]}>
-          {t('weekly_streak_rest_hint')}
-        </Text>
-      </View>
-    );
-  }
-
-  // ── Em progresso ──
-  return (
-    <View style={styles.weeklyGoalCard}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <Text style={[{ color: c.textPrimary, fontSize: 14, fontWeight: 'bold' }]}>
-          {t('weekly_goal_progress', { current, goal })}
-        </Text>
-        <TouchableOpacity onPress={() => setEditing(true)} activeOpacity={0.7} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Text style={{ color: c.textMuted, fontSize: 16 }}>✎</Text>
-        </TouchableOpacity>
-      </View>
-      <View style={styles.weeklyGoalBar}>
-        <View style={[styles.weeklyGoalBarFill, { width: `${fillPct * 100}%` as any }]} />
-      </View>
-      <Text style={[styles.weeklyGoalSubText, { color: c.textMuted, marginTop: 6 }]}>
-        {t('weekly_goal_remaining', { n: remaining })} · {weeklyBadgeText}
-      </Text>
-      <Text style={[styles.weeklyGoalSubText, { color: c.textMuted, marginTop: 4 }]}>
-        {t('weekly_streak_rest_hint')}
-      </Text>
-    </View>
-  );
-}
-// ────────────────────────────────────────────────────────────────────────────
-
 // ── PressableScale: botão com spring ao toque ─────────────────────────────
 function PressableScale({
   children,
@@ -426,6 +176,55 @@ export default function TreinosScreen() {
   const [openedPhases, setOpenedPhases] = useState<Set<number>>(new Set([0]));
   const [completing, setCompleting] = useState(false);
   const [showBirthday, setShowBirthday] = useState(false);
+  const [weeklyGoal, setWeeklyGoalState] = useState<number | null>(null);
+  const [goalLoaded, setGoalLoaded] = useState(false);
+
+  // ── Meta semanal: cache rápido + sync remoto sem esconder treinos ao carregar ──
+  useEffect(() => {
+    let active = true;
+
+    getWeeklyGoalSettingFast(uid)
+      .then((res) => {
+        if (!active) return;
+        if (res.isCustom) {
+          setWeeklyGoalState(res.goal);
+          setGoalLoaded(true);
+        } else if (!uid) {
+          setGoalLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (active && !uid) setGoalLoaded(true);
+      });
+
+    if (uid) {
+      fetchWeeklyGoalSetting(uid)
+        .then((res) => {
+          if (!active) return;
+          if (res.isCustom) {
+            setWeeklyGoalState(res.goal);
+          }
+          setGoalLoaded(true);
+        })
+        .catch(() => {
+          if (active) setGoalLoaded(true);
+        });
+    }
+
+    const unsub = subscribeWeeklyGoal((newGoal) => {
+      if (active) {
+        setWeeklyGoalState(newGoal);
+        setGoalLoaded(true);
+      }
+    });
+
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [uid]);
+
+  const showGoalGate = !isParent && goalLoaded && weeklyGoal === null;
 
   // ── Birthday detection ───────────────────────────────────────────────────
   useEffect(() => {
@@ -568,254 +367,276 @@ export default function TreinosScreen() {
             </View>
           </AnimatedEntrance>
 
-          {/* ── Nível + Progresso (apenas jogador) / Banner Pai ─────────── */}
-          {!isParent ? (
+          {/* ── Gate inicial da meta semanal (jogador sem meta definida) ─── */}
+          {showGoalGate ? (
             <AnimatedEntrance delay={80}>
-              <View style={[styles.levelCard, {
-                backgroundColor: c.bgCard,
-                borderColor: withOpacity(accentColor, 0.20),
-              }]}>
-                {/* Barra de acento no topo */}
-                <LinearGradient
-                  colors={[withOpacity(accentColor, 0.75), 'transparent']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.levelAccentBar}
-                />
-                <View style={styles.levelRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.levelLabel, { color: c.textMuted }]}>
-                      {t('treinos_level_label')}
-                    </Text>
-                    <Text style={[styles.levelName, { color: accentColor }]}>
-                      {i18nText(levelInfo?.label || { pt: nivelAtual, es: nivelAtual, en: nivelAtual }, lang)}
-                    </Text>
-                  </View>
-                  <View style={styles.levelStats}>
-                    <Text style={[styles.levelXP, { color: c.accentYellow }]}>⚡ {xp} XP</Text>
-                    <Text style={[styles.levelCount, { color: c.textSecondary }]}>
-                      {progress.done}/{progress.total} {t('treinos_count_label')}
-                    </Text>
-                  </View>
-                </View>
-                <ProgressBar
-                  progress={progress.pct}
-                  color={accentColor}
-                  gradientEnd={c.accentCyan}
-                  height={7}
-                  showLabel
-                />
-              </View>
-            </AnimatedEntrance>
-          ) : (
-            <AnimatedEntrance delay={80}>
-              <TouchableOpacity
-                onPress={() => router.push('/area-pais' as any)}
-                activeOpacity={0.8}
-                style={[styles.levelCard, {
-                  backgroundColor: c.bgCard,
-                  borderColor: withOpacity(c.accentGreen, 0.28),
-                }]}
-              >
-                <View style={styles.levelRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.levelLabel, { color: c.accentGreen }]}>
-                      {t('treinos_parent_mode_label')}
-                    </Text>
-                    <Text style={[styles.levelName, { color: c.textPrimary, fontSize: 16 }]}>
-                      {t('treinos_parent_banner')}
-                    </Text>
-                  </View>
-                  <Text style={{ color: c.accentGreen, fontSize: 20, fontWeight: '800' }}>›</Text>
-                </View>
-              </TouchableOpacity>
-            </AnimatedEntrance>
-          )}
-
-          {/* ── Daily Challenge ──────────────────────────────────────────── */}
-          {!isParent && uid && (
-            <AnimatedEntrance delay={140}>
-              <DailyChallenge userId={uid} c={c} />
-            </AnimatedEntrance>
-          )}
-
-          {/* ── Weekly Goal ───────────────────────────────────────────────── */}
-          {!isParent && uid && (
-            <AnimatedEntrance delay={150}>
-              <CoachTipCard />
-              <WeeklyGoalCard userId={uid} workoutHistory={workoutHistory} c={c} />
-              <WeeklyMissionsCard />
-            </AnimatedEntrance>
-          )}
-
-          {/* ── Treino do Dia ───────────────────────────────────────────── */}
-          <AnimatedEntrance delay={160}>
-            <LinearGradient
-              colors={[withOpacity(accentColor, 0.14), withOpacity(c.bgCard, 0.98)]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 0.7, y: 1 }}
-              style={[styles.workoutCard, { borderColor: withOpacity(accentColor, 0.28) }]}
-            >
-              <Text style={[styles.workoutLabel, { color: withOpacity(accentColor, 0.85) }]}>
-                {t('treinos_today_label')}
-              </Text>
-              <Text style={[styles.workoutTitle, { color: c.textPrimary }]}>
-                {i18nText(workout.titulo, lang)}
-              </Text>
-
-              {/* Meta pills */}
-              <View style={styles.workoutMeta}>
-                <View style={[styles.metaPill, {
-                  backgroundColor: withOpacity(c.accentBlue, 0.12),
-                  borderColor: withOpacity(c.accentBlue, 0.22),
-                }]}>
-                  <Text style={[styles.metaItem, { color: c.accentBlue }]}>
-                    ⏱ {workout.duracao_minutos} min
-                  </Text>
-                </View>
-                {!isParent && (
-                  <View style={[styles.metaPill, {
-                    backgroundColor: withOpacity(c.accentYellow, 0.12),
-                    borderColor: withOpacity(c.accentYellow, 0.22),
-                  }]}>
-                    <Text style={[styles.metaItem, { color: c.accentYellow }]}>
-                      ⚡ +{workout.xp_recompensa} XP
-                    </Text>
-                  </View>
-                )}
-                <View style={[styles.metaPill, {
-                  backgroundColor: 'rgba(255,255,255,0.06)',
-                  borderColor: 'rgba(255,255,255,0.10)',
-                }]}>
-                  <Text style={[styles.metaItem, { color: c.textSecondary }]}>
-                    📍 {workout.local}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Frase de início */}
-              <View style={[styles.quoteBox, {
-                backgroundColor: withOpacity(c.bgPrimary, 0.55),
-                borderLeftColor: withOpacity(accentColor, 0.45),
-              }]}>
-                <Text style={[styles.quoteText, { color: c.textSecondary }]}>
-                  "{i18nText(workout.frase_inicio, lang)}"
-                </Text>
-              </View>
-
-              {/* Equipamentos */}
-              {workout.equipamentos.length > 0 && (
-                <View style={styles.equipRow}>
-                  <Text style={[styles.equipLabel, { color: c.textMuted }]}>🎒 </Text>
-                  <Text style={[styles.equipText, { color: c.textSecondary }]}>
-                    {workout.equipamentos.join(' · ')}
-                  </Text>
-                </View>
-              )}
-            </LinearGradient>
-          </AnimatedEntrance>
-
-          {/* ── Fases ──────────────────────────────────────────────────── */}
-          <Text style={[styles.sectionTitle, { color: c.textMuted }]}>
-            {t('treinos_phases_label')}
-          </Text>
-
-          {workout.fases.map((phase, phaseIdx) => (
-            <AnimatedEntrance key={phaseIdx} delay={240 + phaseIdx * 80}>
-              <PhaseCard
-                phase={phase}
-                index={phaseIdx}
-                isExpanded={expandedPhase === phaseIdx}
-                onToggle={() => handleTogglePhase(phaseIdx)}
+              <WeeklyGoalCard
+                userId={uid}
+                workoutHistory={workoutHistory}
+                goal={weeklyGoal}
+                onGoalChanged={setWeeklyGoalState}
+                isOnboardingGate
                 colors={c}
-                lang={lang}
-                openedExercises={openedExercises}
-                onExerciseOpen={handleExerciseOpen}
               />
             </AnimatedEntrance>
-          ))}
-
-          {/* ── Botão Concluir (apenas jogador) / Nota de Acompanhamento (pai) ── */}
-          {isParent ? (
-            <AnimatedEntrance delay={500}>
-              <View style={[styles.completeBtnBase, {
-                backgroundColor: withOpacity(c.accentGreen, 0.08),
-                borderWidth: 1,
-                borderColor: withOpacity(c.accentGreen, 0.25),
-              }]}>
-                <Text style={[styles.lockHint, { color: c.textSecondary, marginTop: 0, marginBottom: 10, fontStyle: 'normal' }]}>
-                  {t('treinos_parent_footer_note')}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => router.push('/area-pais' as any)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.completeBtnText, { color: c.accentGreen, fontSize: 15 }]}>
-                    {t('perfil_parent_area')} ›
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </AnimatedEntrance>
           ) : (
-            <AnimatedEntrance delay={500}>
-              {isCompleted ? (
-                <View style={[styles.completeBtnBase, {
-                  backgroundColor: withOpacity(c.accentGreen, 0.12),
-                  borderWidth: 1,
-                  borderColor: withOpacity(c.accentGreen, 0.30),
-                }]}>
-                  <Text style={[styles.completeBtnText, { color: c.accentGreen }]}>
-                    {t('treinos_completed_btn')}
-                  </Text>
-                </View>
-              ) : allPhasesViewed ? (
-                <PressableScale onPress={handleComplete} disabled={completing}>
-                  <LinearGradient
-                    colors={['#00FF87', '#00CC6A']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={[
-                      styles.completeBtnBase,
-                      completing && { opacity: 0.6 },
-                      Platform.OS === 'ios' && {
-                        shadowColor: '#00FF87',
-                        shadowOffset: { width: 0, height: 6 },
-                        shadowOpacity: 0.45,
-                        shadowRadius: 18,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.completeBtnText, { color: '#050810' }]}>
-                      {completing ? t('treinos_saving') : t('treinos_complete_btn')}
-                    </Text>
-                  </LinearGradient>
-                </PressableScale>
+            <>
+              {/* ── Nível + Progresso (apenas jogador) / Banner Pai ─────────── */}
+              {!isParent ? (
+                <AnimatedEntrance delay={80}>
+                  <View style={[styles.levelCard, {
+                    backgroundColor: c.bgCard,
+                    borderColor: withOpacity(accentColor, 0.20),
+                  }]}>
+                    {/* Barra de acento no topo */}
+                    <LinearGradient
+                      colors={[withOpacity(accentColor, 0.75), 'transparent']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.levelAccentBar}
+                    />
+                    <View style={styles.levelRow}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.levelLabel, { color: c.textMuted }]}>
+                          {t('treinos_level_label')}
+                        </Text>
+                        <Text style={[styles.levelName, { color: accentColor }]}>
+                          {i18nText(levelInfo?.label || { pt: nivelAtual, es: nivelAtual, en: nivelAtual }, lang)}
+                        </Text>
+                      </View>
+                      <View style={styles.levelStats}>
+                        <Text style={[styles.levelXP, { color: c.accentYellow }]}>⚡ {xp} XP</Text>
+                        <Text style={[styles.levelCount, { color: c.textSecondary }]}>
+                          {progress.done}/{progress.total} {t('treinos_count_label')}
+                        </Text>
+                      </View>
+                    </View>
+                    <ProgressBar
+                      progress={progress.pct}
+                      color={accentColor}
+                      gradientEnd={c.accentCyan}
+                      height={7}
+                      showLabel
+                    />
+                  </View>
+                </AnimatedEntrance>
               ) : (
-                <View style={[styles.completeBtnBase, {
-                  backgroundColor: 'rgba(255,255,255,0.06)',
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.10)',
-                }]}>
-                  <Text style={[styles.completeBtnText, { color: c.textMuted }]}>
-                    {t('treinos_complete_btn')}
+                <AnimatedEntrance delay={80}>
+                  <TouchableOpacity
+                    onPress={() => router.push('/area-pais' as any)}
+                    activeOpacity={0.8}
+                    style={[styles.levelCard, {
+                      backgroundColor: c.bgCard,
+                      borderColor: withOpacity(c.accentGreen, 0.28),
+                    }]}
+                  >
+                    <View style={styles.levelRow}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.levelLabel, { color: c.accentGreen }]}>
+                          {t('treinos_parent_mode_label')}
+                        </Text>
+                        <Text style={[styles.levelName, { color: c.textPrimary, fontSize: 16 }]}>
+                          {t('treinos_parent_banner')}
+                        </Text>
+                      </View>
+                      <Text style={{ color: c.accentGreen, fontSize: 20, fontWeight: '800' }}>›</Text>
+                    </View>
+                  </TouchableOpacity>
+                </AnimatedEntrance>
+              )}
+
+              {/* ── Meta semanal (compacta) + Dica do técnico (apenas jogador) ── */}
+              {!isParent && (
+                <AnimatedEntrance delay={120}>
+                  <WeeklyGoalCard
+                    userId={uid}
+                    workoutHistory={workoutHistory}
+                    goal={weeklyGoal}
+                    onGoalChanged={setWeeklyGoalState}
+                    colors={c}
+                  />
+                  <CoachTipCard />
+                </AnimatedEntrance>
+              )}
+
+              {/* ── Treino do Dia ───────────────────────────────────────────── */}
+              <AnimatedEntrance delay={160}>
+                <LinearGradient
+                  colors={[withOpacity(accentColor, 0.14), withOpacity(c.bgCard, 0.98)]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 0.7, y: 1 }}
+                  style={[styles.workoutCard, { borderColor: withOpacity(accentColor, 0.28) }]}
+                >
+                  <Text style={[styles.workoutLabel, { color: withOpacity(accentColor, 0.85) }]}>
+                    {t('treinos_today_label')}
                   </Text>
-                </View>
+                  <Text style={[styles.workoutTitle, { color: c.textPrimary }]}>
+                    {i18nText(workout.titulo, lang)}
+                  </Text>
+
+                  {/* Meta pills */}
+                  <View style={styles.workoutMeta}>
+                    <View style={[styles.metaPill, {
+                      backgroundColor: withOpacity(c.accentBlue, 0.12),
+                      borderColor: withOpacity(c.accentBlue, 0.22),
+                    }]}>
+                      <Text style={[styles.metaItem, { color: c.accentBlue }]}>
+                        ⏱ {workout.duracao_minutos} min
+                      </Text>
+                    </View>
+                    {!isParent && (
+                      <View style={[styles.metaPill, {
+                        backgroundColor: withOpacity(c.accentYellow, 0.12),
+                        borderColor: withOpacity(c.accentYellow, 0.22),
+                      }]}>
+                        <Text style={[styles.metaItem, { color: c.accentYellow }]}>
+                          ⚡ +{workout.xp_recompensa} XP
+                        </Text>
+                      </View>
+                    )}
+                    <View style={[styles.metaPill, {
+                      backgroundColor: 'rgba(255,255,255,0.06)',
+                      borderColor: 'rgba(255,255,255,0.10)',
+                    }]}>
+                      <Text style={[styles.metaItem, { color: c.textSecondary }]}>
+                        📍 {workout.local}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Frase de início */}
+                  <View style={[styles.quoteBox, {
+                    backgroundColor: withOpacity(c.bgPrimary, 0.55),
+                    borderLeftColor: withOpacity(accentColor, 0.45),
+                  }]}>
+                    <Text style={[styles.quoteText, { color: c.textSecondary }]}>
+                      "{i18nText(workout.frase_inicio, lang)}"
+                    </Text>
+                  </View>
+
+                  {/* Equipamentos */}
+                  {workout.equipamentos.length > 0 && (
+                    <View style={styles.equipRow}>
+                      <Text style={[styles.equipLabel, { color: c.textMuted }]}>🎒 </Text>
+                      <Text style={[styles.equipText, { color: c.textSecondary }]}>
+                        {workout.equipamentos.join(' · ')}
+                      </Text>
+                    </View>
+                  )}
+                </LinearGradient>
+              </AnimatedEntrance>
+
+              {/* ── Fases ──────────────────────────────────────────────────── */}
+              <Text style={[styles.sectionTitle, { color: c.textMuted }]}>
+                {t('treinos_phases_label')}
+              </Text>
+
+              {workout.fases.map((phase, phaseIdx) => (
+                <AnimatedEntrance key={phaseIdx} delay={240 + phaseIdx * 80}>
+                  <PhaseCard
+                    phase={phase}
+                    index={phaseIdx}
+                    isExpanded={expandedPhase === phaseIdx}
+                    onToggle={() => handleTogglePhase(phaseIdx)}
+                    colors={c}
+                    lang={lang}
+                    openedExercises={openedExercises}
+                    onExerciseOpen={handleExerciseOpen}
+                  />
+                </AnimatedEntrance>
+              ))}
+
+              {/* ── Botão Concluir (apenas jogador) / Nota de Acompanhamento (pai) ── */}
+              {isParent ? (
+                <AnimatedEntrance delay={500}>
+                  <View style={[styles.completeBtnBase, {
+                    backgroundColor: withOpacity(c.accentGreen, 0.08),
+                    borderWidth: 1,
+                    borderColor: withOpacity(c.accentGreen, 0.25),
+                  }]}>
+                    <Text style={[styles.lockHint, { color: c.textSecondary, marginTop: 0, marginBottom: 10, fontStyle: 'normal' }]}>
+                      {t('treinos_parent_footer_note')}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => router.push('/area-pais' as any)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[styles.completeBtnText, { color: c.accentGreen, fontSize: 15 }]}>
+                        {t('perfil_parent_area')} ›
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </AnimatedEntrance>
+              ) : (
+                <AnimatedEntrance delay={500}>
+                  {isCompleted ? (
+                    <View style={[styles.completeBtnBase, {
+                      backgroundColor: withOpacity(c.accentGreen, 0.12),
+                      borderWidth: 1,
+                      borderColor: withOpacity(c.accentGreen, 0.30),
+                    }]}>
+                      <Text style={[styles.completeBtnText, { color: c.accentGreen }]}>
+                        {t('treinos_completed_btn')}
+                      </Text>
+                    </View>
+                  ) : allPhasesViewed ? (
+                    <PressableScale onPress={handleComplete} disabled={completing}>
+                      <LinearGradient
+                        colors={['#00FF87', '#00CC6A']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={[
+                          styles.completeBtnBase,
+                          completing && { opacity: 0.6 },
+                          Platform.OS === 'ios' && {
+                            shadowColor: '#00FF87',
+                            shadowOffset: { width: 0, height: 6 },
+                            shadowOpacity: 0.45,
+                            shadowRadius: 18,
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.completeBtnText, { color: '#050810' }]}>
+                          {completing ? t('treinos_saving') : t('treinos_complete_btn')}
+                        </Text>
+                      </LinearGradient>
+                    </PressableScale>
+                  ) : (
+                    <View style={[styles.completeBtnBase, {
+                      backgroundColor: 'rgba(255,255,255,0.06)',
+                      borderWidth: 1,
+                      borderColor: 'rgba(255,255,255,0.10)',
+                    }]}>
+                      <Text style={[styles.completeBtnText, { color: c.textMuted }]}>
+                        {t('treinos_complete_btn')}
+                      </Text>
+                    </View>
+                  )}
+
+                  {!allPhasesViewed && !isCompleted && (
+                    <Text style={[styles.lockHint, { color: c.textMuted }]}>
+                      {t('treinos_lock_hint')
+                        .replace('%{seen}', String(openedPhases.size))
+                        .replace('%{total}', String(totalPhases))}
+                    </Text>
+                  )}
+                </AnimatedEntrance>
               )}
 
-              {!allPhasesViewed && !isCompleted && (
-                <Text style={[styles.lockHint, { color: c.textMuted }]}>
-                  {t('treinos_lock_hint')
-                    .replace('%{seen}', String(openedPhases.size))
-                    .replace('%{total}', String(totalPhases))}
-                </Text>
+              {/* ── Desafio do dia e Missões (apenas jogador) ────────────────── */}
+              {!isParent && (
+                <AnimatedEntrance delay={540}>
+                  <DailyChallengeCard colors={c} />
+                  <WeeklyMissionsCard />
+                </AnimatedEntrance>
               )}
-            </AnimatedEntrance>
+
+              {/* ── Treino Físico e PRO Workouts ─────────────────────────────── */}
+              <PhysicalWorkouts c={c} />
+
+              <ProWorkouts isPro={isPremium} c={c} />
+            </>
           )}
-
-          {/* ── PRO Workouts ───────────────────────────────────── */}
-          <PhysicalWorkouts c={c} />
-
-          <ProWorkouts isPro={isPremium} c={c} />
 
           <View style={{ height: 40 }} />
         </View>
@@ -1162,60 +983,6 @@ const styles = StyleSheet.create({
 
   readBadge: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   readBadgeTxt: { color: '#000', fontSize: 9, fontWeight: '900' },
-
-  // Daily Challenge Card
-  challengeCard: {
-    borderRadius: 16, padding: 16, backgroundColor: '#0D1529', marginBottom: 10,
-  },
-  challengeCardDone: {
-    borderRadius: 16, padding: 14, backgroundColor: '#0A1F15', marginBottom: 10,
-  },
-  challengePill: {
-    alignSelf: 'flex-start', borderRadius: 20,
-    paddingHorizontal: 10, paddingVertical: 4, marginBottom: 8,
-  },
-  challengeLabel: {
-    fontSize: 10, letterSpacing: 2, textTransform: 'uppercase' as const, marginBottom: 4,
-  },
-  challengeName: { fontSize: 20, fontWeight: 'bold' as const, marginBottom: 10 },
-  challengeSeparator: { height: 1, backgroundColor: '#FFFFFF15', marginBottom: 10 },
-  challengeMeta: { fontSize: 13, marginBottom: 14 },
-  challengeBtn: {
-    backgroundColor: '#00FF87', borderRadius: 12, height: 48,
-    alignItems: 'center' as const, justifyContent: 'center' as const,
-  },
-  challengeBtnText: { color: '#050810', fontWeight: 'bold' as const, fontSize: 15 },
-  challengeDoneRow: { color: '#00FF87', fontWeight: 'bold' as const, fontSize: 16, marginBottom: 4 },
-  challengeDoneXp: { fontSize: 13 },
-
-  // Weekly Goal Card
-  weeklyGoalCard: {
-    borderRadius: 14, padding: 14, backgroundColor: '#0D1529', marginBottom: 10,
-  },
-  weeklyGoalCardDone: {
-    borderRadius: 14, padding: 14, backgroundColor: '#0A1F15', marginBottom: 10,
-    borderWidth: 1, borderColor: '#00FF8730',
-  },
-  weeklyGoalDash: {
-    borderRadius: 14, borderStyle: 'dashed' as const, borderWidth: 1,
-    borderColor: '#FFFFFF25', padding: 14, marginBottom: 10,
-    alignItems: 'center' as const,
-  },
-  weeklyGoalBar: {
-    height: 6, borderRadius: 3, backgroundColor: '#FFFFFF15', overflow: 'hidden' as const,
-  },
-  weeklyGoalBarFill: {
-    height: 6, borderRadius: 3, backgroundColor: '#00FF87',
-  },
-  weeklyGoalPillRow: {
-    flexDirection: 'row' as const, gap: 8, flexWrap: 'wrap' as const, justifyContent: 'center' as const,
-  },
-  weeklyGoalPill: {
-    paddingVertical: 8, paddingHorizontal: 18, borderRadius: 20,
-    backgroundColor: '#FFFFFF12',
-  },
-  weeklyGoalDoneText: { color: '#00FF87', fontWeight: 'bold' as const, fontSize: 16, marginBottom: 4 },
-  weeklyGoalSubText: { fontSize: 12 },
 
   // Birthday Modal
   birthdayOverlay: {

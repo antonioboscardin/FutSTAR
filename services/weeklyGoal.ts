@@ -38,16 +38,16 @@ function notifyGoalListeners(goal: number): void {
 }
 
 async function readCachedGoalSetting(userId?: string | null): Promise<WeeklyGoalSetting> {
-  if (!userId) {
-    return { goal: DEFAULT_WEEKLY_GOAL, isCustom: false };
-  }
   try {
     const raw = await AsyncStorage.getItem(WEEKLY_GOAL_CACHE_KEY);
     if (!raw) return { goal: DEFAULT_WEEKLY_GOAL, isCustom: false };
     const parsed = JSON.parse(raw) as Partial<CachedWeeklyGoal>;
+    const uidMatches = userId
+      ? parsed?.uid === userId || parsed?.uid === '_local'
+      : Boolean(parsed?.uid);
     if (
       parsed &&
-      parsed.uid === userId &&
+      uidMatches &&
       typeof parsed.goal === 'number' &&
       Number.isFinite(parsed.goal) &&
       parsed.goal >= 1
@@ -63,6 +63,12 @@ async function writeCachedGoal(uid: string, goal: number): Promise<void> {
     const payload: CachedWeeklyGoal = { uid, goal: Math.floor(goal) };
     await AsyncStorage.setItem(WEEKLY_GOAL_CACHE_KEY, JSON.stringify(payload));
   } catch {}
+}
+
+export async function getWeeklyGoalSettingFast(
+  userId?: string | null,
+): Promise<WeeklyGoalSetting> {
+  return readCachedGoalSetting(userId);
 }
 
 /**
@@ -104,7 +110,7 @@ export async function fetchWeeklyGoalSetting(
             return { goal: normalized, isCustom: true };
           }
         }
-        return { goal: DEFAULT_WEEKLY_GOAL, isCustom: false };
+        return cached;
       })
       .catch(() => cached);
 
@@ -136,24 +142,37 @@ export async function getWeeklyGoal(userId?: string | null): Promise<number> {
 }
 
 /**
- * Salva a meta semanal (dias por semana) em weekly_goals/{uid} e atualiza o cache ao confirmar.
+ * Salva a meta semanal primeiro no cache local e avisa os ouvintes na hora;
+ * a sincronização em weekly_goals/{uid} vai em segundo plano, sem travar a interface.
  */
-export async function setWeeklyGoal(userId: string, daysPerWeek: number): Promise<boolean> {
-  if (!db || !userId) return false;
-  try {
-    await setDoc(
+export async function setWeeklyGoal(
+  userId: string | null | undefined,
+  daysPerWeek: number,
+): Promise<boolean> {
+  const normalized = Math.floor(daysPerWeek);
+  if (!Number.isFinite(normalized) || normalized < 1 || normalized > 7) {
+    return false;
+  }
+
+  const cacheUid = userId || '_local';
+  await writeCachedGoal(cacheUid, normalized);
+  if (userId) {
+    sharedGoalFetch.invalidate(userId);
+  }
+  notifyGoalListeners(normalized);
+
+  if (db && userId) {
+    setDoc(
       doc(db, 'weekly_goals', userId),
       {
-        daysPerWeek,
+        daysPerWeek: normalized,
         setAt: serverTimestamp(),
       },
       { merge: true },
-    );
-    await writeCachedGoal(userId, daysPerWeek);
-    sharedGoalFetch.invalidate(userId);
-    notifyGoalListeners(Math.floor(daysPerWeek));
-    return true;
-  } catch {
-    return false;
+    ).catch((err) => {
+      console.warn('[WeeklyGoal] background sync failed:', err);
+    });
   }
+
+  return true;
 }

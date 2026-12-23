@@ -208,23 +208,6 @@ export default function WeeklySummaryCard({
             </View>
           )}
 
-          {summary.avgSleepHours !== null && summary.sleepNights > 0 && (
-            <View style={styles.metricRow}>
-              <Text style={[styles.metricLabel, { color: c.textSecondary }]}>
-                🌙 {t('summary_label_sleep')}
-              </Text>
-              <Text style={[styles.metricValue, { color: c.accentBlue }]}>
-                {t(
-                  summary.sleepNights === 1 ? 'summary_value_sleep_one' : 'summary_value_sleep',
-                  {
-                    duration: formatSummarySleepDuration(summary.avgSleepHours),
-                    nights: summary.sleepNights,
-                  },
-                )}
-              </Text>
-            </View>
-          )}
-
           {summary.recordsBroken.length > 0 && (
             <View style={styles.metricRow}>
               <Text style={[styles.metricLabel, { color: c.textSecondary }]}>
