@@ -741,4 +741,6 @@ export default {
   physical_reps_2_min: '2 min',
   physical_reps_1_passagem: '1 passagem',
   physical_rest_1_min: '1 min',
+  treinos_save_error_title: 'Erro',
+  treinos_save_error_msg: 'Não foi possível salvar agora. Verifique sua conexão e tente novamente.',
 };

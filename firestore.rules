@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function dono(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function placarValido() {
+      let d = request.resource.data;
+      return d.nickname is string && d.nickname.size() <= 40
+        && d.name is string && d.name.size() <= 40
+        && d.position is string && d.position.size() <= 40
+        && d.xp is number && d.xp >= 0 && d.xp <= 10000000
+        && d.streak is number && d.streak >= 0 && d.streak <= 10000;
+    }
+    match /leaderboard/{uid} {
+      allow read: if true;
+      allow create: if dono(uid) && placarValido()
+        && request.resource.data.keys().hasOnly(['nickname','name','position','xp','streak','updatedAt']);
+      allow update: if dono(uid) && placarValido()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname','name','position','xp','streak','updatedAt']);
+      allow delete: if false;
+    }
+    match /weekly_goals/{uid} {
+      allow get: if dono(uid);
+      allow create, update: if dono(uid)
+        && request.resource.data.keys().hasOnly(['daysPerWeek','setAt'])
+        && request.resource.data.daysPerWeek is int
+        && request.resource.data.daysPerWeek >= 1
+        && request.resource.data.daysPerWeek <= 7;
+    }
+    match /challenge_completions/{docId} {
+      allow get: if request.auth != null && docId.split('_')[0] == request.auth.uid;
+      allow create: if request.auth != null
+        && docId == request.auth.uid + '_' + request.resource.data.date
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.xp == 50
+        && request.resource.data.keys().hasOnly(['userId','date','challengeId','xp','completedAt']);
+    }
+  }
+}

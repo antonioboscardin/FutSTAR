@@ -87,6 +87,29 @@ export const PREMIUM_BENEFITS = [
 let _isPremium = false;
 let _isInitialized = false;
 let _revenueCatAvailable = false;
+const _listeners = new Set<(isPremium: boolean) => void>();
+
+/**
+ * Assina mudanças no status premium e retorna a função de cancelamento.
+ */
+export function subscribePremium(cb: (isPremium: boolean) => void): () => void {
+  _listeners.add(cb);
+  return () => {
+    _listeners.delete(cb);
+  };
+}
+
+function setPremiumState(next: boolean): void {
+  const changed = _isPremium !== next;
+  _isPremium = next;
+  if (changed) {
+    _listeners.forEach((cb) => {
+      try {
+        cb(next);
+      } catch {}
+    });
+  }
+}
 
 // ============================================================
 // Inicialização
@@ -104,7 +127,7 @@ export async function initPremium(): Promise<void> {
     if (PRO_TEST_ENABLED) {
       const override = await AsyncStorage.getItem(PREMIUM_OVERRIDE_KEY);
       if (override !== null) {
-        _isPremium = override === 'true';
+        setPremiumState(override === 'true');
         _isInitialized = true;
         await cachePremiumStatus(_isPremium);
         return;
@@ -118,7 +141,7 @@ export async function initPremium(): Promise<void> {
   try {
     if (!REVENUECAT_API_KEY) {
       console.warn('[RevenueCat] Key not found — skipping initialization');
-      _isPremium = await getCachedPremiumStatus();
+      setPremiumState(await getCachedPremiumStatus());
       _isInitialized = true;
       return;
     }
@@ -128,13 +151,13 @@ export async function initPremium(): Promise<void> {
 
     // Verificar status do subscriber
     const customerInfo = await Purchases.getCustomerInfo();
-    _isPremium = customerInfo.entitlements.active['premium'] !== undefined;
+    setPremiumState(customerInfo.entitlements.active['premium'] !== undefined);
     await cachePremiumStatus(_isPremium);
   } catch (e) {
     console.log('[Premium] RevenueCat não disponível, usando fallback:', e);
     _revenueCatAvailable = false;
     // Carregar do cache
-    _isPremium = await getCachedPremiumStatus();
+    setPremiumState(await getCachedPremiumStatus());
   }
 
   _isInitialized = true;
@@ -160,7 +183,7 @@ export async function checkPremiumStatus(): Promise<boolean> {
     try {
       const override = await AsyncStorage.getItem(PREMIUM_OVERRIDE_KEY);
       if (override !== null) {
-        _isPremium = override === 'true';
+        setPremiumState(override === 'true');
         return _isPremium;
       }
     } catch {}
@@ -170,13 +193,13 @@ export async function checkPremiumStatus(): Promise<boolean> {
     try {
       const Purchases = require('react-native-purchases').default;
       const customerInfo = await Purchases.getCustomerInfo();
-      _isPremium = customerInfo.entitlements.active['premium'] !== undefined;
+      setPremiumState(customerInfo.entitlements.active['premium'] !== undefined);
       await cachePremiumStatus(_isPremium);
     } catch {
-      _isPremium = await getCachedPremiumStatus();
+      setPremiumState(await getCachedPremiumStatus());
     }
   } else {
-    _isPremium = await getCachedPremiumStatus();
+    setPremiumState(await getCachedPremiumStatus());
   }
 
   return _isPremium;
@@ -218,7 +241,7 @@ export async function purchasePlan(planId: string): Promise<PurchaseResult> {
     }
 
     const { customerInfo } = await Purchases.purchasePackage(pkg);
-    _isPremium = customerInfo.entitlements.active['premium'] !== undefined;
+    setPremiumState(customerInfo.entitlements.active['premium'] !== undefined);
     await cachePremiumStatus(_isPremium);
 
     return { success: _isPremium };
@@ -244,7 +267,7 @@ export async function restorePurchases(): Promise<PurchaseResult> {
   try {
     const Purchases = require('react-native-purchases').default;
     const customerInfo = await Purchases.restorePurchases();
-    _isPremium = customerInfo.entitlements.active['premium'] !== undefined;
+    setPremiumState(customerInfo.entitlements.active['premium'] !== undefined);
     await cachePremiumStatus(_isPremium);
 
     return { success: _isPremium };
@@ -266,10 +289,10 @@ export async function setPremiumOverride(value: boolean | null): Promise<void> {
   if (!PRO_TEST_ENABLED && value !== null) return;
   if (value === null) {
     await AsyncStorage.removeItem(PREMIUM_OVERRIDE_KEY);
-    _isPremium = await getCachedPremiumStatus();
+    setPremiumState(await getCachedPremiumStatus());
   } else {
     await AsyncStorage.setItem(PREMIUM_OVERRIDE_KEY, value.toString());
-    _isPremium = value;
+    setPremiumState(value);
   }
   await cachePremiumStatus(_isPremium);
 }

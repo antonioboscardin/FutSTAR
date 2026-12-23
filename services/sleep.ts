@@ -1,9 +1,7 @@
 // FutStar — Sleep Tracking Service
-// Persistência local via AsyncStorage + sincronização Firestore
+// Persistência local via AsyncStorage
 
-// ── Firestore sleep log (para painel dos pais) ──────────────────────────────
-import { db } from './firebase';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { toLocalDateString, normalizeSleepRecords } from '../utils/sleepDates';
 
 export interface SleepLog {
@@ -13,42 +11,25 @@ export interface SleepLog {
   loggedAt: any;
 }
 
-function todayStr(): string {
-  return toLocalDateString(new Date());
-}
-
-export const logSleep = async (userId: string, hours: number): Promise<void> => {
-  if (!db) return;
-  const date = todayStr();
-  await setDoc(doc(db, 'sleep_logs', `${userId}_${date}`), {
-    userId,
-    date,
-    hours,
-    loggedAt: serverTimestamp(),
-  });
-};
-
-export const getTodaySleepHours = async (userId: string): Promise<number | null> => {
-  if (!db) return null;
-  const date = todayStr();
-  const snap = await getDoc(doc(db, 'sleep_logs', `${userId}_${date}`));
-  return snap.exists() ? (snap.data().hours as number) : null;
-};
-
-export const getWeeklySleepLogs = async (userId: string): Promise<SleepLog[]> => {
-  if (!db) return [];
+export const getWeeklySleepLogs = async (userId?: string | null): Promise<SleepLog[]> => {
+  const records = await loadRecords();
+  const byDate = new Map<string, SleepRecord>();
+  for (const rec of records) {
+    byDate.set(rec.date, rec);
+  }
   const logs: SleepLog[] = [];
   const now = new Date();
   for (let i = 6; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
     const date = toLocalDateString(d);
-    const snap = await getDoc(doc(db, 'sleep_logs', `${userId}_${date}`));
+    const rec = byDate.get(date);
+    const hours = rec ? Math.round((rec.durationMinutes / 60) * 10) / 10 : 0;
     logs.push({
-      userId,
+      userId: userId ?? '',
       date,
-      hours: snap.exists() ? (snap.data().hours as number) : 0,
-      loggedAt: snap.exists() ? snap.data().loggedAt : null,
+      hours,
+      loggedAt: rec ? rec.createdAt : null,
     });
   }
   return logs;
@@ -56,8 +37,6 @@ export const getWeeklySleepLogs = async (userId: string): Promise<SleepLog[]> =>
 // ────────────────────────────────────────────────────────────────────────────
 
 // Persistência de registros de sono via AsyncStorage
-
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const SLEEP_STORAGE_KEY = 'futstar_sleep_records';
 

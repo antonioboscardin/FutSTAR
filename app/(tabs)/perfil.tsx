@@ -33,8 +33,6 @@ import {
   checkReferralReward,
 } from '../../services/referral';
 import { calculateDivision, DIVISION_COLORS } from '../../utils/division';
-import { auth, db } from '../../services/firebase';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
 
 export default function PerfilScreen() {
   const {
@@ -82,17 +80,11 @@ export default function PerfilScreen() {
       const reward = await checkReferralReward();
       setReferralConfirmed(reward.confirmed);
     })();
-    // Load birthDate from Firestore
-    const uid = auth?.currentUser?.uid;
-    if (uid && db) {
-      getDoc(doc(db, 'users', uid)).then(snap => {
-        if (snap.exists()) {
-          const bd = snap.data().birthDate as string | undefined;
-          if (bd) setBirthDate(bd);
-        }
-      }).catch(() => {});
-    }
   }, []);
+
+  useEffect(() => {
+    setBirthDate(profile?.birthDate ?? null);
+  }, [profile?.birthDate]);
 
   const handleToggleNotif = async () => {
     if (!notifSettings) return;
@@ -201,17 +193,8 @@ export default function PerfilScreen() {
       setBdError(t('division_invalid_date'));
       return;
     }
-    const uid = auth?.currentUser?.uid;
-    if (!uid || !db) {
-      await updateProfileField('birthDate', dateStr);
-      setBirthDate(dateStr);
-      setBdEditing(false);
-      setBdDay(''); setBdMonth(''); setBdYear('');
-      return;
-    }
     setBdSaving(true);
     try {
-      await setDoc(doc(db, 'users', uid), { birthDate: dateStr }, { merge: true });
       await updateProfileField('birthDate', dateStr);
       setBirthDate(dateStr);
       setBdEditing(false);

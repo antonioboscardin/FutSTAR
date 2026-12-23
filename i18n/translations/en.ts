@@ -715,4 +715,6 @@ export default {
   physical_reps_2_min: '2 min',
   physical_reps_1_passagem: '1 pass',
   physical_rest_1_min: '1 min',
+  treinos_save_error_title: 'Error',
+  treinos_save_error_msg: 'Could not save right now. Check your connection and try again.',
 };

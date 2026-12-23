@@ -29,7 +29,7 @@ Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router (rotas em `app/`) 
 - Telas grandes (`treinos.tsx` tem 1300+ linhas): novos blocos viram componentes em `components/`.
 
 ## Firestore (coleções em uso)
-`users/{uid}` (birthDate) · `leaderboard/{uid}` · `challenge_completions/{uid_data}` · `weekly_goals/{uid}` · `sleep_logs/{uid_data}`. As regras de segurança ainda não estão versionadas neste repositório.
+`leaderboard/{uid}` · `challenge_completions/{uid_data}` · `weekly_goals/{uid}`. Regras versionadas em `firestore.rules` (referenciadas por `firebase.json`; deploy feito separadamente). As coleções `users` e `sleep_logs` não são mais usadas; nascimento (`birthDate`) e sono ficam só no aparelho.
 
 ## Como trabalhamos
 - Pedidos numerados P### e citados no commit (`feat(P113): ...`).

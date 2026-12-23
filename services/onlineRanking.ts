@@ -13,7 +13,6 @@ import {
 import { db, getOrSignInAnonymously } from './firebase';
 
 const LEADERBOARD_COL = 'leaderboard';
-const USERS_COL = 'users';
 const TOP_N = 50;
 
 export interface OnlinePlayer {
@@ -47,39 +46,6 @@ export function resolvePlayerDisplayName(rawName: unknown, uid?: string | null):
 }
 
 /**
- * Best-effort sync of user profile fields to Firestore users/{uid}.
- */
-export async function syncUserProfileToFirestore(profile: {
-  name?: string | null;
-  age?: number;
-  position?: string;
-  createdAt?: string;
-  userType?: 'player' | 'parent';
-}): Promise<void> {
-  if (!db) return;
-  const uid = await getOrSignInAnonymously();
-  if (!uid) return;
-
-  const displayName = resolvePlayerDisplayName(profile.name, uid);
-  try {
-    await setDoc(
-      doc(db, USERS_COL, uid),
-      {
-        name: displayName,
-        ...(profile.age !== undefined ? { age: profile.age } : {}),
-        ...(profile.position ? { position: profile.position } : {}),
-        ...(profile.createdAt ? { createdAt: profile.createdAt } : {}),
-        ...(profile.userType ? { userType: profile.userType } : {}),
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true },
-    );
-  } catch {
-    // Ignore permission/offline errors; leaderboard collection remains primary
-  }
-}
-
-/**
  * Upserts the real user's score in Firestore.
  * Call this whenever XP, streak, or profile name/position changes.
  */
@@ -105,16 +71,6 @@ export async function uploadMyScore(data: {
     },
     { merge: true },
   );
-
-  try {
-    await setDoc(
-      doc(db, USERS_COL, uid),
-      { name: displayName, position: data.position, updatedAt: serverTimestamp() },
-      { merge: true },
-    );
-  } catch {
-    // Optional mirror write
-  }
 
   return uid;
 }

@@ -8,6 +8,7 @@ import {
   purchasePlan,
   restorePurchases,
   setPremiumOverride,
+  subscribePremium,
   PRO_TEST_ENABLED,
   type PurchaseResult,
 } from '../services/premium';
@@ -38,7 +39,12 @@ export function usePremium(): UsePremiumReturn {
   }, []);
 
   useEffect(() => {
+    setIsPremium(getIsPremium());
+    const unsubscribe = subscribePremium((status) => {
+      setIsPremium(status);
+    });
     refresh();
+    return unsubscribe;
   }, [refresh]);
 
   const purchase = useCallback(async (planId: string): Promise<PurchaseResult> => {

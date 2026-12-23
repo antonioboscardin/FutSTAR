@@ -23,9 +23,15 @@
 //       EXPO_PUBLIC_FIREBASE_APP_ID=1:12345:web:abcde...
 // ──────────────────────────────────────────────────────────────────
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getFirestore, type Firestore } from 'firebase/firestore';
-import { getAuth, signInAnonymously, type Auth } from 'firebase/auth';
+import * as firebaseAuth from 'firebase/auth';
+import { getAuth, initializeAuth, signInAnonymously, type Auth } from 'firebase/auth';
+
+const { getReactNativePersistence } = firebaseAuth as unknown as {
+  getReactNativePersistence: (s: typeof AsyncStorage) => firebaseAuth.Persistence;
+};
 
 const apiKey = process.env.EXPO_PUBLIC_FIREBASE_API_KEY ?? '';
 const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID ?? '';
@@ -49,7 +55,11 @@ if (hasValidConfig) {
   try {
     app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
     db = getFirestore(app);
-    auth = getAuth(app);
+    try {
+      auth = initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
+    } catch {
+      auth = getAuth(app);
+    }
   } catch (err) {
     console.warn('[FutStar] Firebase init failed:', err);
   }

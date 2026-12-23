@@ -5,7 +5,7 @@ import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   Pressable, Platform, Image, ActivityIndicator,
-  Modal, Dimensions,
+  Modal, Dimensions, Alert,
   Animated as RNAnimated, Easing,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,11 +24,12 @@ import {
   i18nText, getPhaseIcon, getPhaseColor,
   WORKOUT_LEVELS, LEVEL_ORDER, DAY_LABELS,
 } from '../../data/workoutsData';
-import { logSleep, getTodaySleepHours } from '../../services/sleep';
-import { auth, db } from '../../services/firebase';
+import { db } from '../../services/firebase';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { calculateDivision, DIVISION_COLORS } from '../../utils/division';
 import { getWeeklyStreak } from '../../utils/weeklyStreak';
+import { toLocalDateString } from '../../utils/sleepDates';
+import { useUid } from '../../hooks/useUid';
 import { fetchWeeklyGoalSetting, setWeeklyGoal, DEFAULT_WEEKLY_GOAL } from '../../services/weeklyGoal';
 import { format } from 'date-fns';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -43,140 +44,6 @@ import StreakFlame from '../../components/StreakFlame';
 import AnimatedEntrance from '../../components/AnimatedEntrance';
 
 type Lang = 'pt' | 'es' | 'en';
-
-// ── SleepCard ──────────────────────────────────────────────────────────────
-const SLEEP_HOURS = [4, 5, 6, 7, 8, 9, 10, 11, 12];
-
-function sleepPillColor(hours: number): { bg: string; text: string } {
-  if (hours >= 8) return { bg: '#00FF87', text: '#050810' };
-  if (hours >= 6) return { bg: '#F59E0B', text: '#fff' };
-  return { bg: '#FF6B6B', text: '#fff' };
-}
-
-function SleepCard({
-  userId,
-  c,
-}: {
-  userId: string;
-  c: any;
-}) {
-  const [loading, setLoading] = useState(true);
-  const [logged, setLogged] = useState<number | null>(null);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    getTodaySleepHours(userId)
-      .then(h => setLogged(h))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [userId]);
-
-  const handleSave = useCallback(async () => {
-    if (selected === null) return;
-    setSaving(true);
-    try {
-      await logSleep(userId, selected);
-      setLogged(selected);
-    } catch {}
-    setSaving(false);
-  }, [userId, selected]);
-
-  if (loading) {
-    return (
-      <View style={styles.sleepCardCompact}>
-        <ActivityIndicator size="small" color={c.textMuted} />
-      </View>
-    );
-  }
-
-  // Versão compacta — já registrou hoje
-  if (logged !== null) {
-    const pill = sleepPillColor(logged);
-    return (
-      <View style={styles.sleepCardCompact}>
-        <Text style={{ fontSize: 16 }}>🌙</Text>
-        <Text style={[styles.sleepLoggedHours, { color: pill.bg }]}>
-          {logged}{t('sleep_hours_unit')}
-        </Text>
-        <Text style={[styles.sleepLoggedLabel, { color: c.textMuted }]}>
-          {t('sleep_card_logged')}
-        </Text>
-      </View>
-    );
-  }
-
-  // Versão completa — seletor de horas
-  return (
-    <View style={[styles.sleepCard, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
-      <View style={styles.sleepCardHeader}>
-        <Text style={{ fontSize: 22 }}>🌙</Text>
-        <View style={{ flex: 1, marginLeft: 10 }}>
-          <Text style={[styles.sleepCardTitle, { color: c.textPrimary }]}>
-            {t('sleep_card_title')}
-          </Text>
-          <Text style={[styles.sleepCardSubtitle, { color: c.textMuted }]}>
-            {t('sleep_card_subtitle')}
-          </Text>
-        </View>
-      </View>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.sleepPills}
-      >
-        {SLEEP_HOURS.map(h => {
-          const isSelected = selected === h;
-          const pill = sleepPillColor(h);
-          return (
-            <TouchableOpacity
-              key={h}
-              style={[
-                styles.sleepPill,
-                {
-                  backgroundColor: isSelected ? pill.bg : c.bgElevated,
-                  borderColor: isSelected ? pill.bg : 'transparent',
-                },
-              ]}
-              onPress={() => setSelected(h)}
-              activeOpacity={0.75}
-            >
-              <Text style={[
-                styles.sleepPillText,
-                { color: isSelected ? pill.text : c.textMuted },
-              ]}>
-                {h}{t('sleep_hours_unit')}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
-
-      <TouchableOpacity
-        style={[
-          styles.sleepSaveBtn,
-          {
-            backgroundColor: selected !== null ? '#00FF87' : c.bgElevated,
-            opacity: selected !== null ? 1 : 0.5,
-          },
-        ]}
-        onPress={handleSave}
-        disabled={selected === null || saving}
-        activeOpacity={0.8}
-      >
-        {saving ? (
-          <ActivityIndicator size="small" color="#050810" />
-        ) : (
-          <Text style={[styles.sleepSaveBtnText, { color: selected !== null ? '#050810' : c.textMuted }]}>
-            {t('sleep_card_save')}
-          </Text>
-        )}
-      </TouchableOpacity>
-    </View>
-  );
-}
-// ────────────────────────────────────────────────────────────────────────────
 
 // ── DailyChallenge ──────────────────────────────────────────────────────────
 const CHALLENGES = [
@@ -212,9 +79,10 @@ const CHALLENGES = [
   { id: 'c30', name: 'Finalização de Cabeça', durationMin: 15, difficulty: 2 as const, xp: 50 },
 ];
 
-function getDayOfYear(): number {
-  const now = new Date();
-  return Math.floor((Date.now() - Date.UTC(now.getUTCFullYear(), 0, 0)) / 86400000);
+function getDayOfYear(now = new Date()): number {
+  const start = new Date(now.getFullYear(), 0, 0);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((today.getTime() - start.getTime()) / 86400000);
 }
 
 function DailyChallenge({ userId, c }: { userId: string; c: any }) {
@@ -223,7 +91,7 @@ function DailyChallenge({ userId, c }: { userId: string; c: any }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toLocalDateString(new Date());
   const docId = `${userId}_${todayStr}`;
 
   useEffect(() => {
@@ -238,7 +106,11 @@ function DailyChallenge({ userId, c }: { userId: string; c: any }) {
   }, [docId]);
 
   const handleAccept = useCallback(async () => {
-    if (!db || saving || done) return;
+    if (saving || done) return;
+    if (!db) {
+      Alert.alert(t('treinos_save_error_title'), t('treinos_save_error_msg'));
+      return;
+    }
     setSaving(true);
     try {
       await setDoc(doc(db, 'challenge_completions', docId), {
@@ -249,8 +121,11 @@ function DailyChallenge({ userId, c }: { userId: string; c: any }) {
         completedAt: serverTimestamp(),
       });
       setDone(true);
-    } catch {}
-    setSaving(false);
+    } catch {
+      Alert.alert(t('treinos_save_error_title'), t('treinos_save_error_msg'));
+    } finally {
+      setSaving(false);
+    }
   }, [saving, done, docId, userId, todayStr, challenge.id]);
 
   const pillColor = challenge.difficulty === 1 ? '#00FF87' : challenge.difficulty === 2 ? '#F59E0B' : '#FF6B6B';
@@ -406,9 +281,14 @@ function WeeklyGoalCard({ userId, workoutHistory, c }: {
       if (saved) {
         setGoal(n);
         setEditing(false);
+      } else {
+        Alert.alert(t('treinos_save_error_title'), t('treinos_save_error_msg'));
       }
-    } catch {}
-    setSaving(false);
+    } catch {
+      Alert.alert(t('treinos_save_error_title'), t('treinos_save_error_msg'));
+    } finally {
+      setSaving(false);
+    }
   }, [saving, userId]);
 
   if (loading) return null;
@@ -534,6 +414,7 @@ export default function TreinosScreen() {
   const lang = (getCurrentLocale() || 'pt') as Lang;
   const { isPremium } = usePremium();
   const isParent = profile?.userType === 'parent';
+  const uid = useUid();
 
   const workout = getCurrentWorkout();
   const progress = getWorkoutProgress();
@@ -751,25 +632,18 @@ export default function TreinosScreen() {
             </AnimatedEntrance>
           )}
 
-          {/* ── Sleep Card ──────────────────────────────────────────────── */}
-          {!isParent && auth?.currentUser?.uid && (
-            <AnimatedEntrance delay={120}>
-              <SleepCard userId={auth.currentUser.uid} c={c} />
-            </AnimatedEntrance>
-          )}
-
           {/* ── Daily Challenge ──────────────────────────────────────────── */}
-          {!isParent && auth?.currentUser?.uid && (
+          {!isParent && uid && (
             <AnimatedEntrance delay={140}>
-              <DailyChallenge userId={auth.currentUser.uid} c={c} />
+              <DailyChallenge userId={uid} c={c} />
             </AnimatedEntrance>
           )}
 
           {/* ── Weekly Goal ───────────────────────────────────────────────── */}
-          {!isParent && auth?.currentUser?.uid && (
+          {!isParent && uid && (
             <AnimatedEntrance delay={150}>
               <CoachTipCard />
-              <WeeklyGoalCard userId={auth.currentUser.uid} workoutHistory={workoutHistory} c={c} />
+              <WeeklyGoalCard userId={uid} workoutHistory={workoutHistory} c={c} />
               <WeeklyMissionsCard />
             </AnimatedEntrance>
           )}
@@ -1288,34 +1162,6 @@ const styles = StyleSheet.create({
 
   readBadge: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   readBadgeTxt: { color: '#000', fontSize: 9, fontWeight: '900' },
-
-  // Sleep Card
-  sleepCard: {
-    borderRadius: 16, borderWidth: 1,
-    padding: 16, marginBottom: 10,
-    shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  sleepCardCompact: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingVertical: 6, paddingHorizontal: 2, marginBottom: 6,
-  },
-  sleepCardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  sleepCardTitle: { fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },
-  sleepCardSubtitle: { fontSize: 12, marginTop: 2 },
-  sleepPills: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
-  sleepPill: {
-    paddingHorizontal: 16, paddingVertical: 8,
-    borderRadius: 20, borderWidth: 1.5,
-  },
-  sleepPillText: { fontSize: 14, fontWeight: '700' },
-  sleepSaveBtn: {
-    marginTop: 12, borderRadius: 12,
-    paddingVertical: 12, alignItems: 'center',
-  },
-  sleepSaveBtnText: { fontSize: 14, fontWeight: '800', letterSpacing: 0.2 },
-  sleepLoggedHours: { fontSize: 15, fontWeight: '900' },
-  sleepLoggedLabel: { fontSize: 12 },
 
   // Daily Challenge Card
   challengeCard: {

@@ -27,7 +27,6 @@ import {
   registerReferral,
   saveReferralCode,
 } from '../services/referral';
-import { syncUserProfileToFirestore } from '../services/onlineRanking';
 
 const AGES = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 
@@ -102,14 +101,6 @@ export default function CadastroScreen() {
       };
 
       await saveProfile(profile);
-
-      // Sync real player/parent profile to Firestore (non-blocking)
-      syncUserProfileToFirestore({
-        name: profile.name,
-        age: profile.age,
-        createdAt: profile.createdAt,
-        userType,
-      }).catch(() => {});
 
       // Generate referral code for this new user
       await saveReferralCode();

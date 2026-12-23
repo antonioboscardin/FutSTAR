@@ -26,7 +26,7 @@ import { TestIds } from 'react-native-google-mobile-ads';
 import ChildSafeBanner from '../components/ChildSafeBanner';
 import WeeklySummaryCard from '../components/WeeklySummaryCard';
 import { USE_TEST_ADS } from '../services/ads';
-import { auth } from '../services/firebase';
+import { useUid } from '../hooks/useUid';
 import { getWeeklyGoal, DEFAULT_WEEKLY_GOAL } from '../services/weeklyGoal';
 import { getWeeklyStreak } from '../utils/weeklyStreak';
 import { getUsualTrainingHour } from '../utils/coachTip';
@@ -42,6 +42,7 @@ export default function AreaPaisScreen() {
     updateProfileField, workoutHistory,
   } = useAppContext();
   const c = theme.colors;
+  const uid = useUid();
 
   const [stage, setStage] = useState<Stage>('auth');
   const [parentAccess, setParentAccess] = useState<ParentAccess | null>(null);
@@ -72,13 +73,12 @@ export default function AreaPaisScreen() {
     getNotifSettings().then(setNotifSettings);
     getWeeklySleep().then(setWeeklySleep);
     getWeeklyUsageReport().then(setUsageReport);
-    // Firestore sleep logs e meta semanal (painel dos pais)
-    const uid = auth?.currentUser?.uid;
-    getWeeklyGoal(uid).then(setWeeklyGoal).catch(() => {});
-    if (uid) {
-      getWeeklySleepLogs(uid).then(setSleepLogs).catch(() => {});
-    }
+    getWeeklySleepLogs().then(setSleepLogs).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    getWeeklyGoal(uid).then(setWeeklyGoal).catch(() => {});
+  }, [uid]);
 
   const hasPin = !!parentSettings?.pin;
 

@@ -29,7 +29,7 @@ import {
   type PositionKey,
 } from '../data/positions';
 import { t } from '../i18n';
-import { syncUserProfileToFirestore, uploadMyScore } from '../services/onlineRanking';
+import { uploadMyScore } from '../services/onlineRanking';
 import BackButton from '../components/BackButton';
 
 const { width } = Dimensions.get('window');
@@ -92,12 +92,6 @@ export default function QuizPosicaoScreen() {
       });
 
       const posLabel = POSITIONS[selectedPosition]?.label || selectedPosition;
-      syncUserProfileToFirestore({
-        name: profile.name,
-        age: profile.age,
-        position: posLabel,
-        createdAt: profile.createdAt,
-      }).catch(() => {});
       uploadMyScore({
         nickname: profile.name,
         position: posLabel,

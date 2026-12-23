@@ -13,7 +13,7 @@ import { useAppContext } from '../store/progress';
 import { POSITIONS, type PositionKey } from '../data/positions';
 import { withOpacity } from '../constants/theme';
 import { t } from '../i18n';
-import { syncUserProfileToFirestore, uploadMyScore } from '../services/onlineRanking';
+import { uploadMyScore } from '../services/onlineRanking';
 import BackButton from '../components/BackButton';
 
 const POSITION_KEYS = Object.keys(POSITIONS) as PositionKey[];
@@ -64,10 +64,7 @@ export default function EditPerfilScreen() {
       }
       const trimmedName = name.trim();
       const posLabel = POSITIONS[position]?.label || position;
-      if (isParent) {
-        syncUserProfileToFirestore({ name: trimmedName, userType: 'parent' }).catch(() => {});
-      } else {
-        syncUserProfileToFirestore({ name: trimmedName, position: posLabel, userType: 'player' }).catch(() => {});
+      if (!isParent) {
         uploadMyScore({ nickname: trimmedName, position: posLabel, xp, streak }).catch(() => {});
       }
       router.back();
