@@ -1,5 +1,5 @@
-// FutStar — Serviço de Notificações v2
-// Lembrete diário de treino + lembrete extra opcional da meta semanal
+// FutStar — Serviço de Notificações
+// Lembrete diário de treino no horário escolhido pelos pais
 
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -8,21 +8,19 @@ import { t } from '../i18n';
 
 const SETTINGS_KEY = 'futstar_notif_settings_v1';
 const CHANNEL_ID = 'futstar_default';
-const CURRENT_DEFAULTS_VERSION = 2;
+const CURRENT_DEFAULTS_VERSION = 3;
 
 export interface NotifSettings {
   enabled: boolean;
   reminderHour: number;
   reminderMinute: number;
-  streakAlertEnabled: boolean;
   defaultsVersion?: number;
 }
 
-const DEFAULT_SETTINGS: NotifSettings = {
+export const DEFAULT_NOTIF_SETTINGS: NotifSettings = {
   enabled: true,
   reminderHour: 17,
   reminderMinute: 0,
-  streakAlertEnabled: false,
   defaultsVersion: CURRENT_DEFAULTS_VERSION,
 };
 
@@ -59,27 +57,41 @@ export async function getNotifSettings(): Promise<NotifSettings> {
   try {
     const raw = await AsyncStorage.getItem(SETTINGS_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<NotifSettings>;
-      if (parsed.defaultsVersion !== CURRENT_DEFAULTS_VERSION) {
-        const migrated: NotifSettings = {
-          ...DEFAULT_SETTINGS,
-          ...parsed,
-          streakAlertEnabled: false,
-          defaultsVersion: CURRENT_DEFAULTS_VERSION,
-        };
-        await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(migrated)).catch(() => {});
-        return migrated;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const hasLegacyVersion = parsed.defaultsVersion !== CURRENT_DEFAULTS_VERSION;
+      const hadStreakAlert = 'streakAlertEnabled' in parsed;
+
+      const clean: NotifSettings = {
+        enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : DEFAULT_NOTIF_SETTINGS.enabled,
+        reminderHour:
+          typeof parsed.reminderHour === 'number' && Number.isFinite(parsed.reminderHour)
+            ? parsed.reminderHour
+            : DEFAULT_NOTIF_SETTINGS.reminderHour,
+        reminderMinute:
+          typeof parsed.reminderMinute === 'number' && Number.isFinite(parsed.reminderMinute)
+            ? parsed.reminderMinute
+            : DEFAULT_NOTIF_SETTINGS.reminderMinute,
+        defaultsVersion: CURRENT_DEFAULTS_VERSION,
+      };
+
+      if (hasLegacyVersion || hadStreakAlert) {
+        await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(clean)).catch(() => {});
+        // Garante cancelamento do antigo lembrete noturno das 20h
+        scheduleAllNotifications(clean).catch(() => {});
       }
-      return { ...DEFAULT_SETTINGS, ...parsed };
+
+      return clean;
     }
   } catch {}
-  return { ...DEFAULT_SETTINGS };
+  return { ...DEFAULT_NOTIF_SETTINGS };
 }
 
 export async function saveNotifSettings(settings: NotifSettings): Promise<void> {
   try {
     const next: NotifSettings = {
-      ...settings,
+      enabled: settings.enabled,
+      reminderHour: settings.reminderHour,
+      reminderMinute: settings.reminderMinute,
       defaultsVersion: CURRENT_DEFAULTS_VERSION,
     };
     await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
@@ -114,35 +126,6 @@ export async function scheduleAllNotifications(
   const granted = await requestNotifPermission();
   if (!granted) return;
 
-  await ensureAndroidChannel();
-
-  // Lembrete diário
-  await scheduleDailyReminder(s.reminderHour, s.reminderMinute);
-
-  // Lembrete extra às 20h (se ativado)
-  if (s.streakAlertEnabled) {
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: t('notif_streak_title'),
-        body: t('notif_streak_body'),
-        sound: 'default',
-        ...(Platform.OS === 'android' && { channelId: CHANNEL_ID }),
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: 20,
-        minute: 0,
-      },
-    });
-  }
-}
-
-export async function cancelTodayStreakAlert(): Promise<void> {
-  if (Platform.OS === 'web') return;
-  // Cancela todas e reagenda apenas o lembrete diário
-  const s = await getNotifSettings();
-  if (!s.enabled) return;
-  await Notifications.cancelAllScheduledNotificationsAsync();
   await ensureAndroidChannel();
   await scheduleDailyReminder(s.reminderHour, s.reminderMinute);
 }

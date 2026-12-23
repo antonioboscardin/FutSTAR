@@ -1,24 +1,27 @@
-// FutStar — Tela Área dos Pais (Completa v2)
-// PIN de acesso (4 dígitos) OU código de 6 dígitos
-// Dashboard com relatório de uso real, controles parentais
-// Protegida por PIN + código de acesso
+// FutStar — Tela Área dos Pais
+// Protegida por PIN de 4 dígitos + recuperação por código de 6 dígitos (oculto antes da autenticação)
+// Notificações com seletor de horário nativo, Técnico Virtual e controles parentais
 
 import { useState, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView,
-  TouchableOpacity, TextInput, Alert, Switch,
+  View, Text, StyleSheet, ScrollView, ActivityIndicator,
+  TouchableOpacity, TextInput, Alert, Switch, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useAppContext } from '../store/progress';
 import { PHASES } from '../data/phases';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { withOpacity } from '../constants/theme';
 import ProgressBar from '../components/ProgressBar';
 import BackButton from '../components/BackButton';
+import PinSetupView from '../components/PinSetupView';
 import { getOrCreateParentCode, regenerateParentCode, type ParentAccess } from '../services/parentAccess';
 import {
-  getParentSettings, saveParentSettings, verifyPin, setPin, clearPin,
-  type ParentSettings, TIME_LIMIT_OPTIONS,
+  getParentSettings, saveParentSettings, verifyPin, clearPin,
+  getParentAuthLockout, recordParentAuthFailure, resetParentAuthLockout,
+  PIN_MAX_ATTEMPTS, type ParentSettings, TIME_LIMIT_OPTIONS,
 } from '../services/parentSettings';
 import { getWeeklySleep, formatDuration, getWeeklySleepLogs, type WeeklySleep, type SleepLog } from '../services/sleep';
 import { getWeeklyUsageReport, type DailyUsage } from '../services/usageTracking';
@@ -30,29 +33,39 @@ import { useUid } from '../hooks/useUid';
 import { getWeeklyGoal, DEFAULT_WEEKLY_GOAL } from '../services/weeklyGoal';
 import { getWeeklyStreak } from '../utils/weeklyStreak';
 import { getUsualTrainingHour } from '../utils/coachTip';
-import { getNotifSettings, saveNotifSettings, type NotifSettings } from '../services/notifications';
+import {
+  DEFAULT_NOTIF_SETTINGS, getNotifSettings, saveNotifSettings,
+  requestNotifPermission, type NotifSettings,
+} from '../services/notifications';
 import { t } from '../i18n';
 
-type Stage = 'auth' | 'code-entry' | 'pin-entry' | 'dashboard' | 'pin-setup';
+type Stage = 'loading' | 'pin-entry' | 'recovery-code' | 'pin-setup' | 'dashboard';
+
+function formatTimeHHMM(hour: number, minute: number): string {
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
 
 export default function AreaPaisScreen() {
+  const router = useRouter();
   const {
     theme, profile, xp, streak, playerLevel, levelProgress,
     getTotalProgress, getPhaseProgress, unlockedAchievements,
-    updateProfileField, workoutHistory,
+    workoutHistory,
   } = useAppContext();
   const c = theme.colors;
   const uid = useUid();
 
-  const [stage, setStage] = useState<Stage>('auth');
+  const [stage, setStage] = useState<Stage>('loading');
+  const [pinSetupFromDashboard, setPinSetupFromDashboard] = useState(false);
   const [parentAccess, setParentAccess] = useState<ParentAccess | null>(null);
   const [enteredCode, setEnteredCode] = useState('');
   const [enteredPin, setEnteredPin] = useState('');
-  const [newPin, setNewPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
+  const [lockoutUntilMs, setLockoutUntilMs] = useState(0);
+  const [lockoutSec, setLockoutSec] = useState(0);
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [parentSettings, setParentSettings] = useState<ParentSettings | null>(null);
   const [notifSettings, setNotifSettings] = useState<NotifSettings | null>(null);
+  const [showTimePicker, setShowTimePicker] = useState(false);
   const [weeklySleep, setWeeklySleep] = useState<WeeklySleep | null>(null);
   const [sleepLogs, setSleepLogs] = useState<SleepLog[]>([]);
   const [weeklyGoal, setWeeklyGoal] = useState<number>(DEFAULT_WEEKLY_GOAL);
@@ -68,8 +81,17 @@ export default function AreaPaisScreen() {
   };
 
   useEffect(() => {
-    getOrCreateParentCode().then(setParentAccess);
-    getParentSettings().then(setParentSettings);
+    Promise.all([
+      getOrCreateParentCode(),
+      getParentSettings(),
+      getParentAuthLockout(),
+    ]).then(([access, settings, lock]) => {
+      setParentAccess(access);
+      setParentSettings(settings);
+      setLockoutUntilMs(lock.lockedUntilMs);
+      setStage(settings.pin ? 'pin-entry' : 'pin-setup');
+    });
+
     getNotifSettings().then(setNotifSettings);
     getWeeklySleep().then(setWeeklySleep);
     getWeeklyUsageReport().then(setUsageReport);
@@ -80,25 +102,61 @@ export default function AreaPaisScreen() {
     getWeeklyGoal(uid).then(setWeeklyGoal).catch(() => {});
   }, [uid]);
 
+  useEffect(() => {
+    if (lockoutUntilMs <= Date.now()) {
+      setLockoutSec(0);
+      return;
+    }
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((lockoutUntilMs - Date.now()) / 1000));
+      setLockoutSec(left);
+      if (left === 0) setLockoutUntilMs(0);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [lockoutUntilMs]);
+
+  const isLockedOut = lockoutSec > 0;
   const hasPin = !!parentSettings?.pin;
 
-  const handleVerifyCode = () => {
-    if (enteredCode === parentAccess?.code) {
-      setStage('dashboard');
-      setEnteredCode('');
+  const handleAuthFailure = async (wrongTitle: string, wrongFallbackMsg: string) => {
+    const nextLock = await recordParentAuthFailure();
+    if (nextLock.lockedUntilMs > Date.now()) {
+      setLockoutUntilMs(nextLock.lockedUntilMs);
+      const secs = Math.max(1, Math.ceil((nextLock.lockedUntilMs - Date.now()) / 1000));
+      Alert.alert(t('pais_lockout_title'), t('pais_lockout_msg', { seconds: secs }));
     } else {
-      Alert.alert(t('pais_wrong_code'), t('pais_ask_code'));
+      const remaining = Math.max(1, PIN_MAX_ATTEMPTS - nextLock.failedAttempts);
+      Alert.alert(wrongTitle, `${wrongFallbackMsg}\n${t('pais_attempts_left', { count: remaining })}`);
     }
   };
 
   const handleVerifyPin = async () => {
+    if (isLockedOut) return;
     const valid = await verifyPin(enteredPin);
     if (valid) {
+      await resetParentAuthLockout();
+      setLockoutUntilMs(0);
+      setEnteredPin('');
       setStage('dashboard');
-      setEnteredPin('');
     } else {
-      Alert.alert(t('pais_wrong_pin'), t('pais_wrong_pin_msg'));
       setEnteredPin('');
+      await handleAuthFailure(t('pais_wrong_pin'), t('pais_wrong_pin_msg'));
+    }
+  };
+
+  const handleVerifyCode = async () => {
+    if (isLockedOut) return;
+    if (enteredCode === parentAccess?.code) {
+      await resetParentAuthLockout();
+      setLockoutUntilMs(0);
+      setEnteredCode('');
+      setPinSetupFromDashboard(false);
+      setStage('pin-setup');
+    } else {
+      setEnteredCode('');
+      await handleAuthFailure(t('pais_wrong_code'), t('pais_recovery_wrong_msg'));
     }
   };
 
@@ -106,16 +164,6 @@ export default function AreaPaisScreen() {
     const newAccess = await regenerateParentCode();
     setParentAccess(newAccess);
     Alert.alert(t('pais_new_code'), `${t('pais_new_code_msg')}: ${newAccess.code}`);
-  };
-
-  const handleToggleKidsLock = async () => {
-    if (!parentSettings) return;
-    const updated = { ...parentSettings, kidsModeLocked: !parentSettings.kidsModeLocked };
-    setParentSettings(updated);
-    await saveParentSettings(updated);
-    if (updated.kidsModeLocked && profile) {
-      await updateProfileField('themeOverride', 'kids');
-    }
   };
 
   const handleToggleCoach = async () => {
@@ -134,6 +182,38 @@ export default function AreaPaisScreen() {
     Alert.alert(t('coach_parent_title'), t('coach_parent_time_saved'));
   };
 
+  const handleToggleNotif = async () => {
+    const base = notifSettings ?? DEFAULT_NOTIF_SETTINGS;
+    const newEnabled = !base.enabled;
+    if (newEnabled) {
+      const ok = await requestNotifPermission();
+      if (!ok) {
+        Alert.alert(t('pais_notif_denied_title'), t('pais_notif_denied_msg'));
+        return;
+      }
+    } else {
+      setShowTimePicker(false);
+    }
+    const updated: NotifSettings = { ...base, enabled: newEnabled };
+    setNotifSettings(updated);
+    await saveNotifSettings(updated);
+  };
+
+  const handleTimePickerChange = async (event: DateTimePickerEvent, selectedDate?: Date) => {
+    if (Platform.OS === 'android') {
+      setShowTimePicker(false);
+    }
+    if (event.type === 'dismissed' || !selectedDate) {
+      return;
+    }
+    const base = notifSettings ?? DEFAULT_NOTIF_SETTINGS;
+    const hour = selectedDate.getHours();
+    const minute = selectedDate.getMinutes();
+    const updated: NotifSettings = { ...base, reminderHour: hour, reminderMinute: minute };
+    setNotifSettings(updated);
+    await saveNotifSettings(updated);
+  };
+
   const handleCycleTimeLimit = async () => {
     if (!parentSettings) return;
     const currentIdx = TIME_LIMIT_OPTIONS.findIndex(
@@ -146,24 +226,6 @@ export default function AreaPaisScreen() {
     };
     setParentSettings(updated);
     await saveParentSettings(updated);
-  };
-
-  const handleSetupPin = async () => {
-    if (newPin.length !== 4) {
-      Alert.alert(t('pais_pin_error'), t('pais_pin_4_digits'));
-      return;
-    }
-    if (newPin !== confirmPin) {
-      Alert.alert(t('pais_pin_error'), t('pais_pin_mismatch'));
-      return;
-    }
-    await setPin(newPin);
-    const updated = await getParentSettings();
-    setParentSettings(updated);
-    setNewPin('');
-    setConfirmPin('');
-    setStage('dashboard');
-    Alert.alert(t('pais_pin_set'), t('pais_pin_set_msg'));
   };
 
   const handleRemovePin = () => {
@@ -185,6 +247,28 @@ export default function AreaPaisScreen() {
     );
   };
 
+  const handlePinAction = () => {
+    Alert.alert(
+      t('pais_pin_manage_title'),
+      t('pais_pin_manage_msg'),
+      [
+        { text: t('cancel'), style: 'cancel' },
+        {
+          text: t('pais_pin_change_action'),
+          onPress: () => {
+            setPinSetupFromDashboard(true);
+            setStage('pin-setup');
+          },
+        },
+        {
+          text: t('pais_pin_remove_action'),
+          style: 'destructive',
+          onPress: handleRemovePin,
+        },
+      ]
+    );
+  };
+
   const total = getTotalProgress();
   const totalPct = total.total > 0 ? Math.round((total.done / total.total) * 100) : 0;
 
@@ -199,106 +283,50 @@ export default function AreaPaisScreen() {
     return m > 0 ? `${h}h${m.toString().padStart(2, '0')}` : `${h}h`;
   };
 
-  // ---- Tela: Autenticação (código ou PIN) ----
-  if (stage === 'auth') {
+  // ---- Carregamento inicial ----
+  if (stage === 'loading') {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.content}>
-            <BackButton style={styles.backBtn} />
-
-            <View style={styles.header}>
-              <Text style={styles.headerEmoji}>👨‍👩‍👦</Text>
-              <Text style={[styles.headerTitle, { color: c.textPrimary }]}>{t('pais_title')}</Text>
-              <Text style={[styles.headerSub, { color: c.textSecondary }]}>
-                {t('pais_show_code')}
-              </Text>
-            </View>
-
-            <View style={[styles.codeCard, { backgroundColor: c.bgCard, borderColor: withOpacity(c.accentGreen, 0.2) }]}>
-              <Text style={[styles.codeLabel, { color: c.textMuted }]}>{t('pais_access_code')}</Text>
-              <Text style={[styles.codeNumber, { color: c.accentGreen }]}>
-                {parentAccess?.code || '------'}
-              </Text>
-              <Text style={[styles.codeSub, { color: c.textSecondary }]}>
-                {t('pais_code_explain')}
-              </Text>
-            </View>
-
-            {/* Enter with PIN (if configured) */}
-            {hasPin && (
-              <TouchableOpacity
-                onPress={() => setStage('pin-entry')}
-                style={[styles.enterBtn, {
-                  backgroundColor: withOpacity(c.accentPurple, 0.08),
-                  borderColor: withOpacity(c.accentPurple, 0.2),
-                }]}
-              >
-                <Text style={[styles.enterBtnText, { color: c.accentPurple }]}>
-                  🔐 {t('pais_enter_pin')}
-                </Text>
-              </TouchableOpacity>
-            )}
-
-            {/* Enter with code */}
-            <TouchableOpacity
-              onPress={() => setStage('code-entry')}
-              style={[styles.enterBtn, {
-                backgroundColor: withOpacity(c.accentGreen, 0.08),
-                borderColor: withOpacity(c.accentGreen, 0.2),
-              }]}
-            >
-              <Text style={[styles.enterBtnText, { color: c.accentGreen }]}>{t('pais_enter_code')}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity onPress={handleRegenerate} style={styles.regenBtn}>
-              <Text style={[styles.regenText, { color: c.textMuted }]}>{t('pais_regen')}</Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
+      <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary, justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={c.accentGreen} />
       </SafeAreaView>
     );
   }
 
-  // ---- Tela: Digitação do código de 6 dígitos ----
-  if (stage === 'code-entry') {
+  // ---- Tela: Criação / Redefinição de PIN (sem PIN abre direto aqui) ----
+  if (stage === 'pin-setup') {
+    const goBack = () => {
+      if (pinSetupFromDashboard) {
+        setPinSetupFromDashboard(false);
+        setStage('dashboard');
+      } else if (hasPin) {
+        setStage('pin-entry');
+      } else {
+        router.back();
+      }
+    };
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
-        <View style={styles.content}>
-          <BackButton onPress={() => setStage('auth')} style={styles.backBtn} />
-
-          <View style={styles.header}>
-            <Text style={styles.headerEmoji}>🔑</Text>
-            <Text style={[styles.headerTitle, { color: c.textPrimary }]}>{t('pais_enter_title')}</Text>
-            <Text style={[styles.headerSub, { color: c.textSecondary }]}>
-              {t('pais_enter_sub')}
-            </Text>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.content}>
+            <BackButton onPress={goBack} style={styles.backBtn} />
+            <PinSetupView
+              title={t('pais_pin_setup_title')}
+              subtitle={t('pais_pin_setup_sub')}
+              completeLabel={t('pais_pin_enter_panel')}
+              onComplete={async () => {
+                const [settings, access] = await Promise.all([
+                  getParentSettings(),
+                  getOrCreateParentCode(),
+                ]);
+                setParentSettings(settings);
+                setParentAccess(access);
+                setPinSetupFromDashboard(false);
+                setStage('dashboard');
+              }}
+              colors={c}
+            />
           </View>
-
-          <TextInput
-            style={[styles.codeInput, { backgroundColor: c.bgInput, color: c.textPrimary, borderColor: c.borderDefault }]}
-            placeholder="000000"
-            placeholderTextColor={c.textMuted}
-            value={enteredCode}
-            onChangeText={setEnteredCode}
-            keyboardType="number-pad"
-            maxLength={6}
-            textAlign="center"
-          />
-
-          <TouchableOpacity
-            onPress={handleVerifyCode}
-            disabled={enteredCode.length !== 6}
-            style={[styles.verifyBtn, {
-              backgroundColor: enteredCode.length === 6 ? c.accentGreen : c.bgCard,
-              opacity: enteredCode.length === 6 ? 1 : 0.4,
-            }]}
-          >
-            <Text style={[styles.verifyBtnText, { color: enteredCode.length === 6 ? '#06100a' : c.textMuted }]}>
-              {t('pais_verify')}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     );
   }
@@ -307,116 +335,129 @@ export default function AreaPaisScreen() {
   if (stage === 'pin-entry') {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
-        <View style={styles.content}>
-          <BackButton onPress={() => setStage('auth')} style={styles.backBtn} />
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.content}>
+            <BackButton style={styles.backBtn} />
 
-          <View style={styles.header}>
-            <Text style={styles.headerEmoji}>🔐</Text>
-            <Text style={[styles.headerTitle, { color: c.textPrimary }]}>{t('pais_pin_title')}</Text>
-            <Text style={[styles.headerSub, { color: c.textSecondary }]}>
-              {t('pais_pin_sub')}
-            </Text>
+            <View style={styles.header}>
+              <Text style={styles.headerEmoji}>🔐</Text>
+              <Text style={[styles.headerTitle, { color: c.textPrimary }]}>{t('pais_pin_title')}</Text>
+              <Text style={[styles.headerSub, { color: c.textSecondary }]}>
+                {t('pais_pin_sub')}
+              </Text>
+            </View>
+
+            {/* PIN dots */}
+            <View style={styles.pinDotsRow}>
+              {[0, 1, 2, 3].map(i => (
+                <View
+                  key={i}
+                  style={[styles.pinDot, {
+                    backgroundColor: i < enteredPin.length ? c.accentPurple : 'transparent',
+                    borderColor: i < enteredPin.length ? c.accentPurple : c.borderDefault,
+                  }]}
+                />
+              ))}
+            </View>
+
+            <TextInput
+              style={[styles.pinInput, { backgroundColor: c.bgInput, color: c.textPrimary, borderColor: c.borderDefault }]}
+              placeholder="••••"
+              placeholderTextColor={c.textMuted}
+              value={enteredPin}
+              onChangeText={(txt) => setEnteredPin(txt.replace(/\D/g, '').slice(0, 4))}
+              keyboardType="number-pad"
+              maxLength={4}
+              secureTextEntry
+              textAlign="center"
+              editable={!isLockedOut}
+              autoFocus
+            />
+
+            {isLockedOut && (
+              <Text style={[styles.lockoutText, { color: c.accentRed }]}>
+                {t('pais_lockout_msg', { seconds: lockoutSec })}
+              </Text>
+            )}
+
+            <TouchableOpacity
+              onPress={handleVerifyPin}
+              disabled={enteredPin.length !== 4 || isLockedOut}
+              style={[styles.verifyBtn, {
+                backgroundColor: enteredPin.length === 4 && !isLockedOut ? c.accentPurple : c.bgCard,
+                opacity: enteredPin.length === 4 && !isLockedOut ? 1 : 0.4,
+              }]}
+            >
+              <Text style={[styles.verifyBtnText, { color: enteredPin.length === 4 && !isLockedOut ? '#fff' : c.textMuted }]}>
+                {t('pais_verify')}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => {
+                setEnteredPin('');
+                setEnteredCode('');
+                setStage('recovery-code');
+              }}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={t('pais_forgot_pin')}
+              style={styles.forgotBtn}
+            >
+              <Text style={[styles.forgotBtnText, { color: c.accentBlue }]}>
+                {t('pais_forgot_pin')}
+              </Text>
+            </TouchableOpacity>
           </View>
-
-          {/* PIN dots */}
-          <View style={styles.pinDotsRow}>
-            {[0, 1, 2, 3].map(i => (
-              <View
-                key={i}
-                style={[styles.pinDot, {
-                  backgroundColor: i < enteredPin.length ? c.accentPurple : 'transparent',
-                  borderColor: i < enteredPin.length ? c.accentPurple : c.borderDefault,
-                }]}
-              />
-            ))}
-          </View>
-
-          <TextInput
-            style={[styles.pinInput, { backgroundColor: c.bgInput, color: c.textPrimary, borderColor: c.borderDefault }]}
-            placeholder="••••"
-            placeholderTextColor={c.textMuted}
-            value={enteredPin}
-            onChangeText={setEnteredPin}
-            keyboardType="number-pad"
-            maxLength={4}
-            secureTextEntry
-            textAlign="center"
-            autoFocus
-          />
-
-          <TouchableOpacity
-            onPress={handleVerifyPin}
-            disabled={enteredPin.length !== 4}
-            style={[styles.verifyBtn, {
-              backgroundColor: enteredPin.length === 4 ? c.accentPurple : c.bgCard,
-              opacity: enteredPin.length === 4 ? 1 : 0.4,
-            }]}
-          >
-            <Text style={[styles.verifyBtnText, { color: enteredPin.length === 4 ? '#fff' : c.textMuted }]}>
-              {t('pais_verify')}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     );
   }
 
-  // ---- Tela: Configuração de PIN ----
-  if (stage === 'pin-setup') {
+  // ---- Tela: Esqueci o PIN (pede código de recuperação sem exibi-lo) ----
+  if (stage === 'recovery-code') {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.content}>
-            <BackButton onPress={() => setStage('dashboard')} style={styles.backBtn} />
+            <BackButton onPress={() => setStage('pin-entry')} style={styles.backBtn} />
 
             <View style={styles.header}>
-              <Text style={styles.headerEmoji}>🔐</Text>
-              <Text style={[styles.headerTitle, { color: c.textPrimary }]}>{t('pais_pin_setup_title')}</Text>
+              <Text style={styles.headerEmoji}>🔑</Text>
+              <Text style={[styles.headerTitle, { color: c.textPrimary }]}>{t('pais_recovery_enter_title')}</Text>
               <Text style={[styles.headerSub, { color: c.textSecondary }]}>
-                {t('pais_pin_setup_sub')}
+                {t('pais_recovery_enter_sub')}
               </Text>
             </View>
 
-            <Text style={[styles.fieldLabel, { color: c.textMuted }]}>{t('pais_pin_new')}</Text>
             <TextInput
-              style={[styles.pinSetupInput, { backgroundColor: c.bgInput, color: c.textPrimary, borderColor: c.borderDefault }]}
-              placeholder="••••"
+              style={[styles.codeInput, { backgroundColor: c.bgInput, color: c.textPrimary, borderColor: c.borderDefault }]}
+              placeholder="000000"
               placeholderTextColor={c.textMuted}
-              value={newPin}
-              onChangeText={setNewPin}
+              value={enteredCode}
+              onChangeText={(txt) => setEnteredCode(txt.replace(/\D/g, '').slice(0, 6))}
               keyboardType="number-pad"
-              maxLength={4}
-              secureTextEntry
+              maxLength={6}
+              editable={!isLockedOut}
               textAlign="center"
             />
 
-            <Text style={[styles.fieldLabel, { color: c.textMuted }]}>{t('pais_pin_confirm')}</Text>
-            <TextInput
-              style={[styles.pinSetupInput, { backgroundColor: c.bgInput, color: c.textPrimary, borderColor: c.borderDefault }]}
-              placeholder="••••"
-              placeholderTextColor={c.textMuted}
-              value={confirmPin}
-              onChangeText={setConfirmPin}
-              keyboardType="number-pad"
-              maxLength={4}
-              secureTextEntry
-              textAlign="center"
-            />
+            {isLockedOut && (
+              <Text style={[styles.lockoutText, { color: c.accentRed }]}>
+                {t('pais_lockout_msg', { seconds: lockoutSec })}
+              </Text>
+            )}
 
             <TouchableOpacity
-              onPress={handleSetupPin}
-              disabled={newPin.length !== 4 || confirmPin.length !== 4}
+              onPress={handleVerifyCode}
+              disabled={enteredCode.length !== 6 || isLockedOut}
               style={[styles.verifyBtn, {
-                backgroundColor: newPin.length === 4 && confirmPin.length === 4
-                  ? c.accentPurple : c.bgCard,
-                opacity: newPin.length === 4 && confirmPin.length === 4 ? 1 : 0.4,
-                marginTop: 16,
+                backgroundColor: enteredCode.length === 6 && !isLockedOut ? c.accentGreen : c.bgCard,
+                opacity: enteredCode.length === 6 && !isLockedOut ? 1 : 0.4,
               }]}
             >
-              <Text style={[styles.verifyBtnText, {
-                color: newPin.length === 4 && confirmPin.length === 4 ? '#fff' : c.textMuted,
-              }]}>
-                {t('pais_pin_save')}
+              <Text style={[styles.verifyBtnText, { color: enteredCode.length === 6 && !isLockedOut ? c.textInverse : c.textMuted }]}>
+                {t('pais_verify')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -426,11 +467,17 @@ export default function AreaPaisScreen() {
   }
 
   // ---- Tela: Dashboard completo ----
+  const notifEnabled = Boolean(notifSettings?.enabled);
+  const notifHour = notifSettings?.reminderHour ?? DEFAULT_NOTIF_SETTINGS.reminderHour;
+  const notifMinute = notifSettings?.reminderMinute ?? DEFAULT_NOTIF_SETTINGS.reminderMinute;
+  const pickerDate = new Date();
+  pickerDate.setHours(notifHour, notifMinute, 0, 0);
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.content}>
-          <BackButton onPress={() => setStage('auth')} style={styles.backBtn} />
+          <BackButton style={styles.backBtn} />
 
           <View style={styles.header}>
             <Text style={styles.headerEmoji}>👨‍👩‍👦</Text>
@@ -495,7 +542,7 @@ export default function AreaPaisScreen() {
             </View>
           </View>
 
-          {/* ── Semana de Sono (Firestore) ─────────────────────────────── */}
+          {/* ── Semana de Sono ──────────────────────────────────────────── */}
           {sleepLogs.length > 0 && (() => {
             const DAY_INITIALS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
             const filled = sleepLogs.map((log, i) => ({
@@ -571,7 +618,8 @@ export default function AreaPaisScreen() {
           <WeeklySummaryCard sleepLogs={sleepLogs} weeklyGoal={weeklyGoal} />
 
           {/* Stats overview */}
-          <View style={styles.statsRow}>            <View style={[styles.statBox, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
+          <View style={styles.statsRow}>
+            <View style={[styles.statBox, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
               <Text style={styles.statEmoji}>✅</Text>
               <Text style={[styles.statNum, { color: c.accentGreen }]}>{total.done}/{total.total}</Text>
               <Text style={[styles.statLabel, { color: c.textMuted }]}>{t('perfil_trainings')}</Text>
@@ -635,9 +683,80 @@ export default function AreaPaisScreen() {
           {/* ---- Controles Parentais ---- */}
           <Text style={[styles.sectionLabel, { color: c.accentPurple }]}>🎛️ {t('pais_controls')}</Text>
 
+          {/* Notificações (ligar/desligar + horário com DateTimePicker nativo) */}
+          <View
+            style={[styles.coachBlock, {
+              backgroundColor: c.bgCard,
+              borderColor: notifEnabled ? withOpacity(c.accentGreen, 0.25) : c.borderDefault,
+            }]}
+          >
+            <View style={styles.coachTopRow}>
+              <Text style={[styles.controlText, { color: c.textPrimary, flex: 1 }]}>
+                🔔 {notifEnabled ? t('pais_notif_on') : t('pais_notif_off')}
+              </Text>
+              <Switch
+                value={notifEnabled}
+                onValueChange={handleToggleNotif}
+                accessibilityLabel={t('pais_notif_switch_label')}
+                trackColor={{ false: c.borderDefault, true: c.accentGreen }}
+                thumbColor={c.textPrimary}
+              />
+            </View>
+
+            {notifEnabled && (
+              <>
+                <TouchableOpacity
+                  onPress={() => setShowTimePicker(true)}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('pais_notif_time', { time: formatTimeHHMM(notifHour, notifMinute) })}
+                  style={[styles.notifTimeBtn, {
+                    backgroundColor: c.bgElevated,
+                    borderColor: c.borderDefault,
+                  }]}
+                >
+                  <Text style={[styles.controlText, { color: c.textSecondary }]}>
+                    ⏰ {t('pais_notif_time', { time: formatTimeHHMM(notifHour, notifMinute) })}
+                  </Text>
+                  <Text style={[styles.controlArrow, { color: c.textMuted }]}>›</Text>
+                </TouchableOpacity>
+
+                {showTimePicker && (
+                  <View style={styles.timePickerWrap}>
+                    <DateTimePicker
+                      value={pickerDate}
+                      mode="time"
+                      is24Hour
+                      display={Platform.OS === 'android' ? 'clock' : 'spinner'}
+                      onChange={handleTimePickerChange}
+                    />
+                    {Platform.OS === 'ios' && (
+                      <TouchableOpacity
+                        onPress={() => setShowTimePicker(false)}
+                        activeOpacity={0.8}
+                        style={[styles.timeDoneBtn, { backgroundColor: c.accentGreen }]}
+                      >
+                        <Text style={[styles.timeDoneText, { color: c.textInverse }]}>
+                          {t('pais_notif_time_done')}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+              </>
+            )}
+          </View>
+
           {/* PIN management */}
           <TouchableOpacity
-            onPress={() => hasPin ? handleRemovePin() : setStage('pin-setup')}
+            onPress={() => {
+              if (hasPin) {
+                handlePinAction();
+              } else {
+                setPinSetupFromDashboard(true);
+                setStage('pin-setup');
+              }
+            }}
             activeOpacity={0.7}
             style={[styles.controlRow, {
               backgroundColor: c.bgCard,
@@ -648,30 +767,30 @@ export default function AreaPaisScreen() {
           >
             <Text style={[styles.controlText, { color: c.textSecondary }]}>
               {hasPin
-                ? `🔐 ${t('pais_pin_configured')}`
+                ? `🔐 ${t('pais_pin_configured_manage')}`
                 : `🔓 ${t('pais_pin_not_set')}`}
             </Text>
             <Text style={[styles.controlArrow, { color: c.textMuted }]}>›</Text>
           </TouchableOpacity>
 
-          {/* Kids Mode Lock */}
-          <TouchableOpacity
-            onPress={handleToggleKidsLock}
-            activeOpacity={0.7}
-            style={[styles.controlRow, {
-              backgroundColor: c.bgCard,
-              borderColor: parentSettings?.kidsModeLocked
-                ? withOpacity(c.accentGreen, 0.2)
-                : c.borderDefault,
-            }]}
-          >
-            <Text style={[styles.controlText, { color: c.textSecondary }]}>
-              {parentSettings?.kidsModeLocked
-                ? `🔒 ${t('pais_kids_locked')}`
-                : `🔓 ${t('pais_kids_unlocked')}`}
-            </Text>
-            <Text style={[styles.controlArrow, { color: c.textMuted }]}>›</Text>
-          </TouchableOpacity>
+          {/* Código de recuperação (visível apenas dentro do painel) */}
+          <View style={[styles.coachBlock, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
+            <View style={styles.coachTopRow}>
+              <Text style={[styles.controlText, { color: c.textSecondary }]}>
+                🔑 {t('pais_recovery_code_label')}:
+              </Text>
+              <Text style={[styles.dashboardRecoveryCode, { color: c.accentGreen }]}>
+                {parentAccess?.code || '------'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={handleRegenerate}
+              activeOpacity={0.75}
+              style={styles.regenBtnInline}
+            >
+              <Text style={[styles.regenText, { color: c.textMuted }]}>{t('pais_regen')}</Text>
+            </TouchableOpacity>
+          </View>
 
           {/* Técnico Virtual (local, opt-in pelos pais) */}
           {(() => {
@@ -706,7 +825,7 @@ export default function AreaPaisScreen() {
                     <Text style={[styles.coachUsualTime, { color: c.textSecondary }]}>
                       {t('coach_parent_usual_time', { hour: usualHour })}
                     </Text>
-                    {notifSettings?.enabled && (
+                    {notifEnabled && (
                       <TouchableOpacity
                         onPress={() => handleUseUsualTrainingHour(usualHour)}
                         activeOpacity={0.75}
@@ -844,28 +963,19 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: 40 },
   content: { padding: 16 },
   backBtn: { marginBottom: 14 },
-  backText: { fontSize: 13, fontWeight: '600' },
   header: { alignItems: 'center', marginBottom: 20 },
   headerEmoji: { fontSize: 30, marginBottom: 4 },
   headerTitle: { fontSize: 18, fontWeight: '900' },
   headerSub: { fontSize: 12, marginTop: 4, textAlign: 'center', lineHeight: 18 },
-  codeCard: { borderWidth: 1, borderRadius: 16, padding: 24, alignItems: 'center', marginBottom: 14 },
-  codeLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 8 },
-  codeNumber: { fontSize: 38, fontWeight: '900', letterSpacing: 8 },
-  codeSub: { fontSize: 11, marginTop: 8, textAlign: 'center' },
-  enterBtn: { borderWidth: 1, borderRadius: 14, padding: 16, alignItems: 'center', marginBottom: 10 },
-  enterBtnText: { fontSize: 14, fontWeight: '700' },
-  regenBtn: { alignItems: 'center', padding: 12 },
-  regenText: { fontSize: 12 },
   codeInput: { borderWidth: 1, borderRadius: 14, padding: 18, fontSize: 28, fontWeight: '900', letterSpacing: 10, marginBottom: 16 },
   pinInput: { borderWidth: 1, borderRadius: 14, padding: 18, fontSize: 28, fontWeight: '900', letterSpacing: 12, marginBottom: 16 },
   pinDotsRow: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginBottom: 20 },
   pinDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2 },
-  verifyBtn: { borderRadius: 14, padding: 16, alignItems: 'center' },
+  lockoutText: { fontSize: 12, fontWeight: '700', textAlign: 'center', marginBottom: 12 },
+  verifyBtn: { borderRadius: 14, minHeight: 50, padding: 16, alignItems: 'center', justifyContent: 'center' },
   verifyBtnText: { fontSize: 15, fontWeight: '900' },
-  // PIN setup
-  fieldLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 6, marginTop: 12 },
-  pinSetupInput: { borderWidth: 1, borderRadius: 14, padding: 16, fontSize: 24, fontWeight: '900', letterSpacing: 12 },
+  forgotBtn: { minHeight: 48, marginTop: 14, alignItems: 'center', justifyContent: 'center' },
+  forgotBtnText: { fontSize: 13, fontWeight: '700' },
   // Summary
   summaryCard: { borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 12 },
   summaryTitle: { fontSize: 12, fontWeight: '800', marginBottom: 10 },
@@ -908,6 +1018,13 @@ const styles = StyleSheet.create({
   coachUsualTime: { fontSize: 12, fontWeight: '700' },
   coachUseTimeBtn: { borderWidth: 1, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, alignItems: 'center' },
   coachUseTimeText: { fontSize: 12, fontWeight: '700' },
+  notifTimeBtn: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 48, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  timePickerWrap: { marginTop: 6, alignItems: 'center', gap: 8 },
+  timeDoneBtn: { borderRadius: 10, paddingVertical: 8, paddingHorizontal: 20 },
+  timeDoneText: { fontSize: 13, fontWeight: '800' },
+  dashboardRecoveryCode: { fontSize: 18, fontWeight: '900', letterSpacing: 4 },
+  regenBtnInline: { alignSelf: 'flex-start', paddingVertical: 4 },
+  regenText: { fontSize: 12 },
   // Note
   noteCard: { borderWidth: 1, borderRadius: 12, padding: 14, marginTop: 8 },
   noteTitle: { fontSize: 11, fontWeight: '800', marginBottom: 6 },

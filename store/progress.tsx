@@ -8,7 +8,7 @@ import { ThemeMode, Theme, getThemeByAge, PRO_THEME, KIDS_THEME } from '../const
 import { PositionKey } from '../data/positions';
 import { TRAINING_DAY_INDICES, PHASES } from '../data/phases';
 import { XP_PER_TRAINING, getPlayerLevel, getLevelProgress, type PlayerLevel, type AchievementKey, ACHIEVEMENTS } from '../data/achievements';
-import { cancelTodayStreakAlert, scheduleAllNotifications, sendAchievementNotification } from '../services/notifications';
+import { scheduleAllNotifications, sendAchievementNotification } from '../services/notifications';
 import { onTrainingCompleted } from '../services/ads';
 import { clearRecords } from '../services/records';
 import { auth } from '../services/firebase';
@@ -374,9 +374,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       newLastDate = now.toISOString();
       newStreak = calculateStreak(newTrainings, newLastDate);
 
-      // Cancela alerta de streak do dia (já treinou)
-      cancelTodayStreakAlert().catch(() => {});
-
       // Intersticial a cada 3 treinos
       onTrainingCompleted().catch(() => {});
 
@@ -655,7 +652,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    cancelTodayStreakAlert().catch(() => {});
     onTrainingCompleted().catch(() => {});
 
     const newState: AppState = {

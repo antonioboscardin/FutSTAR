@@ -136,6 +136,10 @@ function RootNavigator() {
           options={{ presentation: 'modal', animation: 'slide_from_bottom', headerBackTitle: '' }}
         />
         <Stack.Screen
+          name="criar-pin"
+          options={{ presentation: 'modal', animation: 'slide_from_bottom', headerBackTitle: '' }}
+        />
+        <Stack.Screen
           name="quiz-posicao"
           options={{ presentation: 'modal', animation: 'slide_from_bottom', headerBackTitle: '' }}
         />

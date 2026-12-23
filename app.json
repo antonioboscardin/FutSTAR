@@ -57,7 +57,8 @@
           "androidAppId": "ca-app-pub-9242849123042157~5228127479",
           "iosAppId": "ca-app-pub-9242849123042157~5228127479"
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true

@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
-  TouchableOpacity, Image, Alert, Modal, Platform, TextInput, Switch,
+  TouchableOpacity, Image, Alert, Modal, Platform, TextInput,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,10 +19,6 @@ import { POSITIONS } from '../../data/positions';
 import { ACHIEVEMENTS } from '../../data/achievements';
 import { withOpacity } from '../../constants/theme';
 import ProgressBar from '../../components/ProgressBar';
-import {
-  getNotifSettings, saveNotifSettings,
-  requestNotifPermission, type NotifSettings,
-} from '../../services/notifications';
 import { AVAILABLE_LANGUAGES } from '../../i18n';
 import { t } from '../../i18n';
 import { usePremium } from '../../hooks/usePremium';
@@ -49,7 +45,6 @@ export default function PerfilScreen() {
   const isKids = theme.mode === 'kids';
   const isParent = profile?.userType === 'parent';
   const [switching, setSwitching] = useState(false);
-  const [notifSettings, setNotifSettings] = useState<NotifSettings | null>(null);
   const { isPremium, toggleDevOverride } = usePremium();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showAccountSheet, setShowAccountSheet] = useState(false);
@@ -69,7 +64,6 @@ export default function PerfilScreen() {
   const divColor = division ? DIVISION_COLORS[division] : null;
 
   useEffect(() => {
-    getNotifSettings().then(setNotifSettings);
     // Load referral data
     (async () => {
       let code = await getReferralCode();
@@ -85,38 +79,6 @@ export default function PerfilScreen() {
   useEffect(() => {
     setBirthDate(profile?.birthDate ?? null);
   }, [profile?.birthDate]);
-
-  const handleToggleNotif = async () => {
-    if (!notifSettings) return;
-    const newEnabled = !notifSettings.enabled;
-    if (newEnabled) {
-      const ok = await requestNotifPermission();
-      if (!ok) {
-        Alert.alert(t('perfil_notif_denied_title'), t('perfil_notif_denied_msg'));
-        return;
-      }
-    }
-    const updated = { ...notifSettings, enabled: newEnabled };
-    setNotifSettings(updated);
-    await saveNotifSettings(updated);
-  };
-
-  const handleCycleTime = async () => {
-    if (!notifSettings) return;
-    const times = [7, 8, 9, 15, 16, 17, 18, 19, 20];
-    const idx = times.indexOf(notifSettings.reminderHour);
-    const next = times[(idx + 1) % times.length];
-    const updated = { ...notifSettings, reminderHour: next, reminderMinute: 0 };
-    setNotifSettings(updated);
-    await saveNotifSettings(updated);
-  };
-
-  const handleToggleExtraNotif = async () => {
-    if (!notifSettings) return;
-    const updated = { ...notifSettings, streakAlertEnabled: !notifSettings.streakAlertEnabled };
-    setNotifSettings(updated);
-    await saveNotifSettings(updated);
-  };
 
   const pos = profile ? POSITIONS[profile.position] : null;
   const total = getTotalProgress();
@@ -435,38 +397,6 @@ export default function PerfilScreen() {
             </View>
             <Text style={[styles.settingArrow, { color: c.accentGreen }]}>›</Text>
           </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={handleToggleNotif}
-            style={[styles.settingRow, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}
-          >
-            <Text style={[styles.settingText, { color: c.textSecondary }]}>
-              🔔 {notifSettings?.enabled ? t('perfil_notif_on') : t('perfil_notif_off')}
-            </Text>
-            <Text style={[styles.settingArrow, { color: c.textMuted }]}>›</Text>
-          </TouchableOpacity>
-
-          {notifSettings?.enabled && (
-            <>
-              <TouchableOpacity onPress={handleCycleTime} style={[styles.settingRow, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
-                <Text style={[styles.settingText, { color: c.textSecondary }]}>
-                  ⏰ {t('perfil_daily_reminder', { hour: notifSettings.reminderHour })}
-                </Text>
-                <Text style={[styles.settingArrow, { color: c.textMuted }]}>›</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleToggleExtraNotif} activeOpacity={0.8} style={[styles.settingRow, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
-                <Text style={[styles.settingText, { color: c.textSecondary, flex: 1 }]}>
-                  🌙 {t('notif_streak_alert_label')}
-                </Text>
-                <Switch
-                  value={notifSettings.streakAlertEnabled}
-                  onValueChange={handleToggleExtraNotif}
-                  trackColor={{ false: c.borderDefault, true: c.accentGreen }}
-                  thumbColor={c.textPrimary}
-                />
-              </TouchableOpacity>
-            </>
-          )}
 
           {/* Premium (só se ativo) */}
           {isPremium && (

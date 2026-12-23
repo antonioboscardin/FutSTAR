@@ -111,7 +111,7 @@ export default function CadastroScreen() {
         await registerReferral(trimmedCode, name.trim());
       }
 
-      router.replace((isParent ? '/(tabs)/treinos' : '/quiz-posicao') as any);
+      router.replace('/criar-pin' as any);
     } catch (e) {
       Alert.alert(t('cadastro_error_title'), t('cadastro_error_msg'));
     } finally {
