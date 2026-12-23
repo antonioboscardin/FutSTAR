@@ -1,8 +1,9 @@
 // FutStar — PhysicalWorkouts component
-// Treino Físico: Força, Resistência, Velocidade, Agilidade (disponível para todos)
+// Treino Físico: Força, Resistência, Velocidade, Agilidade (exclusivo PRO)
 
 import { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { useRouter } from 'expo-router';
 import { withOpacity } from '../constants/theme';
 import { t } from '../i18n';
 import {
@@ -88,7 +89,8 @@ const PHYSICAL_CATEGORIES: PhysicalCategory[] = [
 ];
 
 // ── PhysicalWorkouts ─────────────────────────────────────────────────────────
-export function PhysicalWorkouts({ c }: { c: any }) {
+export function PhysicalWorkouts({ c, isPro = false }: { c: any; isPro?: boolean }) {
+  const router = useRouter();
   const [selectedCat, setSelectedCat] = useState(0);
   const [doneList, setDoneList] = useState<PhysicalDone[]>([]);
   const category = PHYSICAL_CATEGORIES[selectedCat];
@@ -124,94 +126,137 @@ export function PhysicalWorkouts({ c }: { c: any }) {
       {/* Header */}
       <View style={s.header}>
         <Text style={[s.headerTitle, { color: c.textPrimary }]}>🏋️ {t('physical_title')}</Text>
-        <View style={s.freeBadge}>
-          <Text style={s.freeBadgeText}>{t('physical_free_badge')}</Text>
+        <View
+          style={[
+            s.proBadge,
+            {
+              backgroundColor: withOpacity(c.accentGreen, 0.14),
+              borderColor: withOpacity(c.accentGreen, 0.45),
+            },
+          ]}
+        >
+          <Text style={[s.proBadgeText, { color: c.accentGreen }]}>
+            {t('physical_pro_badge')}
+          </Text>
         </View>
       </View>
 
-      {/* Category chips */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={s.chipRow}
-      >
-        {PHYSICAL_CATEGORIES.map((cat, idx) => {
-          const isSelected = idx === selectedCat;
-          return (
-            <TouchableOpacity
-              key={cat.id}
-              style={[
-                s.chip,
-                isSelected
-                  ? { backgroundColor: cat.color + '30', borderColor: cat.color, borderWidth: 1 }
-                  : { backgroundColor: '#1A2340', borderColor: '#FFFFFF15', borderWidth: 1 },
-              ]}
-              onPress={() => setSelectedCat(idx)}
-              activeOpacity={0.75}
-            >
-              <Text style={{ fontSize: 14 }}>{cat.emoji} </Text>
-              <Text style={[s.chipText, { color: isSelected ? cat.color : c.textPrimary }]}>
-                {t(cat.labelKey)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
-
-      {/* Description */}
-      <Text style={[s.catDescription, { color: c.textMuted }]}>{t(category.descKey)}</Text>
-
-      {/* Exercise list */}
-      {category.exercises.map((ex, idx) => (
-        <View key={idx} style={s.exCard}>
-          {/* Number circle */}
-          <View style={[s.numCircle, { backgroundColor: category.color + '25' }]}>
-            <Text style={[s.numText, { color: category.color }]}>{idx + 1}</Text>
-          </View>
-
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={[s.exName, { color: c.textPrimary }]}>{t(ex.nameKey)}</Text>
-            <View style={s.exMeta}>
-              <Text style={[s.exMetaTag, { color: c.textMuted }]}>
-                {ex.sets} {t('physical_sets_label')}
-              </Text>
-              <Text style={[s.exMetaDot, { color: c.textMuted }]}> · </Text>
-              <Text style={[s.exMetaTag, { color: c.textMuted }]}>
-                {ex.repsKey ? t(ex.repsKey) : ex.reps}
-              </Text>
-              <Text style={[s.exMetaDot, { color: c.textMuted }]}> · </Text>
-              <Text style={[s.exMetaTag, { color: c.textMuted }]}>
-                {t('physical_rest_label')} {ex.restKey ? t(ex.restKey) : ex.rest}
-              </Text>
-            </View>
-          </View>
-        </View>
-      ))}
-
-      {/* Botão marcar treino físico como feito */}
-      <TouchableOpacity
-        onPress={handleMarkDone}
-        disabled={doneToday}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-        accessibilityLabel={doneToday ? t('physical_marked_today') : t('physical_mark_done')}
-        style={[
-          s.doneBtn,
-          {
-            backgroundColor: doneToday ? c.bgCard : withOpacity(c.accentGreen, 0.14),
-            borderColor: doneToday ? c.borderDefault : withOpacity(c.accentGreen, 0.35),
-          },
-        ]}
-      >
-        <Text
+      {!isPro ? (
+        <View
           style={[
-            s.doneBtnText,
-            { color: doneToday ? c.textMuted : c.accentGreen },
+            s.lockedCard,
+            {
+              backgroundColor: c.bgCard,
+              borderColor: withOpacity(c.accentGreen, 0.28),
+            },
           ]}
         >
-          {doneToday ? t('physical_marked_today') : t('physical_mark_done')}
-        </Text>
-      </TouchableOpacity>
+          <Text style={s.lockedIcon}>🔒</Text>
+          <Text style={[s.lockedDesc, { color: c.textPrimary }]}>
+            {t('physical_locked_desc')}
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.push('/premium' as any)}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={t('physical_locked_cta')}
+            style={[s.lockedBtn, { backgroundColor: c.accentGreen }]}
+          >
+            <Text style={[s.lockedBtnText, { color: c.textInverse }]}>
+              {t('physical_locked_cta')}
+            </Text>
+          </TouchableOpacity>
+          <Text style={[s.lockedParentHint, { color: c.textMuted }]}>
+            {t('physical_locked_parent_hint')}
+          </Text>
+        </View>
+      ) : (
+        <>
+          {/* Category chips */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={s.chipRow}
+          >
+            {PHYSICAL_CATEGORIES.map((cat, idx) => {
+              const isSelected = idx === selectedCat;
+              return (
+                <TouchableOpacity
+                  key={cat.id}
+                  style={[
+                    s.chip,
+                    isSelected
+                      ? { backgroundColor: cat.color + '30', borderColor: cat.color, borderWidth: 1 }
+                      : { backgroundColor: '#1A2340', borderColor: '#FFFFFF15', borderWidth: 1 },
+                  ]}
+                  onPress={() => setSelectedCat(idx)}
+                  activeOpacity={0.75}
+                >
+                  <Text style={{ fontSize: 14 }}>{cat.emoji} </Text>
+                  <Text style={[s.chipText, { color: isSelected ? cat.color : c.textPrimary }]}>
+                    {t(cat.labelKey)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {/* Description */}
+          <Text style={[s.catDescription, { color: c.textMuted }]}>{t(category.descKey)}</Text>
+
+          {/* Exercise list */}
+          {category.exercises.map((ex, idx) => (
+            <View key={idx} style={s.exCard}>
+              {/* Number circle */}
+              <View style={[s.numCircle, { backgroundColor: category.color + '25' }]}>
+                <Text style={[s.numText, { color: category.color }]}>{idx + 1}</Text>
+              </View>
+
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={[s.exName, { color: c.textPrimary }]}>{t(ex.nameKey)}</Text>
+                <View style={s.exMeta}>
+                  <Text style={[s.exMetaTag, { color: c.textMuted }]}>
+                    {ex.sets} {t('physical_sets_label')}
+                  </Text>
+                  <Text style={[s.exMetaDot, { color: c.textMuted }]}> · </Text>
+                  <Text style={[s.exMetaTag, { color: c.textMuted }]}>
+                    {ex.repsKey ? t(ex.repsKey) : ex.reps}
+                  </Text>
+                  <Text style={[s.exMetaDot, { color: c.textMuted }]}> · </Text>
+                  <Text style={[s.exMetaTag, { color: c.textMuted }]}>
+                    {t('physical_rest_label')} {ex.restKey ? t(ex.restKey) : ex.rest}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          ))}
+
+          {/* Botão marcar treino físico como feito */}
+          <TouchableOpacity
+            onPress={handleMarkDone}
+            disabled={doneToday}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={doneToday ? t('physical_marked_today') : t('physical_mark_done')}
+            style={[
+              s.doneBtn,
+              {
+                backgroundColor: doneToday ? c.bgCard : withOpacity(c.accentGreen, 0.14),
+                borderColor: doneToday ? c.borderDefault : withOpacity(c.accentGreen, 0.35),
+              },
+            ]}
+          >
+            <Text
+              style={[
+                s.doneBtnText,
+                { color: doneToday ? c.textMuted : c.accentGreen },
+              ]}
+            >
+              {doneToday ? t('physical_marked_today') : t('physical_mark_done')}
+            </Text>
+          </TouchableOpacity>
+        </>
+      )}
     </View>
   );
 }
@@ -221,11 +266,43 @@ const s = StyleSheet.create({
   wrap: { marginBottom: 24 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   headerTitle: { fontSize: 18, fontWeight: 'bold' },
-  freeBadge: {
-    backgroundColor: '#00C9A730', borderRadius: 4, paddingVertical: 2,
-    paddingHorizontal: 8, marginLeft: 8, borderWidth: 1, borderColor: '#00C9A760',
+  proBadge: {
+    borderRadius: 4, paddingVertical: 2,
+    paddingHorizontal: 8, marginLeft: 8, borderWidth: 1,
   },
-  freeBadgeText: { color: '#00C9A7', fontSize: 11, fontWeight: '900' },
+  proBadgeText: { fontSize: 11, fontWeight: '900' },
+
+  lockedCard: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 20,
+    alignItems: 'center',
+    gap: 10,
+  },
+  lockedIcon: { fontSize: 28 },
+  lockedDesc: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  lockedBtn: {
+    minHeight: 48,
+    borderRadius: 12,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  lockedBtnText: {
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  lockedParentHint: {
+    fontSize: 12,
+    textAlign: 'center',
+  },
 
   chipRow: { flexDirection: 'row', gap: 8, paddingBottom: 12, paddingHorizontal: 2 },
   chip: {

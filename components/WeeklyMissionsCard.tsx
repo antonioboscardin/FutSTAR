@@ -5,6 +5,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAppContext } from '../store/progress';
 import { useWeeklyStreak } from '../hooks/useWeeklyStreak';
+import { usePremium } from '../hooks/usePremium';
 import { withOpacity } from '../constants/theme';
 import { t } from '../i18n';
 import { getSleepRecords, type SleepRecord } from '../services/sleep';
@@ -13,6 +14,10 @@ import {
   subscribePhysicalLog,
   type PhysicalDone,
 } from '../services/physicalLog';
+import {
+  getDailyChallengeDoneDates,
+  subscribeDailyChallengeDone,
+} from './DailyChallengeCard';
 import { getWeeklyMissions, type MissionId } from '../utils/weeklyMissions';
 
 const MISSION_META: Record<
@@ -28,6 +33,11 @@ const MISSION_META: Record<
     titleKey: 'missions_physical',
     hintKey: 'missions_physical_hint',
   },
+  challenge: {
+    emoji: '⚡',
+    titleKey: 'missions_challenge',
+    hintKey: 'missions_challenge_hint',
+  },
   sleep: {
     emoji: '🌙',
     titleKey: 'missions_sleep',
@@ -39,11 +49,13 @@ const MISSION_META: Record<
 export default function WeeklyMissionsCard() {
   const { theme, workoutHistory } = useAppContext();
   const { thisWeekGoal } = useWeeklyStreak();
+  const { isPremium } = usePremium();
   const router = useRouter();
   const c = theme.colors;
 
   const [sleepRecords, setSleepRecords] = useState<SleepRecord[]>([]);
   const [physicalList, setPhysicalList] = useState<PhysicalDone[]>([]);
+  const [challengeDates, setChallengeDates] = useState<string[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -61,13 +73,24 @@ export default function WeeklyMissionsCard() {
           if (active) setPhysicalList(list);
         });
 
-      const unsub = subscribePhysicalLog((list) => {
+      getDailyChallengeDoneDates()
+        .catch(() => [] as string[])
+        .then((dates) => {
+          if (active) setChallengeDates(dates);
+        });
+
+      const unsubPhysical = subscribePhysicalLog((list) => {
         if (active) setPhysicalList(list);
+      });
+
+      const unsubChallenge = subscribeDailyChallengeDone((dates) => {
+        if (active) setChallengeDates(dates);
       });
 
       return () => {
         active = false;
-        unsub();
+        unsubPhysical();
+        unsubChallenge();
       };
     }, []),
   );
@@ -80,8 +103,10 @@ export default function WeeklyMissionsCard() {
         goal: thisWeekGoal,
         sleepCreatedAt: sleepRecords.map((r) => r.createdAt),
         physicalDates: physicalList.map((p) => p.date),
+        challengeDates,
+        isPro: isPremium,
       }),
-    [workoutHistory, thisWeekGoal, sleepRecords, physicalList],
+    [workoutHistory, thisWeekGoal, sleepRecords, physicalList, challengeDates, isPremium],
   );
 
   return (

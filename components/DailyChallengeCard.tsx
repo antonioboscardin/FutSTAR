@@ -22,8 +22,25 @@ import { toLocalDateString } from '../utils/sleepDates';
 
 type Lang = 'pt' | 'es' | 'en';
 
-const DONE_STORAGE_KEY = 'futstar_daily_challenge_done_v1';
+export const DAILY_CHALLENGE_DONE_KEY = 'futstar_daily_challenge_done_v1';
 const TIMER_STORAGE_KEY = 'futstar_daily_challenge_timer_v1';
+
+const doneListeners = new Set<(dates: string[]) => void>();
+
+export function subscribeDailyChallengeDone(cb: (dates: string[]) => void): () => void {
+  doneListeners.add(cb);
+  return () => {
+    doneListeners.delete(cb);
+  };
+}
+
+function notifyDoneListeners(dates: string[]): void {
+  doneListeners.forEach((cb) => {
+    try {
+      cb(dates);
+    } catch {}
+  });
+}
 
 interface StoredTimer {
   date: string;
@@ -32,9 +49,9 @@ interface StoredTimer {
   durationMs: number;
 }
 
-async function readDoneDates(): Promise<string[]> {
+export async function getDailyChallengeDoneDates(): Promise<string[]> {
   try {
-    const raw = await AsyncStorage.getItem(DONE_STORAGE_KEY);
+    const raw = await AsyncStorage.getItem(DAILY_CHALLENGE_DONE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed)
@@ -46,10 +63,11 @@ async function readDoneDates(): Promise<string[]> {
 }
 
 async function saveDoneDate(dateStr: string): Promise<boolean> {
-  const existing = await readDoneDates();
+  const existing = await getDailyChallengeDoneDates();
   if (existing.includes(dateStr)) return false;
   const next = [...existing, dateStr].slice(-30);
-  await AsyncStorage.setItem(DONE_STORAGE_KEY, JSON.stringify(next));
+  await AsyncStorage.setItem(DAILY_CHALLENGE_DONE_KEY, JSON.stringify(next));
+  notifyDoneListeners(next);
   return true;
 }
 
@@ -80,15 +98,16 @@ export default function DailyChallengeCard({ colors: c }: DailyChallengeCardProp
   const [remainingMs, setRemainingMs] = useState<number>(durationMs);
   const [saving, setSaving] = useState(false);
 
-  // Carrega estado salvo (conclusão local/Firestore + cronômetro ativo)
+  // Carrega primeiro do aparelho e já mostra o cartão; Firestore roda depois sem segurar
   useEffect(() => {
     let active = true;
 
     (async () => {
-      const doneDates = await readDoneDates();
+      const doneDates = await getDailyChallengeDoneDates();
       if (!active) return;
 
-      if (doneDates.includes(todayStr)) {
+      const alreadyDoneLocal = doneDates.includes(todayStr);
+      if (alreadyDoneLocal) {
         setDone(true);
         setLoading(false);
         return;
@@ -114,20 +133,19 @@ export default function DailyChallengeCard({ colors: c }: DailyChallengeCardProp
         }
       } catch {}
 
+      if (active) setLoading(false);
+
       if (db && uid) {
-        try {
-          const snap = await getDoc(
-            doc(db, 'challenge_completions', `${uid}_${todayStr}`),
-          );
-          if (active && snap.exists()) {
+        getDoc(doc(db, 'challenge_completions', `${uid}_${todayStr}`))
+          .then(async (snap) => {
+            if (!active || !snap.exists()) return;
             await saveDoneDate(todayStr).catch(() => {});
+            if (!active) return;
             setDone(true);
             setStartedAtMs(null);
-          }
-        } catch {}
+          })
+          .catch(() => {});
       }
-
-      if (active) setLoading(false);
     })();
 
     return () => {

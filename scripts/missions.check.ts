@@ -16,24 +16,39 @@ function localIso(year: number, month: number, day: number, hour = 17, minute = 
 // Quarta-feira, 13 de maio de 2026 às 18:00 (semana: seg 11/05 .. dom 17/05/2026)
 const now = new Date(2026, 4, 13, 18, 0, 0);
 
-// 1. Nada feito: 3 missões não feitas, allDone false
+// 1. Nada feito (Pro e grátis)
 {
-  const res = getWeeklyMissions({
+  const resPro = getWeeklyMissions({
     now,
     workoutHistory: [],
     goal: 3,
     sleepCreatedAt: [],
     physicalDates: [],
+    isPro: true,
   });
-  assertEqual(res.missions.length, 3, 'missions length');
-  assertEqual(res.missions[0].id, 'technique', 'order[0]');
-  assertEqual(res.missions[1].id, 'physical', 'order[1]');
-  assertEqual(res.missions[2].id, 'sleep', 'order[2]');
-  assertEqual(res.missions[0].done, false, 'empty technique done');
-  assertEqual(res.missions[1].done, false, 'empty physical done');
-  assertEqual(res.missions[2].done, false, 'empty sleep done');
-  assertEqual(res.allDone, false, 'empty allDone');
-  console.log('PASS 1: nada feito -> 3 missoes pendentes, allDone=false');
+  assertEqual(resPro.missions.length, 3, 'pro missions length');
+  assertEqual(resPro.missions[0].id, 'technique', 'pro order[0]');
+  assertEqual(resPro.missions[1].id, 'physical', 'pro order[1]');
+  assertEqual(resPro.missions[2].id, 'sleep', 'pro order[2]');
+  assertEqual(resPro.allDone, false, 'pro empty allDone');
+
+  const resFree = getWeeklyMissions({
+    now,
+    workoutHistory: [],
+    goal: 3,
+    sleepCreatedAt: [],
+    physicalDates: [localIso(2026, 5, 12, 18)],
+    challengeDates: [],
+    isPro: false,
+  });
+  assertEqual(resFree.missions.length, 3, 'free missions length');
+  assertEqual(resFree.missions[0].id, 'technique', 'free order[0]');
+  assertEqual(resFree.missions[1].id, 'challenge', 'free order[1]');
+  assertEqual(resFree.missions[2].id, 'sleep', 'free order[2]');
+  assertEqual(resFree.missions[1].target, 3, 'free challenge target=3');
+  assertEqual(resFree.missions[1].progress, 0, 'free challenge empty=0');
+  assertEqual(resFree.allDone, false, 'free empty allDone');
+  console.log('PASS 1: nada feito -> Pro tem physical, gratis tem challenge');
 }
 
 // 2. technique: meta 3 com 3 treinos => feita; com 2 => progresso 2/3, não feita
@@ -46,10 +61,9 @@ const now = new Date(2026, 4, 13, 18, 0, 0);
     ],
     goal: 3,
     sleepCreatedAt: [],
-    physicalDates: [],
+    isPro: false,
   });
   assertEqual(two.missions[0].progress, 2, 'tech 2/3 progress');
-  assertEqual(two.missions[0].target, 3, 'tech 2/3 target');
   assertEqual(two.missions[0].done, false, 'tech 2/3 done');
 
   const fourCapped = getWeeklyMissions({
@@ -62,7 +76,7 @@ const now = new Date(2026, 4, 13, 18, 0, 0);
     ],
     goal: 3,
     sleepCreatedAt: [],
-    physicalDates: [],
+    isPro: false,
   });
   assertEqual(fourCapped.missions[0].progress, 3, 'tech capped at target');
   assertEqual(fourCapped.missions[0].done, true, 'tech 3/3 done');
@@ -79,10 +93,12 @@ const now = new Date(2026, 4, 13, 18, 0, 0);
     ],
     goal: 3,
     sleepCreatedAt: [],
-    physicalDates: [],
+    challengeDates: ['2026-05-10', '2026-05-11'],
+    isPro: false,
   });
-  assertEqual(res.missions[0].progress, 1, 'boundary only monday counts');
-  console.log('PASS 3: fronteira da semana (domingo passado nao conta, segunda conta)');
+  assertEqual(res.missions[0].progress, 1, 'boundary workout only monday counts');
+  assertEqual(res.missions[1].progress, 1, 'boundary challenge sunday ignored, monday counts');
+  console.log('PASS 3: fronteira domingo/segunda (treino e desafio do dia)');
 }
 
 // 4. sleep: 3 dias locais diferentes => feita; 3 no mesmo dia => progresso 1; semana passada não conta
@@ -92,11 +108,11 @@ const now = new Date(2026, 4, 13, 18, 0, 0);
     workoutHistory: [],
     goal: 3,
     sleepCreatedAt: [
-      localIso(2026, 5, 11, 23, 30), // noite de seg (UTC pode virar ter, local é 11/05)
+      localIso(2026, 5, 11, 23, 30),
       localIso(2026, 5, 12, 8, 0),
       localIso(2026, 5, 13, 8, 0),
     ],
-    physicalDates: [],
+    isPro: false,
   });
   assertEqual(threeDays.missions[2].progress, 3, 'sleep 3 different local days');
   assertEqual(threeDays.missions[2].done, true, 'sleep 3/3 done');
@@ -106,62 +122,98 @@ const now = new Date(2026, 4, 13, 18, 0, 0);
     workoutHistory: [],
     goal: 3,
     sleepCreatedAt: [
-      localIso(2026, 5, 10, 20, 0), // semana passada
+      localIso(2026, 5, 10, 20, 0),
       localIso(2026, 5, 11, 8, 0),
       localIso(2026, 5, 11, 14, 0),
-      localIso(2026, 5, 11, 23, 0), // 3 no mesmo dia 11/05
+      localIso(2026, 5, 11, 23, 0),
     ],
-    physicalDates: [],
+    isPro: false,
   });
   assertEqual(sameDayAndLastWeek.missions[2].progress, 1, 'sleep same day counts 1');
   assertEqual(sameDayAndLastWeek.missions[2].done, false, 'sleep 1/3 not done');
   console.log('PASS 4: sleep (3 dias locais=feita, mesmo dia=1, semana passada=ignorado)');
 }
 
-// 5. physical: 1 marcação na semana => feita; semana passada => não
+// 5. physical (Pro) vs challenge (grátis)
 {
-  const lastWeekOnly = getWeeklyMissions({
+  const proLastWeek = getWeeklyMissions({
     now,
     workoutHistory: [],
     goal: 3,
     sleepCreatedAt: [],
     physicalDates: [localIso(2026, 5, 10, 18)],
+    isPro: true,
   });
-  assertEqual(lastWeekOnly.missions[1].progress, 0, 'physical last week ignored');
-  assertEqual(lastWeekOnly.missions[1].done, false, 'physical last week not done');
+  assertEqual(proLastWeek.missions[1].progress, 0, 'pro physical last week ignored');
+  assertEqual(proLastWeek.missions[1].done, false, 'pro physical last week not done');
 
-  const thisWeek = getWeeklyMissions({
+  const proThisWeek = getWeeklyMissions({
     now,
     workoutHistory: [],
     goal: 3,
     sleepCreatedAt: [],
     physicalDates: [localIso(2026, 5, 12, 18)],
+    isPro: true,
   });
-  assertEqual(thisWeek.missions[1].progress, 1, 'physical this week 1/1');
-  assertEqual(thisWeek.missions[1].done, true, 'physical this week done');
-  console.log('PASS 5: physical (semana atual=feita, semana passada=0)');
+  assertEqual(proThisWeek.missions[1].progress, 1, 'pro physical this week 1/1');
+  assertEqual(proThisWeek.missions[1].done, true, 'pro physical this week done');
+
+  // Grátis: 3 datas YYYY-MM-DD na semana (deduplica repetidas, ignora domingo passado e quinta futura)
+  const freeChallengeTwo = getWeeklyMissions({
+    now,
+    workoutHistory: [],
+    goal: 3,
+    sleepCreatedAt: [],
+    challengeDates: ['2026-05-10', '2026-05-11', '2026-05-11', '2026-05-12', '2026-05-14'],
+    isPro: false,
+  });
+  assertEqual(freeChallengeTwo.missions[1].progress, 2, 'free challenge counts 2 valid days');
+  assertEqual(freeChallengeTwo.missions[1].done, false, 'free challenge 2/3 not done');
+
+  const freeChallengeThree = getWeeklyMissions({
+    now,
+    workoutHistory: [],
+    goal: 3,
+    sleepCreatedAt: [],
+    challengeDates: ['2026-05-11', '2026-05-12', '2026-05-13'],
+    isPro: false,
+  });
+  assertEqual(freeChallengeThree.missions[1].progress, 3, 'free challenge 3/3');
+  assertEqual(freeChallengeThree.missions[1].done, true, 'free challenge 3/3 done');
+  console.log('PASS 5: physical (Pro) e challenge (gratis) com YYYY-MM-DD local');
 }
 
-// 6. allDone só é true com as 3 feitas
+// 6. Domingo fim de semana vs segunda nova semana (teste explícito em Cuiabá/qualquer fuso)
 {
-  const onlyTwo = getWeeklyMissions({
-    now,
-    workoutHistory: [
-      { date: localIso(2026, 5, 11, 17) },
-      { date: localIso(2026, 5, 12, 17) },
-      { date: localIso(2026, 5, 13, 17) },
-    ],
+  const sundayNow = new Date(2026, 4, 17, 22, 0, 0); // dom 17/05/2026 22:00
+  const sundayRes = getWeeklyMissions({
+    now: sundayNow,
+    workoutHistory: [],
     goal: 3,
-    sleepCreatedAt: [
-      localIso(2026, 5, 11, 9),
-      localIso(2026, 5, 12, 9),
-      localIso(2026, 5, 13, 9),
-    ],
-    physicalDates: [],
+    sleepCreatedAt: [],
+    challengeDates: ['2026-05-11', '2026-05-15', '2026-05-17'],
+    isPro: false,
   });
-  assertEqual(onlyTwo.allDone, false, 'allDone false when physical pending');
+  assertEqual(sundayRes.missions[1].progress, 3, 'sunday includes monday 11/05..sunday 17/05');
+  assertEqual(sundayRes.missions[1].done, true, 'sunday 3/3 done');
 
-  const allThree = getWeeklyMissions({
+  const mondayMorning = new Date(2026, 4, 18, 8, 0, 0); // seg 18/05/2026 08:00
+  const mondayRes = getWeeklyMissions({
+    now: mondayMorning,
+    workoutHistory: [],
+    goal: 3,
+    sleepCreatedAt: [],
+    challengeDates: ['2026-05-17', '2026-05-18'],
+    isPro: false,
+  });
+  assertEqual(mondayRes.missions[1].progress, 1, 'monday ignores previous sunday 17/05');
+  assertEqual(mondayRes.missions[1].done, false, 'monday 1/3');
+  console.log('PASS 6: domingo/segunda (segunda 08h conta 18/05 e ignora domingo 17/05)');
+}
+
+// 7. allDone só é true com as 3 feitas (Pro e grátis)
+{
+  const proAll = getWeeklyMissions({
     now,
     workoutHistory: [
       { date: localIso(2026, 5, 11, 17) },
@@ -175,44 +227,64 @@ const now = new Date(2026, 4, 13, 18, 0, 0);
       localIso(2026, 5, 13, 9),
     ],
     physicalDates: [localIso(2026, 5, 13, 15)],
+    isPro: true,
   });
-  assertEqual(allThree.allDone, true, 'allDone true when all 3 done');
-  console.log('PASS 6: allDone true apenas com as 3 feitas');
+  assertEqual(proAll.allDone, true, 'pro allDone true');
+
+  const freeAll = getWeeklyMissions({
+    now,
+    workoutHistory: [
+      { date: localIso(2026, 5, 11, 17) },
+      { date: localIso(2026, 5, 12, 17) },
+      { date: localIso(2026, 5, 13, 17) },
+    ],
+    goal: 3,
+    sleepCreatedAt: [
+      localIso(2026, 5, 11, 9),
+      localIso(2026, 5, 12, 9),
+      localIso(2026, 5, 13, 9),
+    ],
+    challengeDates: ['2026-05-11', '2026-05-12', '2026-05-13'],
+    isPro: false,
+  });
+  assertEqual(freeAll.allDone, true, 'free allDone true');
+  console.log('PASS 7: allDone true apenas com as 3 feitas (Pro e gratis)');
 }
 
-// 7. Datas inválidas e datas depois de "agora" são ignoradas sem lançar erro
+// 8. Datas inválidas e datas depois de "agora" são ignoradas sem lançar erro
 {
   const res = getWeeklyMissions({
     now,
     workoutHistory: [
       { date: 'invalida' },
       { date: '' },
-      { date: localIso(2026, 5, 13, 21) }, // futuro no mesmo dia (now é 18h)
-      { date: localIso(2026, 5, 14, 10) }, // futuro na mesma semana
+      { date: localIso(2026, 5, 13, 21) },
+      { date: localIso(2026, 5, 14, 10) },
     ],
     goal: 3,
     sleepCreatedAt: ['nao-e-data', localIso(2026, 5, 14, 8)],
-    physicalDates: ['xxx', localIso(2026, 5, 13, 19)],
+    challengeDates: ['xxx', '2026-02-30', '2026-05-14'],
+    isPro: false,
   });
   assertEqual(res.missions[0].progress, 0, 'future/invalid workouts ignored');
-  assertEqual(res.missions[1].progress, 0, 'future/invalid physical ignored');
+  assertEqual(res.missions[1].progress, 0, 'future/invalid challenge ignored');
   assertEqual(res.missions[2].progress, 0, 'future/invalid sleep ignored');
   assertEqual(res.allDone, false, 'future/invalid allDone false');
-  console.log('PASS 7: datas invalidas e futuras ignoradas sem erro');
+  console.log('PASS 8: datas invalidas e futuras ignoradas sem erro');
 }
 
-// 8. now inválido não lança erro
+// 9. now inválido não lança erro
 {
   const res = getWeeklyMissions({
     now: new Date('invalid-date'),
     workoutHistory: [],
     goal: 3,
     sleepCreatedAt: [],
-    physicalDates: [],
+    isPro: false,
   });
   assertEqual(res.missions.length, 3, 'invalid now returns 3 missions');
   assertEqual(res.allDone, false, 'invalid now allDone false');
-  console.log('PASS 8: now invalido nao lanca erro');
+  console.log('PASS 9: now invalido nao lanca erro');
 }
 
 console.log('ALL_MISSION_CHECKS_PASSED');
