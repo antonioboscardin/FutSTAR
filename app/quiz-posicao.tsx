@@ -93,7 +93,6 @@ export default function QuizPosicaoScreen() {
 
       const posLabel = POSITIONS[selectedPosition]?.label || selectedPosition;
       uploadMyScore({
-        nickname: profile.name,
         position: posLabel,
         xp,
         streak,

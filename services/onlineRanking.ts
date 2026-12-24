@@ -11,6 +11,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { db, getOrSignInAnonymously } from './firebase';
+import { getOrCreateRankingNickname } from './rankingNickname';
 
 const LEADERBOARD_COL = 'leaderboard';
 const TOP_N = 50;
@@ -68,33 +69,34 @@ export function resolvePlayerDisplayName(rawName: unknown, uid?: string | null):
 }
 
 /**
- * Upserts the real user's score in Firestore.
- * Call this whenever XP, streak, or profile name/position changes.
+ * Upserts the real user's score in Firestore using ONLY the auto-generated ranking nickname.
+ * Never writes the real profile name.
  */
 export async function uploadMyScore(data: {
-  nickname: string;
   position: string;
   xp: number;
   streak: number;
-}): Promise<string | null> {
+}): Promise<{ uid: string; nickname: string } | null> {
   if (!db || _leaderboardUploadsBlocked) return null;
   const uid = await getOrSignInAnonymously();
   if (!uid || _leaderboardUploadsBlocked) return null;
 
-  const displayName = resolvePlayerDisplayName(data.nickname, uid);
+  const nickname = await getOrCreateRankingNickname();
 
   await setDoc(
     doc(db, LEADERBOARD_COL, uid),
     {
-      ...data,
-      nickname: displayName,
-      name: displayName,
+      position: data.position,
+      xp: data.xp,
+      streak: data.streak,
+      nickname,
+      name: nickname,
       updatedAt: serverTimestamp(),
     },
     { merge: true },
   );
 
-  return uid;
+  return { uid, nickname };
 }
 
 /**

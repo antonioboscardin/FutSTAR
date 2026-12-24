@@ -62,10 +62,9 @@ export default function EditPerfilScreen() {
       if (!isParent && gender !== (profile?.gender ?? null)) {
         await updateProfileField('gender', gender);
       }
-      const trimmedName = name.trim();
       const posLabel = POSITIONS[position]?.label || position;
       if (!isParent) {
-        uploadMyScore({ nickname: trimmedName, position: posLabel, xp, streak }).catch(() => {});
+        uploadMyScore({ position: posLabel, xp, streak }).catch(() => {});
       }
       router.back();
     } catch (e) {

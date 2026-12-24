@@ -29,6 +29,10 @@ import {
   subscribeLeaderboardCacheClear,
   type OnlinePlayer,
 } from '../../services/onlineRanking';
+import {
+  getOrCreateRankingNickname,
+  regenerateRankingNickname,
+} from '../../services/rankingNickname';
 
 let _leaderboardCache: OnlinePlayer[] = [];
 let _lastFetchTime = 0;
@@ -45,7 +49,9 @@ export default function RankingScreen() {
 
   const [onlinePlayers, setOnlinePlayers] = useState<OnlinePlayer[]>(_leaderboardCache);
   const [loadingRanking, setLoadingRanking] = useState(false);
-  const [myUid, setMyUid] = useState<string | null>(null);
+  const [myUid, setMyUid] = useState<string | null>(auth?.currentUser?.uid ?? null);
+  const [rankingNickname, setRankingNickname] = useState<string | null>(null);
+  const [changingNickname, setChangingNickname] = useState(false);
   const cachedOnlinePlayers = useRef<typeof onlinePlayers>([]);
 
   const league = getLeague(xp);
@@ -63,6 +69,19 @@ export default function RankingScreen() {
     [completedTrainings, streak, profile?.createdAt]
   );
 
+  // Carrega ou cria o apelido automático neutro do ranking (nunca usa o nome real)
+  useEffect(() => {
+    let active = true;
+    getOrCreateRankingNickname()
+      .then((nick) => {
+        if (active) setRankingNickname(nick);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Limpa cache em memória/disco quando a conta for apagada
   useEffect(() => {
     return subscribeLeaderboardCacheClear(() => {
@@ -71,34 +90,34 @@ export default function RankingScreen() {
       cachedOnlinePlayers.current = [];
       setOnlinePlayers([]);
       setMyUid(null);
+      setRankingNickname(null);
       AsyncStorage.removeItem(LEADERBOARD_STORAGE_KEY).catch(() => {});
     });
   }, []);
 
-  // ---- Efeito 1: upload score quando xp/streak/perfil muda (apenas jogadores) ----
+  // ---- Efeito 1: upload score quando xp/streak/posição/apelido muda (apenas jogadores) ----
   useEffect(() => {
-    if (!profile || profile.userType === 'parent') return;
+    if (!profile || profile.userType === 'parent' || !rankingNickname) return;
     const posLabel = profile.position
       ? (POSITIONS[profile.position as PositionKey]?.label || profile.position)
       : '';
     uploadMyScore({
-      nickname: profile.name?.trim() || '',
       position: posLabel,
       xp,
       streak,
     })
-      .then(uid => {
-        if (uid) {
-          console.log('[FutStar] uploadMyScore success, uid:', uid);
+      .then((res) => {
+        if (res) {
+          const { uid, nickname } = res;
           setMyUid(uid);
-          const resolvedName = resolvePlayerDisplayName(profile.name, uid);
+          setRankingNickname(nickname);
           setOnlinePlayers(prev => {
             if (prev.length === 0) return prev;
             const idx = prev.findIndex(p => p.id === uid);
             const updated: OnlinePlayer = {
               id: uid,
-              nickname: resolvedName,
-              name: resolvedName,
+              nickname,
+              name: nickname,
               position: posLabel,
               xp,
               streak,
@@ -108,12 +127,52 @@ export default function RankingScreen() {
               : [...prev, updated];
             _leaderboardCache = next;
             cachedOnlinePlayers.current = next;
+            AsyncStorage.setItem(
+              LEADERBOARD_STORAGE_KEY,
+              JSON.stringify({ players: next, timestamp: Date.now() }),
+            ).catch(() => {});
             return next;
           });
         }
       })
       .catch(err => console.warn('[FutStar] uploadMyScore error:', err));
-  }, [xp, streak, profile?.name, profile?.position]);
+  }, [xp, streak, profile?.position, profile?.userType, rankingNickname]);
+
+  const handleChangeNickname = async () => {
+    if (changingNickname) return;
+    setChangingNickname(true);
+    try {
+      const nextNick = await regenerateRankingNickname();
+      setRankingNickname(nextNick);
+      const currentUid = myUid ?? auth?.currentUser?.uid ?? null;
+      const posLabel = profile?.position
+        ? (POSITIONS[profile.position as PositionKey]?.label || profile.position)
+        : '';
+      if (currentUid) {
+        setOnlinePlayers(prev => {
+          const idx = prev.findIndex(p => p.id === currentUid);
+          if (idx < 0) return prev;
+          const next = prev.map(p =>
+            p.id === currentUid
+              ? { ...p, nickname: nextNick, name: nextNick, position: posLabel, xp, streak }
+              : p,
+          );
+          _leaderboardCache = next;
+          cachedOnlinePlayers.current = next;
+          AsyncStorage.setItem(
+            LEADERBOARD_STORAGE_KEY,
+            JSON.stringify({ players: next, timestamp: Date.now() }),
+          ).catch(() => {});
+          return next;
+        });
+      }
+      if (profile && profile.userType !== 'parent') {
+        uploadMyScore({ position: posLabel, xp, streak }).catch(() => {});
+      }
+    } finally {
+      setChangingNickname(false);
+    }
+  };
 
   // ---- Efeito 2: fetch leaderboard ao montar ----
   useEffect(() => {
@@ -186,15 +245,17 @@ export default function RankingScreen() {
           ? cachedOnlinePlayers.current
           : [];
 
+    const currentUid = myUid ?? auth?.currentUser?.uid ?? null;
+    const mySafeNickname = rankingNickname ?? resolvePlayerDisplayName(null, currentUid);
+
     const base: LeaderboardEntry[] = effectivePlayers.length > 0
       ? effectivePlayers.map(p => {
-          const isMe = p.id === myUid;
-          const rawDisplayName = isMe && profile?.name?.trim()
-            ? profile.name
-            : (p.nickname ?? p.name);
+          const isMe = currentUid !== null && p.id === currentUid;
           return {
             id: p.id,
-            nickname: resolvePlayerDisplayName(rawDisplayName, p.id),
+            nickname: isMe
+              ? mySafeNickname
+              : resolvePlayerDisplayName(p.nickname ?? p.name, p.id),
             position: p.position,
             xp: p.xp,
             streak: p.streak,
@@ -209,13 +270,12 @@ export default function RankingScreen() {
           league: getLeague(s.xp),
         }));
 
-    // Add "me" if my doc isn't in Firestore yet (first run)
+    // Add "me" if my doc isn't in Firestore yet (first run / offline)
     const myAlreadyIn = base.some(e => e.isMe);
     if (!myAlreadyIn) {
-      const currentUid = myUid ?? auth?.currentUser?.uid ?? null;
       base.push({
         id: currentUid ?? 'me',
-        nickname: resolvePlayerDisplayName(profile?.name, currentUid),
+        nickname: mySafeNickname,
         position: posLabel,
         xp,
         streak,
@@ -226,7 +286,7 @@ export default function RankingScreen() {
     }
 
     return base.sort((a, b) => b.xp - a.xp);
-  }, [xp, streak, profile, onlinePlayers, myUid, loadingRanking]);
+  }, [xp, streak, profile?.position, onlinePlayers, myUid, loadingRanking, rankingNickname]);
 
   // ---- Modal state ----
   const [selectedPlayer, setSelectedPlayer] = useState<LeaderboardEntry | null>(null);
@@ -282,6 +342,42 @@ export default function RankingScreen() {
               </View>
             )}
           </LinearGradient>
+
+          {/* ---- Apelido automático do ranking ---- */}
+          {rankingNickname && (
+            <View
+              style={[
+                styles.nicknameBar,
+                { backgroundColor: c.bgCard, borderColor: c.borderDefault },
+              ]}
+            >
+              <Text
+                style={[styles.nicknameText, { color: c.textSecondary }]}
+                numberOfLines={1}
+              >
+                {t('ranking_your_nickname', { nickname: rankingNickname })}
+              </Text>
+              <TouchableOpacity
+                onPress={handleChangeNickname}
+                disabled={changingNickname}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel={t('ranking_change_nickname')}
+                style={[
+                  styles.nicknameBtn,
+                  {
+                    backgroundColor: withOpacity(c.accentGreen, 0.12),
+                    borderColor: withOpacity(c.accentGreen, 0.35),
+                    opacity: changingNickname ? 0.6 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.nicknameBtnText, { color: c.accentGreen }]}>
+                  {t('ranking_change_nickname')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* ---- Leaderboard ---- */}
           <Text style={[styles.sectionLabel, { color: c.textMuted }]}>
@@ -752,6 +848,34 @@ const styles = StyleSheet.create({
   scoringTitle: { fontSize: 9, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 4 },
   scoringText: { fontSize: 10, lineHeight: 16 },
   // Leaderboard
+  nicknameBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  nicknameText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  nicknameBtn: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    minHeight: 34,
+    justifyContent: 'center',
+  },
+  nicknameBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
   leaderboard: { gap: 4, marginBottom: 8 },
   lbItem: { borderWidth: 1, borderRadius: 12, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden' },
   lbRank: { fontSize: 16, fontWeight: '900', width: 32, textAlign: 'center' },
