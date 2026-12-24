@@ -1,105 +1,71 @@
 // FutStar — PhysicalWorkouts component
 // Treino Físico: Força, Resistência, Velocidade, Agilidade (exclusivo PRO)
+// Volume adaptado por faixa etária e sugestão semanal por foco (local em AsyncStorage)
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { withOpacity } from '../constants/theme';
 import { t } from '../i18n';
+import { useAppContext } from '../store/progress';
 import {
   getPhysicalDone,
+  getPhysicalFocus,
   isPhysicalDoneToday,
   markPhysicalDone,
+  setPhysicalFocus,
   subscribePhysicalLog,
   type PhysicalDone,
 } from '../services/physicalLog';
+import {
+  PHYSICAL_CATEGORY_SPECS,
+  adaptPhysicalExercise,
+  formatPhysicalReps,
+  getWeeklyPhysicalSuggestion,
+  resolvePhysicalAgeBand,
+  type PhysicalCategoryId,
+} from '../services/physicalPlan';
 
-// ── Data ─────────────────────────────────────────────────────────────────────
-interface Exercise {
-  nameKey: string;
-  sets: string;
-  reps?: string;
-  repsKey?: string;
-  rest?: string;
-  restKey?: string;
-}
+const CATEGORY_COLORS: Record<PhysicalCategoryId, string> = {
+  forca: '#FF6B6B',
+  resistencia: '#60B4FF',
+  velocidade: '#FFD700',
+  agilidade: '#00C9A7',
+};
 
-interface PhysicalCategory {
-  id: string;
-  emoji: string;
-  labelKey: string;
-  color: string;
-  descKey: string;
-  exercises: Exercise[];
-}
-
-const PHYSICAL_CATEGORIES: PhysicalCategory[] = [
-  {
-    id: 'forca',
-    emoji: '💪',
-    labelKey: 'physical_cat_forca',
-    color: '#FF6B6B',
-    descKey: 'physical_cat_forca_desc',
-    exercises: [
-      { nameKey: 'physical_ex_agachamento',     sets: '3', reps: '12',                         rest: '60s' },
-      { nameKey: 'physical_ex_afundo_dinamico', sets: '3', repsKey: 'physical_reps_10_perna',  rest: '45s' },
-      { nameKey: 'physical_ex_flexao_braco',    sets: '3', reps: '15',                         rest: '45s' },
-      { nameKey: 'physical_ex_prancha_lateral', sets: '3', reps: '30s',                        rest: '30s' },
-    ],
-  },
-  {
-    id: 'resistencia',
-    emoji: '🏃',
-    labelKey: 'physical_cat_resistencia',
-    color: '#60B4FF',
-    descKey: 'physical_cat_resistencia_desc',
-    exercises: [
-      { nameKey: 'physical_ex_corrida_continua',  sets: '1', repsKey: 'physical_reps_20_min', rest: '—' },
-      { nameKey: 'physical_ex_trote_intervalado', sets: '5', repsKey: 'physical_reps_3_min',  restKey: 'physical_rest_1_min' },
-      { nameKey: 'physical_ex_pular_corda',       sets: '4', repsKey: 'physical_reps_2_min',  rest: '30s' },
-      { nameKey: 'physical_ex_burpee',            sets: '3', reps: '10',                      rest: '60s' },
-    ],
-  },
-  {
-    id: 'velocidade',
-    emoji: '⚡',
-    labelKey: 'physical_cat_velocidade',
-    color: '#FFD700',
-    descKey: 'physical_cat_velocidade_desc',
-    exercises: [
-      { nameKey: 'physical_ex_sprint_20m',       sets: '6', reps: '20m',                        rest: '90s' },
-      { nameKey: 'physical_ex_saida_explosiva',  sets: '5', reps: '10m',                        rest: '60s' },
-      { nameKey: 'physical_ex_escada_agilidade', sets: '4', repsKey: 'physical_reps_1_passagem', rest: '45s' },
-      { nameKey: 'physical_ex_corrida_skipping', sets: '3', reps: '30m',                        rest: '45s' },
-    ],
-  },
-  {
-    id: 'agilidade',
-    emoji: '🤸',
-    labelKey: 'physical_cat_agilidade',
-    color: '#00C9A7',
-    descKey: 'physical_cat_agilidade_desc',
-    exercises: [
-      { nameKey: 'physical_ex_cone_slalom',     sets: '4', repsKey: 'physical_reps_1_passagem', rest: '45s' },
-      { nameKey: 'physical_ex_t_test',          sets: '4', repsKey: 'physical_reps_1_passagem', rest: '60s' },
-      { nameKey: 'physical_ex_lateral_shuffle', sets: '3', reps: '10m',                         rest: '30s' },
-      { nameKey: 'physical_ex_salto_unipodal',  sets: '3', repsKey: 'physical_reps_8_perna',    rest: '30s' },
-    ],
-  },
-];
+const CATEGORY_INDEX_BY_ID: Record<PhysicalCategoryId, number> = {
+  forca: 0,
+  resistencia: 1,
+  velocidade: 2,
+  agilidade: 3,
+};
 
 // ── PhysicalWorkouts ─────────────────────────────────────────────────────────
 export function PhysicalWorkouts({ c, isPro = false }: { c: any; isPro?: boolean }) {
   const router = useRouter();
+  const { profile } = useAppContext();
   const [selectedCat, setSelectedCat] = useState(0);
   const [doneList, setDoneList] = useState<PhysicalDone[]>([]);
-  const category = PHYSICAL_CATEGORIES[selectedCat];
+  const [focus, setFocus] = useState<PhysicalCategoryId | null>(null);
+
+  const ageBand = useMemo(
+    () => resolvePhysicalAgeBand(profile?.age, profile?.faixaEtaria),
+    [profile?.age, profile?.faixaEtaria],
+  );
+
+  const category = PHYSICAL_CATEGORY_SPECS[selectedCat];
+  const categoryColor = CATEGORY_COLORS[category.id];
 
   useEffect(() => {
     let active = true;
     getPhysicalDone()
       .then((list) => {
         if (active) setDoneList(list);
+      })
+      .catch(() => {});
+    getPhysicalFocus()
+      .then((savedFocus) => {
+        if (active && savedFocus) setFocus(savedFocus);
       })
       .catch(() => {});
     const unsub = subscribePhysicalLog((list) => {
@@ -120,6 +86,21 @@ export function PhysicalWorkouts({ c, isPro = false }: { c: any; isPro?: boolean
       setDoneList(updated);
     }
   }, [doneToday, category.id]);
+
+  const handleSelectFocus = useCallback(async (categoryId: PhysicalCategoryId) => {
+    setFocus(categoryId);
+    await setPhysicalFocus(categoryId);
+  }, []);
+
+  const adaptedExercises = useMemo(
+    () => category.exercises.map((ex) => adaptPhysicalExercise(ex, ageBand)),
+    [category.exercises, ageBand],
+  );
+
+  const weeklySuggestion = useMemo(
+    () => (focus ? getWeeklyPhysicalSuggestion(focus) : null),
+    [focus],
+  );
 
   return (
     <View style={s.wrap}>
@@ -172,28 +153,145 @@ export function PhysicalWorkouts({ c, isPro = false }: { c: any; isPro?: boolean
         </View>
       ) : (
         <>
+          {/* Aviso de segurança + faixa etária */}
+          <View
+            style={[
+              s.safetyCard,
+              {
+                backgroundColor: c.bgCard,
+                borderColor: withOpacity(c.accentYellow, 0.35),
+              },
+            ]}
+          >
+            <Text style={[s.safetyText, { color: c.textPrimary }]}>
+              ⚠️ {t('physical_safety_notice')}
+            </Text>
+            <Text style={[s.ageBandText, { color: c.textSecondary }]}>
+              {t('physical_age_band_label', { band: ageBand })}
+            </Text>
+          </View>
+
+          {/* Seletor "Meu foco" (salvo só no aparelho) */}
+          <View
+            style={[
+              s.focusCard,
+              {
+                backgroundColor: c.bgCard,
+                borderColor: c.borderDefault,
+              },
+            ]}
+          >
+            <Text style={[s.focusTitle, { color: c.textPrimary }]}>
+              🎯 {t('physical_focus_title')}
+            </Text>
+            <View style={s.focusGrid}>
+              {PHYSICAL_CATEGORY_SPECS.map((cat) => {
+                const isSelected = focus === cat.id;
+                return (
+                  <TouchableOpacity
+                    key={cat.id}
+                    onPress={() => handleSelectFocus(cat.id)}
+                    activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={t(cat.labelKey)}
+                    style={[
+                      s.focusChip,
+                      {
+                        backgroundColor: isSelected
+                          ? withOpacity(c.accentGreen, 0.16)
+                          : c.bgElevated,
+                        borderColor: isSelected
+                          ? c.accentGreen
+                          : c.borderDefault,
+                      },
+                    ]}
+                  >
+                    <Text style={s.focusEmoji}>{cat.emoji}</Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        s.focusChipText,
+                        { color: isSelected ? c.accentGreen : c.textSecondary },
+                      ]}
+                    >
+                      {t(cat.labelKey)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {weeklySuggestion ? (
+              <View style={[s.suggestionBox, { borderTopColor: c.borderDefault }]}>
+                <Text style={[s.suggestionTitle, { color: c.textSecondary }]}>
+                  {t('physical_focus_suggestion_title')}
+                </Text>
+                <View style={s.suggestionRow}>
+                  {weeklySuggestion.map((session) => {
+                    const cat = PHYSICAL_CATEGORY_SPECS[CATEGORY_INDEX_BY_ID[session.categoryId]];
+                    return (
+                      <TouchableOpacity
+                        key={session.dayIndex}
+                        onPress={() => setSelectedCat(CATEGORY_INDEX_BY_ID[session.categoryId])}
+                        activeOpacity={0.75}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t(session.dayKey)}: ${t(cat.labelKey)}`}
+                        style={[
+                          s.suggestionItem,
+                          {
+                            backgroundColor: c.bgElevated,
+                            borderColor: c.borderDefault,
+                          },
+                        ]}
+                      >
+                        <Text style={[s.suggestionDay, { color: c.textMuted }]}>
+                          {t(session.dayKey)}
+                        </Text>
+                        <Text
+                          numberOfLines={1}
+                          style={[s.suggestionCat, { color: c.textPrimary }]}
+                        >
+                          {cat.emoji} {t(cat.labelKey)}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <Text style={[s.suggestionNote, { color: c.textMuted }]}>
+                  {t('physical_focus_suggestion_note')}
+                </Text>
+              </View>
+            ) : (
+              <Text style={[s.suggestionNote, { color: c.textMuted, marginTop: 8 }]}>
+                {t('physical_focus_pick_hint')}
+              </Text>
+            )}
+          </View>
+
           {/* Category chips */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={s.chipRow}
           >
-            {PHYSICAL_CATEGORIES.map((cat, idx) => {
+            {PHYSICAL_CATEGORY_SPECS.map((cat, idx) => {
               const isSelected = idx === selectedCat;
+              const chipColor = CATEGORY_COLORS[cat.id];
               return (
                 <TouchableOpacity
                   key={cat.id}
                   style={[
                     s.chip,
                     isSelected
-                      ? { backgroundColor: cat.color + '30', borderColor: cat.color, borderWidth: 1 }
+                      ? { backgroundColor: chipColor + '30', borderColor: chipColor, borderWidth: 1 }
                       : { backgroundColor: '#1A2340', borderColor: '#FFFFFF15', borderWidth: 1 },
                   ]}
                   onPress={() => setSelectedCat(idx)}
                   activeOpacity={0.75}
                 >
                   <Text style={{ fontSize: 14 }}>{cat.emoji} </Text>
-                  <Text style={[s.chipText, { color: isSelected ? cat.color : c.textPrimary }]}>
+                  <Text style={[s.chipText, { color: isSelected ? chipColor : c.textPrimary }]}>
                     {t(cat.labelKey)}
                   </Text>
                 </TouchableOpacity>
@@ -204,32 +302,40 @@ export function PhysicalWorkouts({ c, isPro = false }: { c: any; isPro?: boolean
           {/* Description */}
           <Text style={[s.catDescription, { color: c.textMuted }]}>{t(category.descKey)}</Text>
 
-          {/* Exercise list */}
-          {category.exercises.map((ex, idx) => (
-            <View key={idx} style={s.exCard}>
-              {/* Number circle */}
-              <View style={[s.numCircle, { backgroundColor: category.color + '25' }]}>
-                <Text style={[s.numText, { color: category.color }]}>{idx + 1}</Text>
-              </View>
+          {/* Exercise list (adaptado por faixa etária) */}
+          {adaptedExercises.map((ex, idx) => {
+            const restLabel = ex.restKey
+              ? t(ex.restKey)
+              : ex.restSeconds === null
+                ? '—'
+                : `${ex.restSeconds}s`;
 
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={[s.exName, { color: c.textPrimary }]}>{t(ex.nameKey)}</Text>
-                <View style={s.exMeta}>
-                  <Text style={[s.exMetaTag, { color: c.textMuted }]}>
-                    {ex.sets} {t('physical_sets_label')}
-                  </Text>
-                  <Text style={[s.exMetaDot, { color: c.textMuted }]}> · </Text>
-                  <Text style={[s.exMetaTag, { color: c.textMuted }]}>
-                    {ex.repsKey ? t(ex.repsKey) : ex.reps}
-                  </Text>
-                  <Text style={[s.exMetaDot, { color: c.textMuted }]}> · </Text>
-                  <Text style={[s.exMetaTag, { color: c.textMuted }]}>
-                    {t('physical_rest_label')} {ex.restKey ? t(ex.restKey) : ex.rest}
-                  </Text>
+            return (
+              <View key={ex.nameKey} style={s.exCard}>
+                {/* Number circle */}
+                <View style={[s.numCircle, { backgroundColor: categoryColor + '25' }]}>
+                  <Text style={[s.numText, { color: categoryColor }]}>{idx + 1}</Text>
+                </View>
+
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <Text style={[s.exName, { color: c.textPrimary }]}>{t(ex.nameKey)}</Text>
+                  <View style={s.exMeta}>
+                    <Text style={[s.exMetaTag, { color: c.textMuted }]}>
+                      {ex.sets} {t('physical_sets_label')}
+                    </Text>
+                    <Text style={[s.exMetaDot, { color: c.textMuted }]}> · </Text>
+                    <Text style={[s.exMetaTag, { color: c.textMuted }]}>
+                      {formatPhysicalReps(ex, t)}
+                    </Text>
+                    <Text style={[s.exMetaDot, { color: c.textMuted }]}> · </Text>
+                    <Text style={[s.exMetaTag, { color: c.textMuted }]}>
+                      {t('physical_rest_label')} {restLabel}
+                    </Text>
+                  </View>
                 </View>
               </View>
-            </View>
-          ))}
+            );
+          })}
 
           {/* Botão marcar treino físico como feito */}
           <TouchableOpacity
@@ -302,6 +408,96 @@ const s = StyleSheet.create({
   lockedParentHint: {
     fontSize: 12,
     textAlign: 'center',
+  },
+
+  safetyCard: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+    gap: 4,
+  },
+  safetyText: {
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 18,
+  },
+  ageBandText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+
+  focusCard: {
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 14,
+  },
+  focusTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    marginBottom: 10,
+  },
+  focusGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  focusChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minHeight: 44,
+    flexBasis: '48%',
+    flexGrow: 1,
+  },
+  focusEmoji: {
+    fontSize: 14,
+  },
+  focusChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  suggestionBox: {
+    borderTopWidth: 1,
+    marginTop: 12,
+    paddingTop: 10,
+    gap: 8,
+  },
+  suggestionTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  suggestionRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  suggestionItem: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    gap: 2,
+  },
+  suggestionDay: {
+    fontSize: 10,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+  },
+  suggestionCat: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  suggestionNote: {
+    fontSize: 11,
+    lineHeight: 16,
   },
 
   chipRow: { flexDirection: 'row', gap: 8, paddingBottom: 12, paddingHorizontal: 2 },

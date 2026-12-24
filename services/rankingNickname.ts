@@ -10,7 +10,7 @@ const NOUNS = [
   'Craque',
   'Atacante',
   'Goleiro',
-  'Camisa',
+  'Trovão',
   'Artilheiro',
   'Maestro',
   'Drible',
@@ -22,11 +22,11 @@ const NOUNS = [
   'Pardal',
   'Falcão',
   'Tigre',
-  'Águia',
-  'Estrela',
+  'Gavião',
+  'Foguete',
   'Cometa',
   'Raio',
-  'Fera',
+  'Leão',
 ] as const;
 
 const ADJECTIVES = [

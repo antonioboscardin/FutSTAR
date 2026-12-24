@@ -1,8 +1,10 @@
 // FutStar — Registro local de treinos físicos concluídos (AsyncStorage)
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isPhysicalCategoryId, type PhysicalCategoryId } from './physicalPlan';
 
 export const PHYSICAL_LOG_STORAGE_KEY = 'futstar_physical_done_v1';
+export const PHYSICAL_FOCUS_STORAGE_KEY = 'futstar_physical_focus_v1';
 const MAX_PHYSICAL_ENTRIES = 60;
 
 export interface PhysicalDone {
@@ -112,4 +114,28 @@ export async function markPhysicalDone(
   } catch {
     return [];
   }
+}
+
+/**
+ * Lê o foco de treino físico escolhido pelo jogador (salvo só no aparelho).
+ * Retorna null se ainda não foi escolhido ou se o valor salvo for inválido.
+ */
+export async function getPhysicalFocus(): Promise<PhysicalCategoryId | null> {
+  try {
+    const raw = await AsyncStorage.getItem(PHYSICAL_FOCUS_STORAGE_KEY);
+    return isPhysicalCategoryId(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Salva o foco de treino físico localmente em `futstar_physical_focus_v1`.
+ * Nunca envia dados para a rede e nunca lança erro.
+ */
+export async function setPhysicalFocus(focus: PhysicalCategoryId): Promise<void> {
+  try {
+    if (!isPhysicalCategoryId(focus)) return;
+    await AsyncStorage.setItem(PHYSICAL_FOCUS_STORAGE_KEY, focus);
+  } catch {}
 }
