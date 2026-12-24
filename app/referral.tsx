@@ -7,6 +7,7 @@ import {
   TouchableOpacity, Share, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Redirect } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useAppContext } from '../store/progress';
 import { withOpacity } from '../constants/theme';
@@ -15,6 +16,7 @@ import PressableScale from '../components/PressableScale';
 import BackButton from '../components/BackButton';
 import { t } from '../i18n';
 import {
+  REFERRAL_ENABLED,
   getReferralCode,
   saveReferralCode,
   getMyReferrals,
@@ -37,8 +39,13 @@ export default function ReferralScreen() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    if (!REFERRAL_ENABLED) return;
     loadData();
   }, []);
+
+  if (!REFERRAL_ENABLED) {
+    return <Redirect href="/(tabs)/perfil" />;
+  }
 
   const loadData = async () => {
     // Ensure code exists

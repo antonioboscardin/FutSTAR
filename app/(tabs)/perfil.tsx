@@ -24,6 +24,7 @@ import { t } from '../../i18n';
 import { usePremium } from '../../hooks/usePremium';
 import { PRO_TEST_ENABLED } from '../../services/premium';
 import {
+  REFERRAL_ENABLED,
   getReferralCode,
   saveReferralCode,
   checkReferralReward,
@@ -69,6 +70,7 @@ export default function PerfilScreen() {
   const divColor = division ? DIVISION_COLORS[division] : null;
 
   useEffect(() => {
+    if (!REFERRAL_ENABLED) return;
     // Load referral data
     (async () => {
       let code = await getReferralCode();
@@ -439,20 +441,22 @@ export default function PerfilScreen() {
             <Text style={[styles.settingArrow, { color: c.accentBlue }]}>›</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            onPress={() => router.push('/referral' as any)}
-            style={[styles.settingRow, { backgroundColor: withOpacity(c.accentGreen, 0.06), borderColor: withOpacity(c.accentGreen, 0.2) }]}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.settingText, { color: c.accentGreen }]}>📣 {t('perfil_referral_title')}</Text>
-              {referralCode && (
-                <Text style={{ fontSize: 10, color: c.textSecondary, marginTop: 2 }}>
-                  {t('perfil_referral_code', { code: referralCode })} · {referralConfirmed}/5
-                </Text>
-              )}
-            </View>
-            <Text style={[styles.settingArrow, { color: c.accentGreen }]}>›</Text>
-          </TouchableOpacity>
+          {REFERRAL_ENABLED && (
+            <TouchableOpacity
+              onPress={() => router.push('/referral' as any)}
+              style={[styles.settingRow, { backgroundColor: withOpacity(c.accentGreen, 0.06), borderColor: withOpacity(c.accentGreen, 0.2) }]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.settingText, { color: c.accentGreen }]}>📣 {t('perfil_referral_title')}</Text>
+                {referralCode && (
+                  <Text style={{ fontSize: 10, color: c.textSecondary, marginTop: 2 }}>
+                    {t('perfil_referral_code', { code: referralCode })} · {referralConfirmed}/5
+                  </Text>
+                )}
+              </View>
+              <Text style={[styles.settingArrow, { color: c.accentGreen }]}>›</Text>
+            </TouchableOpacity>
+          )}
 
           {/* Premium (só se ativo) */}
           {isPremium && (

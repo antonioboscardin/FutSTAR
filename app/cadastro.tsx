@@ -23,6 +23,7 @@ import type { UserProfile } from '../store/progress';
 import { t } from '../i18n';
 import { ageToAgeGroup } from '../data/workoutsData';
 import {
+  REFERRAL_ENABLED,
   isValidReferralCode,
   registerReferral,
   saveReferralCode,
@@ -104,13 +105,15 @@ export default function CadastroScreen() {
       setLeaderboardUploadsBlocked(false);
       await saveProfile(profile);
 
-      // Generate referral code for this new user
-      await saveReferralCode();
+      if (REFERRAL_ENABLED) {
+        // Generate referral code for this new user
+        await saveReferralCode();
 
-      // Register referral if code was entered
-      const trimmedCode = referralCode.trim().toUpperCase();
-      if (trimmedCode && isValidReferralCode(trimmedCode)) {
-        await registerReferral(trimmedCode, name.trim());
+        // Register referral if code was entered
+        const trimmedCode = referralCode.trim().toUpperCase();
+        if (trimmedCode && isValidReferralCode(trimmedCode)) {
+          await registerReferral(trimmedCode, name.trim());
+        }
       }
 
       router.replace('/criar-pin' as any);
@@ -389,38 +392,40 @@ export default function CadastroScreen() {
         </View>
 
         {/* Código de indicação (opcional) */}
-        <View style={styles.fieldContainer}>
-          <Text style={[styles.fieldLabel, { color: textSecondary }]}>
-            🎯 {t('cadastro_referral')}
-          </Text>
-          <TextInput
-            style={[
-              styles.textInput,
-              {
-                backgroundColor: bgInput,
-                color: textPrimary,
-                borderColor: referralCode.trim().length > 0
-                  ? (isValidReferralCode(referralCode.trim()) ? accent + '44' : c.accentRed + '44')
-                  : borderColor,
-              },
-            ]}
-            placeholder={t('cadastro_referral_placeholder')}
-            placeholderTextColor={textMuted}
-            value={referralCode}
-            onChangeText={(text) => setReferralCode(text.toUpperCase())}
-            maxLength={8}
-            autoCapitalize="characters"
-            autoCorrect={false}
-          />
-          {referralCode.trim().length > 0 && !isValidReferralCode(referralCode.trim()) && (
-            <Text style={[styles.fieldError, { color: c.accentRed }]}>{t('cadastro_referral_invalid')}</Text>
-          )}
-          {referralCode.trim().length > 0 && isValidReferralCode(referralCode.trim()) && (
-            <Text style={[styles.fieldSuccess, { color: accent }]}>
-              ✅ {t('cadastro_referral_valid')}
+        {REFERRAL_ENABLED && (
+          <View style={styles.fieldContainer}>
+            <Text style={[styles.fieldLabel, { color: textSecondary }]}>
+              🎯 {t('cadastro_referral')}
             </Text>
-          )}
-        </View>
+            <TextInput
+              style={[
+                styles.textInput,
+                {
+                  backgroundColor: bgInput,
+                  color: textPrimary,
+                  borderColor: referralCode.trim().length > 0
+                    ? (isValidReferralCode(referralCode.trim()) ? accent + '44' : c.accentRed + '44')
+                    : borderColor,
+                },
+              ]}
+              placeholder={t('cadastro_referral_placeholder')}
+              placeholderTextColor={textMuted}
+              value={referralCode}
+              onChangeText={(text) => setReferralCode(text.toUpperCase())}
+              maxLength={8}
+              autoCapitalize="characters"
+              autoCorrect={false}
+            />
+            {referralCode.trim().length > 0 && !isValidReferralCode(referralCode.trim()) && (
+              <Text style={[styles.fieldError, { color: c.accentRed }]}>{t('cadastro_referral_invalid')}</Text>
+            )}
+            {referralCode.trim().length > 0 && isValidReferralCode(referralCode.trim()) && (
+              <Text style={[styles.fieldSuccess, { color: accent }]}>
+                ✅ {t('cadastro_referral_valid')}
+              </Text>
+            )}
+          </View>
+        )}
 
         {/* Submit */}
         <TouchableOpacity

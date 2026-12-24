@@ -4,6 +4,9 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+/** Desabilitado até existir validação no servidor (evita prometer Premium sem entrega real). */
+export const REFERRAL_ENABLED = false;
+
 const KEYS = {
   myCode: 'futstar_referral_code',
   referrals: 'futstar_referrals',      // pessoas que usaram meu código
