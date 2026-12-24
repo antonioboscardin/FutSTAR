@@ -24,7 +24,7 @@ export default function ChildSafeBanner({ unitId = BANNER_AD_UNIT_ID }: ChildSaf
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (isPremium) {
+    if (isPremium || !unitId) {
       setReady(false);
       return;
     }
@@ -35,9 +35,9 @@ export default function ChildSafeBanner({ unitId = BANNER_AD_UNIT_ID }: ChildSaf
     return () => {
       active = false;
     };
-  }, [isPremium]);
+  }, [isPremium, unitId]);
 
-  if (isPremium || !ready) return null;
+  if (isPremium || !unitId || !ready) return null;
 
   return (
     <BannerAd unitId={unitId} size={BannerAdSize.BANNER} requestOptions={REQUEST_OPTIONS} />

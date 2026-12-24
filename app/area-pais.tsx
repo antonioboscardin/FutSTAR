@@ -25,10 +25,8 @@ import {
 } from '../services/parentSettings';
 import { getWeeklySleep, formatDuration, getWeeklySleepLogs, type WeeklySleep, type SleepLog } from '../services/sleep';
 import { getWeeklyUsageReport, type DailyUsage } from '../services/usageTracking';
-import { TestIds } from 'react-native-google-mobile-ads';
 import ChildSafeBanner from '../components/ChildSafeBanner';
 import WeeklySummaryCard from '../components/WeeklySummaryCard';
-import { USE_TEST_ADS } from '../services/ads';
 import { useUid } from '../hooks/useUid';
 import { getWeeklyGoal, DEFAULT_WEEKLY_GOAL } from '../services/weeklyGoal';
 import { getWeeklyStreak } from '../utils/weeklyStreak';
@@ -950,9 +948,7 @@ export default function AreaPaisScreen() {
 
       {/* ── Banner AdMob — rodapé fixo (zona adultos) ───────────────────── */}
       <View style={[styles.bannerContainer, { backgroundColor: c.bgPrimary }]}>
-        <ChildSafeBanner
-          unitId={USE_TEST_ADS ? TestIds.BANNER : 'ca-app-pub-9242849123042157/7033977826'}
-        />
+        <ChildSafeBanner />
       </View>
     </SafeAreaView>
   );

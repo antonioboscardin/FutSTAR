@@ -65,7 +65,10 @@ export function PhysicalWorkouts({ c, isPro = false }: { c: any; isPro?: boolean
       .catch(() => {});
     getPhysicalFocus()
       .then((savedFocus) => {
-        if (active && savedFocus) setFocus(savedFocus);
+        if (active && savedFocus) {
+          setFocus(savedFocus);
+          setSelectedCat(CATEGORY_INDEX_BY_ID[savedFocus]);
+        }
       })
       .catch(() => {});
     const unsub = subscribePhysicalLog((list) => {
@@ -153,7 +156,7 @@ export function PhysicalWorkouts({ c, isPro = false }: { c: any; isPro?: boolean
         </View>
       ) : (
         <>
-          {/* Aviso de segurança + faixa etária */}
+          {/* Aviso de segurança + faixa etária (compacto) */}
           <View
             style={[
               s.safetyCard,
@@ -171,105 +174,7 @@ export function PhysicalWorkouts({ c, isPro = false }: { c: any; isPro?: boolean
             </Text>
           </View>
 
-          {/* Seletor "Meu foco" (salvo só no aparelho) */}
-          <View
-            style={[
-              s.focusCard,
-              {
-                backgroundColor: c.bgCard,
-                borderColor: c.borderDefault,
-              },
-            ]}
-          >
-            <Text style={[s.focusTitle, { color: c.textPrimary }]}>
-              🎯 {t('physical_focus_title')}
-            </Text>
-            <View style={s.focusGrid}>
-              {PHYSICAL_CATEGORY_SPECS.map((cat) => {
-                const isSelected = focus === cat.id;
-                return (
-                  <TouchableOpacity
-                    key={cat.id}
-                    onPress={() => handleSelectFocus(cat.id)}
-                    activeOpacity={0.75}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                    accessibilityLabel={t(cat.labelKey)}
-                    style={[
-                      s.focusChip,
-                      {
-                        backgroundColor: isSelected
-                          ? withOpacity(c.accentGreen, 0.16)
-                          : c.bgElevated,
-                        borderColor: isSelected
-                          ? c.accentGreen
-                          : c.borderDefault,
-                      },
-                    ]}
-                  >
-                    <Text style={s.focusEmoji}>{cat.emoji}</Text>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        s.focusChipText,
-                        { color: isSelected ? c.accentGreen : c.textSecondary },
-                      ]}
-                    >
-                      {t(cat.labelKey)}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {weeklySuggestion ? (
-              <View style={[s.suggestionBox, { borderTopColor: c.borderDefault }]}>
-                <Text style={[s.suggestionTitle, { color: c.textSecondary }]}>
-                  {t('physical_focus_suggestion_title')}
-                </Text>
-                <View style={s.suggestionRow}>
-                  {weeklySuggestion.map((session) => {
-                    const cat = PHYSICAL_CATEGORY_SPECS[CATEGORY_INDEX_BY_ID[session.categoryId]];
-                    return (
-                      <TouchableOpacity
-                        key={session.dayIndex}
-                        onPress={() => setSelectedCat(CATEGORY_INDEX_BY_ID[session.categoryId])}
-                        activeOpacity={0.75}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t(session.dayKey)}: ${t(cat.labelKey)}`}
-                        style={[
-                          s.suggestionItem,
-                          {
-                            backgroundColor: c.bgElevated,
-                            borderColor: c.borderDefault,
-                          },
-                        ]}
-                      >
-                        <Text style={[s.suggestionDay, { color: c.textMuted }]}>
-                          {t(session.dayKey)}
-                        </Text>
-                        <Text
-                          numberOfLines={1}
-                          style={[s.suggestionCat, { color: c.textPrimary }]}
-                        >
-                          {cat.emoji} {t(cat.labelKey)}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-                <Text style={[s.suggestionNote, { color: c.textMuted }]}>
-                  {t('physical_focus_suggestion_note')}
-                </Text>
-              </View>
-            ) : (
-              <Text style={[s.suggestionNote, { color: c.textMuted, marginTop: 8 }]}>
-                {t('physical_focus_pick_hint')}
-              </Text>
-            )}
-          </View>
-
-          {/* Category chips */}
+          {/* Category chips (uma fileira só) */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -301,6 +206,94 @@ export function PhysicalWorkouts({ c, isPro = false }: { c: any; isPro?: boolean
 
           {/* Description */}
           <Text style={[s.catDescription, { color: c.textMuted }]}>{t(category.descKey)}</Text>
+
+          {/* Botão Definir como meu foco / Seu foco */}
+          <TouchableOpacity
+            onPress={() => handleSelectFocus(category.id)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityState={{ selected: focus === category.id }}
+            accessibilityLabel={
+              focus === category.id
+                ? t('physical_focus_current')
+                : t('physical_focus_set_cta')
+            }
+            style={[
+              s.focusToggleBtn,
+              {
+                backgroundColor:
+                  focus === category.id
+                    ? withOpacity(c.accentGreen, 0.14)
+                    : c.bgCard,
+                borderColor:
+                  focus === category.id
+                    ? withOpacity(c.accentGreen, 0.5)
+                    : c.borderDefault,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                s.focusToggleText,
+                { color: focus === category.id ? c.accentGreen : c.textPrimary },
+              ]}
+            >
+              {focus === category.id
+                ? t('physical_focus_current')
+                : t('physical_focus_set_cta')}
+            </Text>
+          </TouchableOpacity>
+
+          {/* Sugestão semanal compacta (só quando há foco salvo) */}
+          {weeklySuggestion && (
+            <View
+              style={[
+                s.suggestionCard,
+                {
+                  backgroundColor: c.bgCard,
+                  borderColor: c.borderDefault,
+                },
+              ]}
+            >
+              <Text style={[s.suggestionTitle, { color: c.textSecondary }]}>
+                {t('physical_focus_suggestion_title')}
+              </Text>
+              <View style={s.suggestionRow}>
+                {weeklySuggestion.map((session) => {
+                  const cat = PHYSICAL_CATEGORY_SPECS[CATEGORY_INDEX_BY_ID[session.categoryId]];
+                  return (
+                    <TouchableOpacity
+                      key={session.dayIndex}
+                      onPress={() => setSelectedCat(CATEGORY_INDEX_BY_ID[session.categoryId])}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t(session.dayKey)}: ${t(cat.labelKey)}`}
+                      style={[
+                        s.suggestionItem,
+                        {
+                          backgroundColor: c.bgElevated,
+                          borderColor: c.borderDefault,
+                        },
+                      ]}
+                    >
+                      <Text style={[s.suggestionDay, { color: c.textMuted }]}>
+                        {t(session.dayKey)}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={[s.suggestionCat, { color: c.textPrimary }]}
+                      >
+                        {cat.emoji} {t(cat.labelKey)}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <Text style={[s.suggestionNote, { color: c.textMuted }]}>
+                {t('physical_focus_suggestion_note')}
+              </Text>
+            </View>
+          )}
 
           {/* Exercise list (adaptado por faixa etária) */}
           {adaptedExercises.map((ex, idx) => {
@@ -412,62 +405,44 @@ const s = StyleSheet.create({
 
   safetyCard: {
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
-    gap: 4,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 10,
+    gap: 2,
   },
   safetyText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
-    lineHeight: 18,
+    lineHeight: 16,
   },
   ageBandText: {
     fontSize: 11,
     fontWeight: '600',
   },
 
-  focusCard: {
+  focusToggleBtn: {
+    minHeight: 44,
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 14,
-  },
-  focusTitle: {
-    fontSize: 14,
-    fontWeight: '800',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     marginBottom: 10,
-  },
-  focusGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  focusChip: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    minHeight: 44,
-    flexBasis: '48%',
-    flexGrow: 1,
   },
-  focusEmoji: {
-    fontSize: 14,
-  },
-  focusChipText: {
+  focusToggleText: {
     fontSize: 13,
     fontWeight: '700',
   },
-  suggestionBox: {
-    borderTopWidth: 1,
-    marginTop: 12,
-    paddingTop: 10,
-    gap: 8,
+
+  suggestionCard: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 12,
+    gap: 6,
   },
   suggestionTitle: {
     fontSize: 11,
@@ -480,11 +455,11 @@ const s = StyleSheet.create({
   suggestionItem: {
     flex: 1,
     borderWidth: 1,
-    borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 6,
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
     alignItems: 'center',
-    gap: 2,
+    gap: 1,
   },
   suggestionDay: {
     fontSize: 10,
@@ -496,11 +471,11 @@ const s = StyleSheet.create({
     fontWeight: '700',
   },
   suggestionNote: {
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 10,
+    lineHeight: 14,
   },
 
-  chipRow: { flexDirection: 'row', gap: 8, paddingBottom: 12, paddingHorizontal: 2 },
+  chipRow: { flexDirection: 'row', gap: 8, paddingBottom: 10, paddingHorizontal: 2 },
   chip: {
     flexDirection: 'row', alignItems: 'center',
     borderRadius: 20, paddingVertical: 8, paddingHorizontal: 16,
@@ -508,7 +483,7 @@ const s = StyleSheet.create({
   chipText: { fontSize: 13, fontWeight: '600' },
 
   catDescription: {
-    fontSize: 13, marginBottom: 12, lineHeight: 18, paddingHorizontal: 2,
+    fontSize: 13, marginBottom: 10, lineHeight: 18, paddingHorizontal: 2,
   },
 
   exCard: {

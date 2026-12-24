@@ -37,6 +37,9 @@ export const USE_TEST_ADS: boolean = PRO_TEST_ENABLED;
 // Adicionar ao .env:
 //   EXPO_PUBLIC_ADMOB_REWARDED_IOS=ca-app-pub-XXXX/YYYY
 //   EXPO_PUBLIC_ADMOB_REWARDED_ANDROID=ca-app-pub-XXXX/YYYY
+//   EXPO_PUBLIC_ADMOB_BANNER_ANDROID=ca-app-pub-XXXX/YYYY
+const DEFAULT_ANDROID_BANNER_ID = 'ca-app-pub-9242849123042157/7033977826';
+
 const AD_UNIT_ID: string = USE_TEST_ADS
   ? TestIds.REWARDED
   : Platform.select({
@@ -47,11 +50,11 @@ const AD_UNIT_ID: string = USE_TEST_ADS
 
 export const BANNER_AD_UNIT_ID: string = USE_TEST_ADS
   ? TestIds.BANNER
-  : Platform.select({
-      ios: process.env.EXPO_PUBLIC_ADMOB_BANNER_IOS ?? TestIds.BANNER,
-      android: process.env.EXPO_PUBLIC_ADMOB_BANNER_ANDROID ?? TestIds.BANNER,
-      default: TestIds.BANNER,
-    })!;
+  : Platform.OS === 'android'
+    ? (process.env.EXPO_PUBLIC_ADMOB_BANNER_ANDROID?.trim() || DEFAULT_ANDROID_BANNER_ID)
+    : Platform.OS === 'ios'
+      ? (process.env.EXPO_PUBLIC_ADMOB_BANNER_IOS?.trim() || '')
+      : '';
 
 export const INTERSTITIAL_AD_UNIT_ID: string = USE_TEST_ADS
   ? TestIds.INTERSTITIAL
