@@ -766,4 +766,13 @@ export default {
   pais_notif_time: 'Horario del recordatorio: %{time}',
   pais_notif_time_done: 'Listo',
   pais_pin_configured_manage: 'PIN configurado — cambiar o eliminar',
+  perfil_delete_last_title: '⚠️ Última confirmación',
+  perfil_delete_last_msg: 'Esto borrará TODOS tus datos permanentemente. ¿Estás seguro?',
+  perfil_delete_last_confirm: 'Sí, borrar todo',
+  perfil_delete_error_title: 'No se pudo borrar ahora',
+  perfil_delete_error_msg: 'Verifica tu conexión a internet e inténtalo de nuevo. Tus datos en el dispositivo no fueron borrados.',
+  perfil_delete_error_relogin: 'Por seguridad, cierra y vuelve a abrir la app antes de borrar la cuenta. Tus datos en el dispositivo no fueron borrados.',
+  perfil_delete_in_progress: 'Borrando...',
+  perfil_pin_required_reset: 'Ingresa el PIN de padres para continuar y restablecer los datos.',
+  perfil_pin_required_delete: 'Ingresa el PIN de padres para continuar y borrar la cuenta.',
 };

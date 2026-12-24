@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView,
+  View, Text, StyleSheet, ScrollView, ActivityIndicator,
   TouchableOpacity, Image, Alert, Modal, Platform, TextInput,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -29,6 +29,9 @@ import {
   checkReferralReward,
 } from '../../services/referral';
 import { calculateDivision, DIVISION_COLORS } from '../../utils/division';
+import { getParentSettings } from '../../services/parentSettings';
+import { deleteAccountAndData } from '../../services/accountDeletion';
+import PinPromptModal from '../../components/PinPromptModal';
 
 export default function PerfilScreen() {
   const {
@@ -47,6 +50,8 @@ export default function PerfilScreen() {
   const [switching, setSwitching] = useState(false);
   const { isPremium, toggleDevOverride } = usePremium();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [pendingPinAction, setPendingPinAction] = useState<'reset' | 'delete' | null>(null);
   const [showAccountSheet, setShowAccountSheet] = useState(false);
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [referralConfirmed, setReferralConfirmed] = useState(0);
@@ -115,6 +120,53 @@ export default function PerfilScreen() {
         { text: t('perfil_reset_confirm'), style: 'destructive', onPress: () => resetAllData() },
       ]
     );
+  };
+
+  const requestDestructiveAction = async (action: 'reset' | 'delete') => {
+    const settings = await getParentSettings();
+    if (settings.pin) {
+      setPendingPinAction(action);
+      return;
+    }
+    if (action === 'reset') {
+      handleReset();
+    } else {
+      setShowDeleteModal(true);
+    }
+  };
+
+  const handlePinVerified = () => {
+    const action = pendingPinAction;
+    setPendingPinAction(null);
+    if (action === 'reset') {
+      handleReset();
+    } else if (action === 'delete') {
+      setShowDeleteModal(true);
+    }
+  };
+
+  const executeDeleteAccount = async () => {
+    if (deletingAccount) return;
+    setDeletingAccount(true);
+    try {
+      const result = await deleteAccountAndData({
+        createdAt: profile?.createdAt,
+        onAfterCloudDeleted: resetAllData,
+      });
+      if (!result.ok) {
+        Alert.alert(
+          t('perfil_delete_error_title'),
+          result.reason === 'requires_recent_login'
+            ? t('perfil_delete_error_relogin')
+            : t('perfil_delete_error_msg'),
+        );
+        return;
+      }
+      setShowDeleteModal(false);
+      router.replace('/cadastro' as any);
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   const handleLogout = () => {
@@ -526,14 +578,20 @@ export default function PerfilScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              onPress={() => { setShowAccountSheet(false); handleReset(); }}
+              onPress={() => {
+                setShowAccountSheet(false);
+                requestDestructiveAction('reset');
+              }}
               style={[styles.sheetRow, { borderBottomColor: c.borderDefault }]}
             >
               <Text style={[styles.sheetRowText, { color: c.accentOrange }]}>{t('perfil_reset')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              onPress={() => { setShowAccountSheet(false); setShowDeleteModal(true); }}
+              onPress={() => {
+                setShowAccountSheet(false);
+                requestDestructiveAction('delete');
+              }}
               style={[styles.sheetRow, { borderBottomColor: c.borderDefault }]}
             >
               <Text style={[styles.sheetRowText, { color: c.accentRed }]}>{t('perfil_delete_account')}</Text>
@@ -546,17 +604,32 @@ export default function PerfilScreen() {
               onPress={() => setShowAccountSheet(false)}
               style={styles.sheetCancelBtn}
             >
-              <Text style={[styles.sheetCancelText, { color: c.textMuted }]}>Cancelar</Text>
+              <Text style={[styles.sheetCancelText, { color: c.textMuted }]}>{t('cancel')}</Text>
             </TouchableOpacity>
           </View>
         </Modal>
+
+        {/* PIN Verification Modal (Reset / Delete) */}
+        <PinPromptModal
+          visible={pendingPinAction !== null}
+          subtitle={
+            pendingPinAction === 'delete'
+              ? t('perfil_pin_required_delete')
+              : t('perfil_pin_required_reset')
+          }
+          colors={c}
+          onVerified={handlePinVerified}
+          onCancel={() => setPendingPinAction(null)}
+        />
 
         {/* Delete Account Modal — 2 etapas LGPD */}
         <Modal
           visible={showDeleteModal}
           transparent
           animationType="fade"
-          onRequestClose={() => setShowDeleteModal(false)}
+          onRequestClose={() => {
+            if (!deletingAccount) setShowDeleteModal(false);
+          }}
         >
           <View style={[styles.modalOverlay, { backgroundColor: c.bgOverlay }]}>
             <View style={[styles.modalContent, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
@@ -567,38 +640,40 @@ export default function PerfilScreen() {
               <View style={styles.modalBtnRow}>
                 <TouchableOpacity
                   onPress={() => setShowDeleteModal(false)}
-                  style={[styles.modalBtn, { backgroundColor: c.bgElevated, borderColor: c.textMuted }]}
+                  disabled={deletingAccount}
+                  style={[styles.modalBtn, { backgroundColor: c.bgElevated, borderColor: c.textMuted, opacity: deletingAccount ? 0.5 : 1 }]}
                   activeOpacity={0.7}
                 >
                   <Text style={[styles.modalBtnText, { color: c.textPrimary }]}>{t('cancel')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  onPress={async () => {
+                  disabled={deletingAccount}
+                  onPress={() => {
                     // Confirmação extra (2º passo LGPD)
                     Alert.alert(
-                      '⚠️ Última confirmação',
-                      'Isso apagará TODOS os seus dados permanentemente. Tem certeza?',
+                      t('perfil_delete_last_title'),
+                      t('perfil_delete_last_msg'),
                       [
-                        { text: 'Cancelar', style: 'cancel' },
+                        { text: t('cancel'), style: 'cancel' },
                         {
-                          text: 'Sim, apagar tudo',
+                          text: t('perfil_delete_last_confirm'),
                           style: 'destructive',
-                          onPress: async () => {
-                            setShowDeleteModal(false);
-                            // Apaga TODOS os dados do AsyncStorage (LGPD)
-                            const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
-                            await AsyncStorage.clear();
-                            await resetAllData();
-                            router.replace('/cadastro' as any);
-                          },
+                          onPress: executeDeleteAccount,
                         },
                       ]
                     );
                   }}
-                  style={[styles.modalBtn, { backgroundColor: c.accentRed }]}
+                  style={[styles.modalBtn, { backgroundColor: c.accentRed, opacity: deletingAccount ? 0.7 : 1 }]}
                   activeOpacity={0.7}
                 >
-                  <Text style={[styles.modalBtnText, { color: c.textPrimary }]}>{t('perfil_delete_confirm')}</Text>
+                  {deletingAccount ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <ActivityIndicator size="small" color={c.textPrimary} />
+                      <Text style={[styles.modalBtnText, { color: c.textPrimary }]}>{t('perfil_delete_in_progress')}</Text>
+                    </View>
+                  ) : (
+                    <Text style={[styles.modalBtnText, { color: c.textPrimary }]}>{t('perfil_delete_confirm')}</Text>
+                  )}
                 </TouchableOpacity>
               </View>
             </View>

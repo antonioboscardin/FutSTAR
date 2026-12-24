@@ -15,6 +15,28 @@ import { db, getOrSignInAnonymously } from './firebase';
 const LEADERBOARD_COL = 'leaderboard';
 const TOP_N = 50;
 
+let _leaderboardUploadsBlocked = false;
+const _cacheClearListeners = new Set<() => void>();
+
+export function setLeaderboardUploadsBlocked(blocked: boolean): void {
+  _leaderboardUploadsBlocked = blocked;
+}
+
+export function subscribeLeaderboardCacheClear(cb: () => void): () => void {
+  _cacheClearListeners.add(cb);
+  return () => {
+    _cacheClearListeners.delete(cb);
+  };
+}
+
+export function notifyLeaderboardCacheCleared(): void {
+  _cacheClearListeners.forEach((cb) => {
+    try {
+      cb();
+    } catch {}
+  });
+}
+
 export interface OnlinePlayer {
   id: string;
   nickname: string;
@@ -55,9 +77,9 @@ export async function uploadMyScore(data: {
   xp: number;
   streak: number;
 }): Promise<string | null> {
-  if (!db) return null;
+  if (!db || _leaderboardUploadsBlocked) return null;
   const uid = await getOrSignInAnonymously();
-  if (!uid) return null;
+  if (!uid || _leaderboardUploadsBlocked) return null;
 
   const displayName = resolvePlayerDisplayName(data.nickname, uid);
 

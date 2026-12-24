@@ -779,4 +779,13 @@ export default {
   pais_notif_time: 'Horário do lembrete: %{time}',
   pais_notif_time_done: 'Pronto',
   pais_pin_configured_manage: 'PIN configurado — alterar ou remover',
+  perfil_delete_last_title: '⚠️ Última confirmação',
+  perfil_delete_last_msg: 'Isso apagará TODOS os seus dados permanentemente. Tem certeza?',
+  perfil_delete_last_confirm: 'Sim, apagar tudo',
+  perfil_delete_error_title: 'Não foi possível apagar agora',
+  perfil_delete_error_msg: 'Verifique sua conexão com a internet e tente novamente. Seus dados no aparelho não foram apagados.',
+  perfil_delete_error_relogin: 'Por segurança, feche e abra o app novamente antes de apagar a conta. Seus dados no aparelho não foram apagados.',
+  perfil_delete_in_progress: 'Apagando...',
+  perfil_pin_required_reset: 'Digite o PIN dos pais para continuar e resetar os dados.',
+  perfil_pin_required_delete: 'Digite o PIN dos pais para continuar e apagar a conta.',
 };

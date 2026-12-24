@@ -26,6 +26,7 @@ import {
   uploadMyScore,
   fetchLeaderboard,
   resolvePlayerDisplayName,
+  subscribeLeaderboardCacheClear,
   type OnlinePlayer,
 } from '../../services/onlineRanking';
 
@@ -61,6 +62,18 @@ export default function RankingScreen() {
     () => calculatePersonalStats(completedTrainings, streak, profile?.createdAt),
     [completedTrainings, streak, profile?.createdAt]
   );
+
+  // Limpa cache em memória/disco quando a conta for apagada
+  useEffect(() => {
+    return subscribeLeaderboardCacheClear(() => {
+      _leaderboardCache = [];
+      _lastFetchTime = 0;
+      cachedOnlinePlayers.current = [];
+      setOnlinePlayers([]);
+      setMyUid(null);
+      AsyncStorage.removeItem(LEADERBOARD_STORAGE_KEY).catch(() => {});
+    });
+  }, []);
 
   // ---- Efeito 1: upload score quando xp/streak/perfil muda (apenas jogadores) ----
   useEffect(() => {

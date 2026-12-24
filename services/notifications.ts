@@ -148,6 +148,13 @@ export async function sendAchievementNotification(
   });
 }
 
+export async function cancelAllNotifications(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+  } catch {}
+}
+
 export async function initNotifications(): Promise<void> {
   if (Platform.OS === 'web') return;
   await scheduleAllNotifications();

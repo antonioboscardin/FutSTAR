@@ -27,6 +27,7 @@ import {
   registerReferral,
   saveReferralCode,
 } from '../services/referral';
+import { setLeaderboardUploadsBlocked } from '../services/onlineRanking';
 
 const AGES = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 
@@ -100,6 +101,7 @@ export default function CadastroScreen() {
         userType,
       };
 
+      setLeaderboardUploadsBlocked(false);
       await saveProfile(profile);
 
       // Generate referral code for this new user

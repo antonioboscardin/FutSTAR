@@ -753,4 +753,13 @@ export default {
   pais_notif_time: 'Reminder time: %{time}',
   pais_notif_time_done: 'Done',
   pais_pin_configured_manage: 'PIN configured — change or remove',
+  perfil_delete_last_title: '⚠️ Final confirmation',
+  perfil_delete_last_msg: 'This will permanently erase ALL your data. Are you sure?',
+  perfil_delete_last_confirm: 'Yes, delete everything',
+  perfil_delete_error_title: 'Could not delete right now',
+  perfil_delete_error_msg: 'Check your internet connection and try again. Your data on this device was not erased.',
+  perfil_delete_error_relogin: 'For security, close and reopen the app before deleting your account. Your data on this device was not erased.',
+  perfil_delete_in_progress: 'Deleting...',
+  perfil_pin_required_reset: 'Enter the parent PIN to continue and reset the data.',
+  perfil_pin_required_delete: 'Enter the parent PIN to continue and delete the account.',
 };

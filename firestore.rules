@@ -18,7 +18,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['nickname','name','position','xp','streak','updatedAt']);
       allow update: if dono(uid) && placarValido()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname','name','position','xp','streak','updatedAt']);
-      allow delete: if false;
+      allow delete: if dono(uid);
     }
     match /weekly_goals/{uid} {
       allow get: if dono(uid);
@@ -27,6 +27,7 @@ service cloud.firestore {
         && request.resource.data.daysPerWeek is int
         && request.resource.data.daysPerWeek >= 1
         && request.resource.data.daysPerWeek <= 7;
+      allow delete: if dono(uid);
     }
     match /challenge_completions/{docId} {
       allow get: if request.auth != null && docId.split('_')[0] == request.auth.uid;
@@ -35,6 +36,7 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.xp == 50
         && request.resource.data.keys().hasOnly(['userId','date','challengeId','xp','completedAt']);
+      allow delete: if request.auth != null && docId.split('_')[0] == request.auth.uid;
     }
   }
 }
