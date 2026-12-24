@@ -16,6 +16,7 @@ export interface RecordChallenge {
   hintKey: string;
   unit: RecordUnit;
   better: RecordBetter;
+  min?: number;
   max: number;
 }
 
@@ -26,7 +27,7 @@ export const RECORD_CHALLENGES: readonly RecordChallenge[] = [
     hintKey: 'records_hint_embaixadinhas',
     unit: 'count',
     better: 'higher',
-    max: 9999,
+    max: 2000,
   },
   {
     id: 'toques_30s',
@@ -34,7 +35,7 @@ export const RECORD_CHALLENGES: readonly RecordChallenge[] = [
     hintKey: 'records_hint_toques_30s',
     unit: 'count',
     better: 'higher',
-    max: 999,
+    max: 200,
   },
   {
     id: 'passes_parede_30s',
@@ -42,7 +43,7 @@ export const RECORD_CHALLENGES: readonly RecordChallenge[] = [
     hintKey: 'records_hint_passes_parede_30s',
     unit: 'count',
     better: 'higher',
-    max: 999,
+    max: 80,
   },
   {
     id: 'slalom_5_cones',
@@ -50,7 +51,8 @@ export const RECORD_CHALLENGES: readonly RecordChallenge[] = [
     hintKey: 'records_hint_slalom_5_cones',
     unit: 'seconds',
     better: 'lower',
-    max: 999,
+    min: 3,
+    max: 120,
   },
   {
     id: 'chute_alvo',

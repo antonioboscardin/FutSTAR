@@ -9,6 +9,7 @@ const MAX_RECORDS_PER_CHALLENGE = 100;
 export interface RecordEntry {
   date: string; // ISO string
   value: number;
+  verified?: boolean;
 }
 
 export interface AddRecordResult {
@@ -69,8 +70,9 @@ function validateValue(id: RecordChallengeId, value: number): void {
     throw new Error('Valor inválido');
   }
   if (challenge.id === 'slalom_5_cones') {
-    if (value <= 0 || value > challenge.max) {
-      throw new Error(`Valor fora do intervalo permitido (maior que 0 até ${challenge.max})`);
+    const min = challenge.min ?? 0.1;
+    if (value < min || value > challenge.max) {
+      throw new Error(`Valor fora do intervalo permitido (${min} até ${challenge.max})`);
     }
     return;
   }
@@ -159,6 +161,29 @@ export async function getLast(id: RecordChallengeId): Promise<RecordEntry | null
   const history = await getHistory(id);
   if (history.length === 0) return null;
   return history[history.length - 1];
+}
+
+/**
+ * Marca o registro específico (por data ISO) como conferido pelos pais (`verified = true`).
+ * Não altera os demais registros nem envia dados para a rede.
+ */
+export async function markRecordVerified(
+  id: RecordChallengeId,
+  recordDate: string,
+): Promise<boolean> {
+  const store = await loadAllRecords();
+  const list = store[id];
+  if (!list || list.length === 0) return false;
+
+  const idx = list.findIndex((entry) => entry.date === recordDate);
+  if (idx < 0) return false;
+
+  const nextList = list.map((entry, i) =>
+    i === idx ? { ...entry, verified: true } : entry,
+  );
+  store[id] = nextList;
+  await saveAllRecords(store);
+  return true;
 }
 
 /**

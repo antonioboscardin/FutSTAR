@@ -154,6 +154,18 @@ export default function ProgressoScreen() {
             </Text>
           </View>
 
+          <RecordsCard
+            onNewRecord={(message) => {
+              setRecordToast({
+                id: String(Date.now()),
+                message,
+                emoji: '🏆',
+                type: 'celebration',
+              });
+              setShowRecordConfetti(true);
+            }}
+          />
+
           {/* ---- Sequência semanal ---- */}
           <View style={[styles.progressCard, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
             <Text style={[styles.sectionLabel, { color: c.accentOrange }]}>
@@ -308,18 +320,6 @@ export default function ProgressoScreen() {
               );
             })}
           </View>
-
-          <RecordsCard
-            onNewRecord={(message) => {
-              setRecordToast({
-                id: String(Date.now()),
-                message,
-                emoji: '🏆',
-                type: 'celebration',
-              });
-              setShowRecordConfetti(true);
-            }}
-          />
 
           {/* ---- Conquistas ---- */}
           <Text style={[styles.sectionTitle, { color: c.textMuted }]}>

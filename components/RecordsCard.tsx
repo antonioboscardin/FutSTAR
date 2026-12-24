@@ -12,8 +12,9 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  Alert,
 } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useAppContext } from '../store/progress';
 import { withOpacity } from '../constants/theme';
 import { t } from '../i18n';
@@ -25,8 +26,11 @@ import {
 import {
   addRecord,
   getHistory,
+  markRecordVerified,
   type RecordEntry,
 } from '../services/records';
+import { getParentSettings } from '../services/parentSettings';
+import PinPromptModal from './PinPromptModal';
 import Toast, { type ToastData } from './Toast';
 import ConfettiOverlay from './ConfettiOverlay';
 
@@ -61,19 +65,26 @@ function formatShortDate(isoDate: string, locale: string): string {
   }
 }
 
+function getBestEntryFromHistory(
+  entries: RecordEntry[],
+  better: RecordChallenge['better'],
+): RecordEntry | null {
+  if (entries.length === 0) return null;
+  let best = entries[0];
+  for (let i = 1; i < entries.length; i++) {
+    const e = entries[i];
+    if (better === 'lower' ? e.value < best.value : e.value > best.value) {
+      best = e;
+    }
+  }
+  return best;
+}
+
 function getBestFromHistory(
   entries: RecordEntry[],
   better: RecordChallenge['better'],
 ): number | null {
-  if (entries.length === 0) return null;
-  let best = entries[0].value;
-  for (let i = 1; i < entries.length; i++) {
-    const v = entries[i].value;
-    if (better === 'lower' ? v < best : v > best) {
-      best = v;
-    }
-  }
-  return best;
+  return getBestEntryFromHistory(entries, better)?.value ?? null;
 }
 
 function getVariation(
@@ -97,6 +108,7 @@ function getVariation(
 }
 
 export default function RecordsCard({ onNewRecord }: RecordsCardProps) {
+  const router = useRouter();
   const { theme, locale, xp, treinosConcluidos } = useAppContext();
   const c = theme.colors;
 
@@ -106,6 +118,10 @@ export default function RecordsCard({ onNewRecord }: RecordsCardProps) {
   const [inputText, setInputText] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pendingVerify, setPendingVerify] = useState<{
+    id: RecordChallengeId;
+    date: string;
+  } | null>(null);
 
   // Fallback local celebration state when used standalone without onNewRecord
   const [localToast, setLocalToast] = useState<ToastData | null>(null);
@@ -158,9 +174,12 @@ export default function RecordsCard({ onNewRecord }: RecordsCardProps) {
     }
 
     if (challenge.unit === 'seconds') {
+      const minVal = challenge.min ?? 0.1;
       if (!/^\d+([.,]\d+)?$/.test(trimmed)) {
         if (/^-\d/.test(trimmed)) {
-          return { error: t('records_error_range_seconds', { max: challenge.max }) };
+          return {
+            error: t('records_error_range_seconds', { min: minVal, max: challenge.max }),
+          };
         }
         return { error: t('records_error_invalid') };
       }
@@ -168,8 +187,10 @@ export default function RecordsCard({ onNewRecord }: RecordsCardProps) {
         return { error: t('records_error_decimals') };
       }
       const normalized = Number(trimmed.replace(',', '.'));
-      if (!Number.isFinite(normalized) || normalized < 0.1 || normalized > challenge.max) {
-        return { error: t('records_error_range_seconds', { max: challenge.max }) };
+      if (!Number.isFinite(normalized) || normalized < minVal || normalized > challenge.max) {
+        return {
+          error: t('records_error_range_seconds', { min: minVal, max: challenge.max }),
+        };
       }
       return { value: Math.round(normalized * 10) / 10 };
     }
@@ -187,20 +208,12 @@ export default function RecordsCard({ onNewRecord }: RecordsCardProps) {
     return { value: parsed };
   };
 
-  const handleSave = async () => {
-    if (!modalChallenge || saving) return;
-
-    const { value, error } = parseAndValidateInput(inputText, modalChallenge);
-    if (error || value === undefined) {
-      setErrorMsg(error || t('records_error_invalid'));
-      return;
-    }
-
+  const commitSave = async (challenge: RecordChallenge, value: number) => {
     setSaving(true);
     try {
-      const result = await addRecord(modalChallenge.id, value);
+      const result = await addRecord(challenge.id, value);
       await loadAll();
-      setChartChallengeId(modalChallenge.id);
+      setChartChallengeId(challenge.id);
       setModalChallenge(null);
       setInputText('');
       setErrorMsg(null);
@@ -225,6 +238,81 @@ export default function RecordsCard({ onNewRecord }: RecordsCardProps) {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSave = async () => {
+    if (!modalChallenge || saving) return;
+
+    const { value, error } = parseAndValidateInput(inputText, modalChallenge);
+    if (error || value === undefined) {
+      setErrorMsg(error || t('records_error_invalid'));
+      return;
+    }
+
+    const previousBest = getBestFromHistory(
+      recordsMap[modalChallenge.id] ?? [],
+      modalChallenge.better,
+    );
+    const isExtremeJump =
+      previousBest !== null &&
+      previousBest > 0 &&
+      (modalChallenge.better === 'lower'
+        ? value < previousBest / 2
+        : value > previousBest * 2);
+
+    if (isExtremeJump) {
+      const challengeToSave = modalChallenge;
+      Alert.alert(
+        t('records_confirm_jump_title'),
+        t('records_confirm_jump_msg', {
+          value: formatRecordValue(value, challengeToSave.unit, locale),
+          best: formatRecordValue(previousBest, challengeToSave.unit, locale),
+        }),
+        [
+          { text: t('cancel'), style: 'cancel' },
+          {
+            text: t('records_save'),
+            onPress: () => {
+              commitSave(challengeToSave, value);
+            },
+          },
+        ],
+      );
+      return;
+    }
+
+    await commitSave(modalChallenge, value);
+  };
+
+  const handleRequestVerifyBest = async (
+    challenge: RecordChallenge,
+    bestEntry: RecordEntry,
+  ) => {
+    if (bestEntry.verified) return;
+    const settings = await getParentSettings();
+    if (!settings.pin) {
+      Alert.alert(
+        t('records_verify_no_pin_title'),
+        t('records_verify_no_pin_msg'),
+        [
+          { text: t('cancel'), style: 'cancel' },
+          {
+            text: t('records_verify_open_parents'),
+            onPress: () => router.push('/area-pais' as any),
+          },
+        ],
+      );
+      return;
+    }
+    setPendingVerify({ id: challenge.id, date: bestEntry.date });
+  };
+
+  const handlePinVerifiedForRecord = async () => {
+    const target = pendingVerify;
+    setPendingVerify(null);
+    if (!target) return;
+    await markRecordVerified(target.id, target.date);
+    await loadAll();
   };
 
   const chartChallenge =
@@ -261,7 +349,8 @@ export default function RecordsCard({ onNewRecord }: RecordsCardProps) {
         {/* 5 Challenge Rows */}
         {RECORD_CHALLENGES.map((challenge, idx) => {
           const history = recordsMap[challenge.id] ?? [];
-          const best = getBestFromHistory(history, challenge.better);
+          const bestEntry = getBestEntryFromHistory(history, challenge.better);
+          const best = bestEntry?.value ?? null;
           const last = history.length > 0 ? history[history.length - 1].value : null;
           const variation = getVariation(
             history,
@@ -292,6 +381,45 @@ export default function RecordsCard({ onNewRecord }: RecordsCardProps) {
                   <Text style={[styles.rowUnitHint, { color: c.textMuted }]}>
                     {t('records_unit_seconds_hint')}
                   </Text>
+                )}
+                {bestEntry && (
+                  bestEntry.verified ? (
+                    <View
+                      style={[
+                        styles.verifiedBadge,
+                        {
+                          backgroundColor: withOpacity(c.accentGreen, 0.14),
+                          borderColor: withOpacity(c.accentGreen, 0.35),
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.verifiedBadgeText, { color: c.accentGreen }]}>
+                        ✓ {t('records_verified_badge')}
+                      </Text>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        handleRequestVerifyBest(challenge, bestEntry);
+                      }}
+                      activeOpacity={0.75}
+                      hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('records_verify_btn')}
+                      style={[
+                        styles.verifyActionBtn,
+                        {
+                          backgroundColor: withOpacity(c.accentBlue, 0.10),
+                          borderColor: withOpacity(c.accentBlue, 0.28),
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.verifyActionText, { color: c.accentBlue }]}>
+                        {t('records_verify_btn')}
+                      </Text>
+                    </TouchableOpacity>
+                  )
                 )}
               </View>
 
@@ -449,7 +577,10 @@ export default function RecordsCard({ onNewRecord }: RecordsCardProps) {
                 keyboardType={modalChallenge.unit === 'seconds' ? 'decimal-pad' : 'number-pad'}
                 placeholder={
                   modalChallenge.unit === 'seconds'
-                    ? t('records_placeholder_seconds')
+                    ? t('records_placeholder_seconds', {
+                        min: modalChallenge.min ?? 3,
+                        max: modalChallenge.max,
+                      })
                     : t('records_placeholder_count', { max: modalChallenge.max })
                 }
                 placeholderTextColor={c.textMuted}
@@ -508,6 +639,15 @@ export default function RecordsCard({ onNewRecord }: RecordsCardProps) {
           )}
         </KeyboardAvoidingView>
       </Modal>
+
+      {/* PIN Verification Modal for parent-verified badge */}
+      <PinPromptModal
+        visible={pendingVerify !== null}
+        subtitle={t('records_verify_pin_subtitle')}
+        colors={c}
+        onVerified={handlePinVerifiedForRecord}
+        onCancel={() => setPendingVerify(null)}
+      />
 
       {/* Standalone celebration overlay if parent doesn't supply onNewRecord */}
       {!onNewRecord && (localConfetti || localToast) && (
@@ -596,6 +736,30 @@ const styles = StyleSheet.create({
   rowUnitHint: {
     fontSize: 9,
     marginTop: 2,
+  },
+  verifiedBadge: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    marginTop: 4,
+  },
+  verifiedBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+  },
+  verifyActionBtn: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    marginTop: 4,
+  },
+  verifyActionText: {
+    fontSize: 9,
+    fontWeight: '700',
   },
   colVal: {
     width: 60,
