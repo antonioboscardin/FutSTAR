@@ -1,18 +1,22 @@
 // FutStar — Tela de Vitória ao Completar Treino
 // Celebração épica com explosão de confetti, shockwave radial, troféu animado e contador de XP
 
-import { useEffect, useState, useRef, useMemo } from 'react';
+import { useCallback, useEffect, useState, useRef, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, Dimensions, Share, Animated, Easing, TouchableOpacity,
+  View, Text, StyleSheet, Dimensions, Share, Animated, Easing, TouchableOpacity, BackHandler,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter, useLocalSearchParams, useNavigation } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppContext } from '../store/progress';
 import { usePremium } from '../hooks/usePremium';
 import {
   showSequentialRewardedAds,
+  preloadInterstitial,
+  shouldShowInterstitialForWorkoutCount,
+  showInterstitialIfReady,
   REWARDED_AD_COUNT,
   SEQUENTIAL_REWARD_XP,
 } from '../services/ads';
@@ -20,6 +24,10 @@ import { withOpacity } from '../constants/theme';
 import PressableScale from '../components/PressableScale';
 import { t } from '../i18n';
 import { useRequestReview } from '../hooks/useRequestReview';
+
+const PRO_UPSELL_LAST_KEY = 'futstar_pro_upsell_last_shown_v1';
+const PRO_UPSELL_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+const MIN_WORKOUTS_FOR_PRO_UPSELL = 2;
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -52,9 +60,16 @@ function ShareIcon({ color }: { color: string }) {
 }
 
 export default function WorkoutCompleteScreen() {
-  const { theme, streak, xp, addBonusXP } = useAppContext();
+  const { theme, streak, xp, addBonusXP, completedTrainings, treinosConcluidos } = useAppContext();
   const c = theme.colors;
   const router = useRouter();
+  const navigation = useNavigation();
+  const exitingRef = useRef(false);
+  const allowExitRef = useRef(false);
+  const totalCompletedWorkouts = Math.max(
+    Object.keys(completedTrainings).length,
+    treinosConcluidos.length,
+  );
   const params = useLocalSearchParams<{
     xpGained?: string;
     achievement?: string;
@@ -335,14 +350,8 @@ export default function WorkoutCompleteScreen() {
     runningAnims.push(bottomEntrance);
     bottomEntrance.start();
 
-    // Request store review after celebration
-    const reviewTimeout = setTimeout(() => {
-      if (isMounted) requestReview();
-    }, 3000);
-
     return () => {
       isMounted = false;
-      clearTimeout(reviewTimeout);
       xpCounterAnim.removeListener(xpListenerId);
       xpCounterAnim.removeAllListeners();
 
@@ -381,8 +390,87 @@ export default function WorkoutCompleteScreen() {
     streakOpacity,
     bottomOpacity,
     bottomTranslateY,
-    requestReview,
   ]);
+
+  useEffect(() => {
+    // Pré-carrega anúncio de tela cheia (sem exibir durante a tela) caso elegível ao sair
+    if (!isPremium && shouldShowInterstitialForWorkoutCount(totalCompletedWorkouts)) {
+      preloadInterstitial().catch(() => {});
+    }
+  }, [isPremium, totalCompletedWorkouts]);
+
+  const handleExit = useCallback(async () => {
+    if (exitingRef.current) return;
+    exitingRef.current = true;
+
+    try {
+      // 1. Avaliação (a partir do 5º treino, cooldown de 30 dias). Se pediu, não mostra anúncio nem Pro.
+      const didRequestReview = await requestReview(totalCompletedWorkouts);
+      if (didRequestReview) {
+        allowExitRef.current = true;
+        router.back();
+        return;
+      }
+
+      // 2. Para não-Pro: checar "Vire Pro" (a partir do 2º treino, 1x a cada 7 dias).
+      //    Se cair junto com o anúncio, mostra só o "Vire Pro".
+      if (!isPremium) {
+        let shouldShowPro = false;
+        if (totalCompletedWorkouts >= MIN_WORKOUTS_FOR_PRO_UPSELL) {
+          try {
+            const rawLast = await AsyncStorage.getItem(PRO_UPSELL_LAST_KEY);
+            const lastMs = rawLast ? parseInt(rawLast, 10) : 0;
+            if (!lastMs || !Number.isFinite(lastMs) || Date.now() - lastMs >= PRO_UPSELL_COOLDOWN_MS) {
+              shouldShowPro = true;
+            }
+          } catch {
+            shouldShowPro = true;
+          }
+        }
+
+        if (shouldShowPro) {
+          await AsyncStorage.setItem(PRO_UPSELL_LAST_KEY, Date.now().toString()).catch(() => {});
+          allowExitRef.current = true;
+          router.replace('/premium' as any);
+          return;
+        }
+
+        // 3. Anúncio de tela cheia a cada 3 treinos concluídos (nunca trava se não carregou)
+        if (shouldShowInterstitialForWorkoutCount(totalCompletedWorkouts)) {
+          await showInterstitialIfReady();
+        }
+      }
+
+      allowExitRef.current = true;
+      router.back();
+    } catch {
+      allowExitRef.current = true;
+      router.back();
+    }
+  }, [isPremium, requestReview, router, totalCompletedWorkouts]);
+
+  useEffect(() => {
+    const backSub = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleExit();
+      return true;
+    });
+    const navUnsub = (
+      navigation as unknown as {
+        addListener: (event: string, cb: (e: any) => void) => () => void;
+      }
+    ).addListener('beforeRemove', (e: any) => {
+      if (allowExitRef.current) return;
+      const actionType = e?.data?.action?.type;
+      if (actionType === 'GO_BACK' || actionType === 'POP') {
+        e.preventDefault();
+        handleExit();
+      }
+    });
+    return () => {
+      backSub.remove();
+      navUnsub();
+    };
+  }, [navigation, handleExit]);
 
   const handleWatchSequentialAds = async () => {
     if (showRewardedSuccess || watchingAd) return;
@@ -645,7 +733,7 @@ export default function WorkoutCompleteScreen() {
         ]}
       >
         <PressableScale
-          onPress={() => router.back()}
+          onPress={handleExit}
           style={[styles.continueBtn, { backgroundColor: c.accentGreen }]}
         >
           <Text style={[styles.continueBtnText, { color: c.textInverse }]}>

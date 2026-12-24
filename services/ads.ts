@@ -12,6 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import mobileAds, {
   RewardedAd,
   RewardedAdEventType,
+  InterstitialAd,
   AdEventType,
   TestIds,
   MaxAdContentRating,
@@ -52,10 +53,22 @@ export const BANNER_AD_UNIT_ID: string = USE_TEST_ADS
       default: TestIds.BANNER,
     })!;
 
+export const INTERSTITIAL_AD_UNIT_ID: string = USE_TEST_ADS
+  ? TestIds.INTERSTITIAL
+  : Platform.OS === 'android'
+    ? (process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID?.trim() || '')
+    : '';
+
+export const INTERSTITIAL_EVERY_N_WORKOUTS = 3;
+
 // ---- Estado interno ----
 
 let _initialized = false;
 let _childConfig: Promise<boolean> | null = null;
+let _interstitial: InterstitialAd | null = null;
+let _interstitialLoaded = false;
+let _interstitialLoading = false;
+let _interstitialLoadUnsubs: Array<() => void> = [];
 
 // ---- Tipos ----
 
@@ -321,8 +334,127 @@ export async function showSequentialRewardedAds(
 /** Alias de compatibilidade (não necessário com RevenueCat) */
 export const markAdsRemoved = async (): Promise<void> => {};
 
-/** @deprecated — usar showRewardedAd() */
-export const showInterstitial = async (): Promise<void> => {};
+function clearInterstitialLoadListeners(): void {
+  _interstitialLoadUnsubs.forEach((fn) => {
+    try {
+      fn();
+    } catch {}
+  });
+  _interstitialLoadUnsubs = [];
+}
 
-/** @deprecated — usar showRewardedAd() */
-export const onTrainingCompleted = async (): Promise<void> => {};
+/**
+ * Indica se um anúncio de tela cheia deve ser exibido ao sair do treino concluído.
+ * Nunca para Pro, nunca sem ID de anúncio configurado.
+ */
+export function shouldShowInterstitialForWorkoutCount(completedCount: number): boolean {
+  if (getIsPremium() || !INTERSTITIAL_AD_UNIT_ID) return false;
+  return (
+    Number.isFinite(completedCount) &&
+    completedCount >= INTERSTITIAL_EVERY_N_WORKOUTS &&
+    completedCount % INTERSTITIAL_EVERY_N_WORKOUTS === 0
+  );
+}
+
+/**
+ * Pré-carrega um anúncio de tela cheia (sem exibir).
+ * Aplica configureAdsForChildren() antes e pede apenas anúncios não personalizados.
+ */
+export async function preloadInterstitial(): Promise<void> {
+  if (getIsPremium() || !INTERSTITIAL_AD_UNIT_ID) return;
+  if (_interstitialLoaded || _interstitialLoading) return;
+  if (!(await configureAdsForChildren())) return;
+
+  _interstitialLoading = true;
+  try {
+    const ad = InterstitialAd.createForAdRequest(INTERSTITIAL_AD_UNIT_ID, {
+      requestNonPersonalizedAdsOnly: true,
+      keywords: ['sport', 'football', 'fitness', 'game', 'kids'],
+    });
+    _interstitial = ad;
+
+    const unsubLoaded = ad.addAdEventListener(AdEventType.LOADED, () => {
+      clearInterstitialLoadListeners();
+      _interstitialLoaded = true;
+      _interstitialLoading = false;
+    });
+
+    const unsubError = ad.addAdEventListener(AdEventType.ERROR, (error) => {
+      clearInterstitialLoadListeners();
+      console.warn('[Ads] Erro ao carregar interstitial:', error);
+      _interstitial = null;
+      _interstitialLoaded = false;
+      _interstitialLoading = false;
+    });
+
+    _interstitialLoadUnsubs = [unsubLoaded, unsubError];
+    ad.load();
+  } catch (e) {
+    clearInterstitialLoadListeners();
+    console.warn('[Ads] preloadInterstitial falhou:', e);
+    _interstitial = null;
+    _interstitialLoaded = false;
+    _interstitialLoading = false;
+  }
+}
+
+/**
+ * Exibe o anúncio de tela cheia pré-carregado, se já estiver pronto.
+ * Se não estiver carregado, dispara novo pré-carregamento em segundo plano e retorna false
+ * imediatamente para nunca travar a saída do usuário.
+ */
+export async function showInterstitialIfReady(): Promise<boolean> {
+  if (getIsPremium() || !INTERSTITIAL_AD_UNIT_ID) return false;
+  if (!(await configureAdsForChildren())) return false;
+
+  const ad = _interstitial;
+  if (!ad || !_interstitialLoaded) {
+    preloadInterstitial().catch(() => {});
+    return false;
+  }
+
+  _interstitial = null;
+  _interstitialLoaded = false;
+
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+
+    const finish = (shown: boolean) => {
+      if (settled) return;
+      settled = true;
+      unsubClosed();
+      unsubError();
+      resolve(shown);
+    };
+
+    const unsubClosed = ad.addAdEventListener(AdEventType.CLOSED, () => {
+      finish(true);
+    });
+
+    const unsubError = ad.addAdEventListener(AdEventType.ERROR, (error) => {
+      console.warn('[Ads] Erro ao exibir interstitial:', error);
+      finish(false);
+    });
+
+    try {
+      ad.show();
+    } catch (e) {
+      console.warn('[Ads] ad.show interstitial falhou:', e);
+      finish(false);
+    }
+  });
+}
+
+/** @deprecated — usar showInterstitialIfReady() ao sair do treino concluído */
+export const showInterstitial = async (): Promise<void> => {
+  await showInterstitialIfReady();
+};
+
+/**
+ * Chamado ao concluir um treino: apenas pré-carrega o anúncio para possível uso ao sair
+ * da tela de treino concluído. Nunca exibe anúncio durante o treino.
+ */
+export const onTrainingCompleted = async (): Promise<void> => {
+  if (getIsPremium() || !INTERSTITIAL_AD_UNIT_ID) return;
+  await preloadInterstitial();
+};

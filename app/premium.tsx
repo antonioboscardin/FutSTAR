@@ -62,6 +62,8 @@ export default function PremiumScreen() {
       if (result.success) {
         Alert.alert(t('premium_success_title'), t('premium_success_msg'));
         router.back();
+      } else if (result.error === 'unavailable') {
+        Alert.alert(t('premium_coming_soon_title'), t('premium_coming_soon_msg'));
       } else if (result.error && result.error !== 'cancelled') {
         Alert.alert(t('premium_error_title'), result.error);
       }
@@ -79,6 +81,8 @@ export default function PremiumScreen() {
       if (result.success) {
         Alert.alert(t('premium_restore_success'), t('premium_restore_success_msg'));
         router.back();
+      } else if (result.error === 'unavailable') {
+        Alert.alert(t('premium_coming_soon_title'), t('premium_coming_soon_msg'));
       } else {
         Alert.alert(t('premium_restore_fail'), t('premium_restore_fail_msg'));
       }
@@ -118,7 +122,13 @@ export default function PremiumScreen() {
             end={{ x: 0.7, y: 1 }}
           >
             {/* Botão Fechar */}
-            <TouchableOpacity onPress={() => router.back()} style={s.closeBtn}>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              accessibilityRole="button"
+              accessibilityLabel={t('premium_close_label')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={s.closeBtn}
+            >
               <Text style={s.closeTxt}>✕</Text>
             </TouchableOpacity>
 
@@ -214,6 +224,9 @@ export default function PremiumScreen() {
 
           {/* ── PLANO ANUAL (CTA PRINCIPAL) ── */}
           <Text style={[s.sectionLbl, { color: c.textMuted, marginTop: 20 }]}>ESCOLHA SEU PLANO</Text>
+          <Text style={[s.askParentNote, { color: c.textSecondary }]}>
+            👨‍👩‍👧 {t('premium_ask_parent')}
+          </Text>
 
           <PressableScale
             disabled={purchasing !== null}
@@ -318,8 +331,19 @@ const s = StyleSheet.create({
   scroll: { paddingBottom: 40 },
   // Hero
   hero: { paddingTop: 20, paddingBottom: 32, paddingHorizontal: 20, alignItems: 'center', minHeight: 260 },
-  closeBtn: { position: 'absolute', top: 14, left: 14, padding: 8 },
-  closeTxt: { color: 'rgba(0,0,0,0.5)', fontSize: 18, fontWeight: '700' },
+  closeBtn: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    minWidth: 48,
+    minHeight: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(0,0,0,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeTxt: { color: '#050810', fontSize: 20, fontWeight: '900' },
+  askParentNote: { fontSize: 13, fontWeight: '700', textAlign: 'center', marginBottom: 12 },
   heroEmoji: { fontSize: 52, marginBottom: 8, marginTop: 24 },
   heroTitle: { fontSize: 30, fontWeight: '900', color: '#000', letterSpacing: -0.5 },
   heroSub: { fontSize: 15, color: 'rgba(0,0,0,0.65)', textAlign: 'center', marginTop: 6, lineHeight: 22 },

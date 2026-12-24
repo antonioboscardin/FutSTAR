@@ -221,7 +221,7 @@ export async function purchasePlan(planId: string): Promise<PurchaseResult> {
   if (!_revenueCatAvailable) {
     return {
       success: false,
-      error: 'RevenueCat não disponível. Use o build nativo para compras reais.',
+      error: 'unavailable',
     };
   }
 
@@ -260,7 +260,7 @@ export async function restorePurchases(): Promise<PurchaseResult> {
   if (!_revenueCatAvailable) {
     return {
       success: false,
-      error: 'RevenueCat não disponível. Use o build nativo para restaurar.',
+      error: 'unavailable',
     };
   }
 

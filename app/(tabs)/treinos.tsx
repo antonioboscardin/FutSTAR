@@ -267,13 +267,9 @@ export default function TreinosScreen() {
       if (prev.has(phaseIdx)) return prev;
       const next = new Set(prev);
       next.add(phaseIdx);
-      // Trigger premium upsell every 3 newly opened phases
-      if (!isPremium && next.size % 3 === 0) {
-        setTimeout(() => router.push('/premium' as any), 400);
-      }
       return next;
     });
-  }, [isPremium, router]);
+  }, []);
 
   const handleComplete = useCallback(async () => {
     if (!workout || completing || isCompleted) return;

@@ -388,7 +388,7 @@ export default {
   consent_subtitle: 'Veja como o FutSTAR usa seus dados.\nSem surpresas, sem letras miúdas.',
   consent_point_1: 'Usamos seu apelido e posição para personalizar seu treino',
   consent_point_2: 'Salvamos seu progresso para calcular XP e relatórios',
-  consent_point_3: 'Na versão grátis, o Google mostra anúncios (Premium remove)',
+  consent_point_3: 'Os anúncios mantêm o app grátis — o FutStar PRO remove todos os anúncios',
   consent_point_4: 'Nunca vendemos seus dados. Jamais.',
   consent_accept_terms_prefix: 'Li e aceito os',
   consent_terms_link: 'Termos de Uso',
@@ -789,4 +789,8 @@ export default {
   perfil_pin_required_logout: 'Digite o PIN dos pais para continuar e sair da conta.',
   perfil_pin_required_reset: 'Digite o PIN dos pais para continuar e resetar os dados.',
   perfil_pin_required_delete: 'Digite o PIN dos pais para continuar e apagar a conta.',
+  premium_ask_parent: 'Peça a um responsável antes de assinar.',
+  premium_coming_soon_title: 'Compras em breve',
+  premium_coming_soon_msg: 'As assinaturas ainda não estão disponíveis nesta versão. Volte em breve!',
+  premium_close_label: 'Fechar',
 };
