@@ -773,6 +773,7 @@ export default {
   perfil_delete_error_msg: 'Verifica tu conexión a internet e inténtalo de nuevo. Tus datos en el dispositivo no fueron borrados.',
   perfil_delete_error_relogin: 'Por seguridad, cierra y vuelve a abrir la app antes de borrar la cuenta. Tus datos en el dispositivo no fueron borrados.',
   perfil_delete_in_progress: 'Borrando...',
+  perfil_pin_required_logout: 'Ingresa el PIN de padres para continuar y cerrar sesión.',
   perfil_pin_required_reset: 'Ingresa el PIN de padres para continuar y restablecer los datos.',
   perfil_pin_required_delete: 'Ingresa el PIN de padres para continuar y borrar la cuenta.',
 };

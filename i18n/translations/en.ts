@@ -760,6 +760,7 @@ export default {
   perfil_delete_error_msg: 'Check your internet connection and try again. Your data on this device was not erased.',
   perfil_delete_error_relogin: 'For security, close and reopen the app before deleting your account. Your data on this device was not erased.',
   perfil_delete_in_progress: 'Deleting...',
+  perfil_pin_required_logout: 'Enter the parent PIN to continue and log out.',
   perfil_pin_required_reset: 'Enter the parent PIN to continue and reset the data.',
   perfil_pin_required_delete: 'Enter the parent PIN to continue and delete the account.',
 };

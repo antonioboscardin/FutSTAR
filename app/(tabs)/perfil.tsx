@@ -51,7 +51,7 @@ export default function PerfilScreen() {
   const { isPremium, toggleDevOverride } = usePremium();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
-  const [pendingPinAction, setPendingPinAction] = useState<'reset' | 'delete' | null>(null);
+  const [pendingPinAction, setPendingPinAction] = useState<'logout' | 'reset' | 'delete' | null>(null);
   const [showAccountSheet, setShowAccountSheet] = useState(false);
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [referralConfirmed, setReferralConfirmed] = useState(0);
@@ -122,13 +122,15 @@ export default function PerfilScreen() {
     );
   };
 
-  const requestDestructiveAction = async (action: 'reset' | 'delete') => {
+  const requestDestructiveAction = async (action: 'logout' | 'reset' | 'delete') => {
     const settings = await getParentSettings();
     if (settings.pin) {
       setPendingPinAction(action);
       return;
     }
-    if (action === 'reset') {
+    if (action === 'logout') {
+      handleLogout();
+    } else if (action === 'reset') {
       handleReset();
     } else {
       setShowDeleteModal(true);
@@ -138,7 +140,9 @@ export default function PerfilScreen() {
   const handlePinVerified = () => {
     const action = pendingPinAction;
     setPendingPinAction(null);
-    if (action === 'reset') {
+    if (action === 'logout') {
+      handleLogout();
+    } else if (action === 'reset') {
       handleReset();
     } else if (action === 'delete') {
       setShowDeleteModal(true);
@@ -571,7 +575,10 @@ export default function PerfilScreen() {
             <View style={[styles.sheetSeparator, { backgroundColor: c.borderDefault }]} />
 
             <TouchableOpacity
-              onPress={() => { setShowAccountSheet(false); handleLogout(); }}
+              onPress={() => {
+                setShowAccountSheet(false);
+                requestDestructiveAction('logout');
+              }}
               style={[styles.sheetRow, { borderBottomColor: c.borderDefault }]}
             >
               <Text style={[styles.sheetRowText, { color: c.accentOrange }]}>{t('perfil_logout')}</Text>
@@ -615,7 +622,9 @@ export default function PerfilScreen() {
           subtitle={
             pendingPinAction === 'delete'
               ? t('perfil_pin_required_delete')
-              : t('perfil_pin_required_reset')
+              : pendingPinAction === 'reset'
+                ? t('perfil_pin_required_reset')
+                : t('perfil_pin_required_logout')
           }
           colors={c}
           onVerified={handlePinVerified}

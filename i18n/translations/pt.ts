@@ -786,6 +786,7 @@ export default {
   perfil_delete_error_msg: 'Verifique sua conexão com a internet e tente novamente. Seus dados no aparelho não foram apagados.',
   perfil_delete_error_relogin: 'Por segurança, feche e abra o app novamente antes de apagar a conta. Seus dados no aparelho não foram apagados.',
   perfil_delete_in_progress: 'Apagando...',
+  perfil_pin_required_logout: 'Digite o PIN dos pais para continuar e sair da conta.',
   perfil_pin_required_reset: 'Digite o PIN dos pais para continuar e resetar os dados.',
   perfil_pin_required_delete: 'Digite o PIN dos pais para continuar e apagar a conta.',
 };
