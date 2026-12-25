@@ -380,17 +380,17 @@ export default {
 
   // Política de Privacidad
   privacy_title: 'Política de Privacidad',
-  privacy_updated: 'Última actualización: agosto de 2026',
+  privacy_updated: 'Última actualización: diciembre de 2026',
   privacy_section_1_title: 'Qué recopilamos',
-  privacy_section_1_body: 'En el dispositivo se guardan tu perfil, progreso de entrenos y XP. En el ranking online solo mostramos un apodo automático (sin nombre real), posición en campo, XP y racha. No pedimos correo, teléfono ni ubicación.',
+  privacy_section_1_body: 'Se guardan solo en tu dispositivo: nombre, foto, edad, fecha de nacimiento, sueño, progreso de entrenamientos y PIN de padres. Se envían al servidor (Firebase), vinculados a un código anónimo: apodo automático, posición, XP y racha del ranking; tu meta semanal; y los desafíos diarios completados. No pedimos correo, teléfono ni ubicación.',
   privacy_section_2_title: 'Por qué lo recopilamos',
   privacy_section_2_body: 'Para personalizar tus entrenos, calcular tu progreso y generar informes para el Área de Padres. Sin estos datos, la app no funciona bien.',
   privacy_section_3_title: 'Anuncios',
-  privacy_section_3_body: 'En la versión gratuita, Google AdMob muestra anuncios y puede usar identificadores del dispositivo para ello. FutSTAR Premium elimina todos los anuncios.',
+  privacy_section_3_body: 'En la versión gratuita, Google AdMob muestra anuncios no personalizados con clasificación apta para todo público. Puede usar identificadores del dispositivo para mostrar y medir los anuncios. FutStar PRO elimina los anuncios.',
   privacy_section_4_title: 'Niños y adolescentes',
-  privacy_section_4_body: 'Cumplimos con la LGPD y la COPPA. Los menores de 13 años necesitan autorización de los padres. Los padres pueden solicitar la eliminación de todos los datos en cualquier momento por correo.',
+  privacy_section_4_body: 'FutStar es usado por niños y adolescentes y recopila el mínimo de datos. Los menores de 13 años necesitan autorización de sus padres. Los padres pueden borrar los datos en la app o solicitar la eliminación por correo.',
   privacy_section_5_title: 'Tus derechos',
-  privacy_section_5_body: 'Puedes acceder, corregir o borrar todos tus datos directamente en la app (Perfil → Borrar mi cuenta) o contactándonos.',
+  privacy_section_5_body: 'Puedes acceder, corregir o borrar todos tus datos directamente en la app (Perfil → Borrar mi cuenta) o contactándonos. Si la app falla, se envía información técnica (dispositivo, versión y error) a Sentry para corregirla. Si usas el formulario de problemas, lo que escribas en él nos es enviado.',
   privacy_section_6_title: 'Contacto',
   privacy_section_6_body: '¿Dudas o solicitudes? Envía un correo a:\nfutstar.app@gmail.com',
 

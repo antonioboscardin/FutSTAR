@@ -369,17 +369,17 @@ export default {
 
   // Privacy Policy
   privacy_title: 'Privacy Policy',
-  privacy_updated: 'Last updated: August 2026',
+  privacy_updated: 'Last updated: December 2026',
   privacy_section_1_title: 'What we collect',
-  privacy_section_1_body: 'Your profile, training progress, and XP stay on your device. The online ranking displays only an auto-generated nickname (no real name), field position, XP, and streak. We don\'t ask for email, phone, or location.',
+  privacy_section_1_body: 'Stored only on your device: name, photo, age, date of birth, sleep, workout progress, and parent PIN. Sent to the server (Firebase), linked to an anonymous ID: auto-generated nickname, position, XP, and streak for the ranking; your weekly goal; and completed daily challenges. We do not ask for email, phone, or location.',
   privacy_section_2_title: 'Why we collect it',
   privacy_section_2_body: 'To personalize your training, track your progress and generate reports for the Parent Area. Without this data, the app can\'t work properly.',
   privacy_section_3_title: 'Ads',
-  privacy_section_3_body: 'In the free version, Google AdMob displays ads and may use device identifiers for this purpose. FutSTAR Premium removes all ads.',
+  privacy_section_3_body: 'In the free version, Google AdMob shows non-personalized, family-friendly ads. It may use device identifiers to display and measure ads. FutStar PRO removes ads.',
   privacy_section_4_title: 'Children and teens',
-  privacy_section_4_body: 'We comply with LGPD and COPPA. Users under 13 need parental consent. Parents can request deletion of all data at any time by email.',
+  privacy_section_4_body: 'FutStar is used by children and teens and collects minimal data. Users under 13 need parental permission. Parents can delete data in the app or request deletion by email.',
   privacy_section_5_title: 'Your rights',
-  privacy_section_5_body: 'You can access, correct or delete all your data directly in the app (Profile → Delete my account) or by contacting us.',
+  privacy_section_5_body: 'You can access, correct or delete all your data directly in the app (Profile → Delete my account) or by contacting us. If the app crashes, technical information (device, version, and error) is sent to Sentry for troubleshooting. If you use the bug report form, whatever you write there is sent to us.',
   privacy_section_6_title: 'Contact',
   privacy_section_6_body: 'Questions or requests? Send an email to:\nfutstar.app@gmail.com',
 
