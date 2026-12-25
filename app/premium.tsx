@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
-  TouchableOpacity, Alert, Linking, Animated, Dimensions,
+  TouchableOpacity, Alert, Animated, Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -16,8 +16,6 @@ import { t } from '../i18n';
 import PressableScale from '../components/PressableScale';
 import BackButton from '../components/BackButton';
 
-const TERMS_URL = 'https://futstar.app/terms';
-const PRIVACY_URL = 'https://futstar.app/privacy';
 const { width: SCREEN_W } = Dimensions.get('window');
 
 export default function PremiumScreen() {
@@ -290,11 +288,11 @@ export default function PremiumScreen() {
 
           {/* Legal */}
           <View style={s.legalRow}>
-            <TouchableOpacity onPress={() => Linking.openURL(TERMS_URL)}>
+            <TouchableOpacity onPress={() => router.push('/terms-of-use' as any)}>
               <Text style={[s.legalTxt, { color: c.textMuted }]}>{t('premium_terms')}</Text>
             </TouchableOpacity>
             <Text style={[s.legalDot, { color: c.textMuted }]}>·</Text>
-            <TouchableOpacity onPress={() => Linking.openURL(PRIVACY_URL)}>
+            <TouchableOpacity onPress={() => router.push('/privacy-policy' as any)}>
               <Text style={[s.legalTxt, { color: c.textMuted }]}>{t('premium_privacy')}</Text>
             </TouchableOpacity>
           </View>
