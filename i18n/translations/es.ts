@@ -266,7 +266,7 @@ export default {
   pais_tips_food: 'Ofrece frutas y agua antes y después de los entrenos.',
   pais_tips_phone: 'Ayuda a respetar el horario de guardar el celular.',
   pais_tips_praise: 'Elogia el esfuerzo y la consistencia, no solo los resultados.',
-  pais_support: '❓ ¿Necesitas ayuda? futstar.app@gmail.com',
+  pais_support: '❓ ¿Necesitas ayuda? awbboscardin@gmail.com',
   // PIN
   pais_enter_pin: 'Entrar con PIN',
   pais_wrong_pin: 'PIN incorrecto',
@@ -392,7 +392,7 @@ export default {
   privacy_section_5_title: 'Tus derechos',
   privacy_section_5_body: 'Puedes acceder, corregir o borrar todos tus datos directamente en la app (Perfil → Borrar mi cuenta) o contactándonos. Si la app falla, se envía información técnica (dispositivo, versión y error) a Sentry para corregirla. Si usas el formulario de problemas, lo que escribas en él nos es enviado.',
   privacy_section_6_title: 'Contacto',
-  privacy_section_6_body: '¿Dudas o solicitudes? Envía un correo a:\nfutstar.app@gmail.com',
+  privacy_section_6_body: '¿Dudas o solicitudes? Envía un correo a:\nawbboscardin@gmail.com',
 
   // Términos de Uso
   terms_title: 'Términos de Uso',
@@ -408,7 +408,7 @@ export default {
   terms_section_5_title: 'Limitación de responsabilidad',
   terms_section_5_body: 'FutSTAR ofrece sugerencias de entreno y no sustituye orientación profesional. Consulta a un médico antes de iniciar actividades físicas intensas.',
   terms_section_6_title: 'Contacto',
-  terms_section_6_body: '¿Dudas sobre los términos? Envía un correo a:\nfutstar.app@gmail.com',
+  terms_section_6_body: '¿Dudas sobre los términos? Envía un correo a:\nawbboscardin@gmail.com',
 
   // Perfil — Legal
   perfil_legal: 'Legal',

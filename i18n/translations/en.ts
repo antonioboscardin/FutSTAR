@@ -255,7 +255,7 @@ export default {
   pais_tips_food: 'Offer fruits and water before and after training.',
   pais_tips_phone: 'Help respect the phone-away schedule.',
   pais_tips_praise: 'Praise effort and consistency, not just results.',
-  pais_support: '❓ Need help? futstar.app@gmail.com',
+  pais_support: '❓ Need help? awbboscardin@gmail.com',
   // PIN
   pais_enter_pin: 'Enter with PIN',
   pais_wrong_pin: 'Wrong PIN',
@@ -381,7 +381,7 @@ export default {
   privacy_section_5_title: 'Your rights',
   privacy_section_5_body: 'You can access, correct or delete all your data directly in the app (Profile → Delete my account) or by contacting us. If the app crashes, technical information (device, version, and error) is sent to Sentry for troubleshooting. If you use the bug report form, whatever you write there is sent to us.',
   privacy_section_6_title: 'Contact',
-  privacy_section_6_body: 'Questions or requests? Send an email to:\nfutstar.app@gmail.com',
+  privacy_section_6_body: 'Questions or requests? Send an email to:\nawbboscardin@gmail.com',
 
   // Terms of Use
   terms_title: 'Terms of Use',
@@ -397,7 +397,7 @@ export default {
   terms_section_5_title: 'Liability limitation',
   terms_section_5_body: 'FutSTAR offers training suggestions and does not replace professional guidance. Consult a doctor before starting intense physical activities.',
   terms_section_6_title: 'Contact',
-  terms_section_6_body: 'Questions about the terms? Send an email to:\nfutstar.app@gmail.com',
+  terms_section_6_body: 'Questions about the terms? Send an email to:\nawbboscardin@gmail.com',
 
   // Profile — Legal
   perfil_legal: 'Legal',

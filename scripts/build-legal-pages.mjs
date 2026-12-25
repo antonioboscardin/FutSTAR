@@ -230,7 +230,7 @@ writeFileSync(
   renderPage({
     prefix: 'privacy',
     pageTitle: 'FutStar — Política de Privacidade / Privacy Policy / Política de Privacidad',
-    otherHref: '/terms',
+    otherHref: 'terms.html',
     otherLabel: 'Termos / Terms / Términos',
   }),
   'utf8',
@@ -241,7 +241,7 @@ writeFileSync(
   renderPage({
     prefix: 'terms',
     pageTitle: 'FutStar — Termos de Uso / Terms of Use / Términos de Uso',
-    otherHref: '/privacy',
+    otherHref: 'privacy.html',
     otherLabel: 'Privacidade / Privacy / Privacidad',
   }),
   'utf8',

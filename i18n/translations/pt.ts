@@ -288,7 +288,7 @@ export default {
   pais_tips_food: 'Ofereça frutas e água antes e depois dos treinos.',
   pais_tips_phone: 'Ajude a respeitar o horário de guardar o celular.',
   pais_tips_praise: 'Elogie o esforço e a consistência, não apenas resultados.',
-  pais_support: '❓ Precisa de ajuda? futstar.app@gmail.com',
+  pais_support: '❓ Precisa de ajuda? awbboscardin@gmail.com',
   // PIN
   pais_enter_pin: 'Entrar com PIN',
   pais_wrong_pin: 'PIN incorreto',
@@ -414,7 +414,7 @@ export default {
   privacy_section_5_title: 'Seus direitos',
   privacy_section_5_body: 'Você pode acessar, corrigir ou apagar todos os seus dados diretamente no app (Perfil → Apagar minha conta) ou entrando em contato conosco. Se o app falhar, informações técnicas (aparelho, versão e erro) são enviadas ao Sentry para correção. Se você usar o formulário de problemas, o que escrever nele é enviado para nós.',
   privacy_section_6_title: 'Contato',
-  privacy_section_6_body: 'Dúvidas ou solicitações? Envie um e-mail para:\nfutstar.app@gmail.com',
+  privacy_section_6_body: 'Dúvidas ou solicitações? Envie um e-mail para:\nawbboscardin@gmail.com',
 
   // Termos de Uso
   terms_title: 'Termos de Uso',
@@ -430,7 +430,7 @@ export default {
   terms_section_5_title: 'Limitação de responsabilidade',
   terms_section_5_body: 'O FutSTAR oferece sugestões de treino e não substitui orientação profissional. Consulte um médico antes de iniciar atividades físicas intensas.',
   terms_section_6_title: 'Contato',
-  terms_section_6_body: 'Dúvidas sobre os termos? Envie um e-mail para:\nfutstar.app@gmail.com',
+  terms_section_6_body: 'Dúvidas sobre os termos? Envie um e-mail para:\nawbboscardin@gmail.com',
 
   // Perfil — Legal
   perfil_legal: 'Legal',
@@ -506,7 +506,7 @@ export default {
   bug_placeholder: 'Descreva o problema com detalhes...',
   bug_send_whatsapp: 'Enviar via WhatsApp',
   bug_whatsapp_error_title: 'WhatsApp não encontrado',
-  bug_whatsapp_error_msg: 'Instale o WhatsApp para enviar o report ou envie um e-mail para futstar.app@gmail.com',
+  bug_whatsapp_error_msg: 'Instale o WhatsApp para enviar o report ou envie um e-mail para awbboscardin@gmail.com',
   bug_info: 'Sua mensagem será enviada diretamente para nossa equipe via WhatsApp. Respondemos em até 24h!',
   bug_rate_app: 'Avaliar o app ⭐',
   not_found_oops: 'Oops!',
