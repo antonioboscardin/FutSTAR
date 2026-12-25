@@ -601,8 +601,8 @@ export default function WorkoutCompleteScreen() {
             >
               <Text style={styles.levelUpEmoji}>⬆️</Text>
               <View>
-                <Text style={[styles.levelUpLabel, { color: c.textMuted }]}>NÍVEL DESBLOQUEADO</Text>
-                <Text style={[styles.levelUpText, { color: c.accentPurple }]}>Subiste de nível! Continua assim! 🚀</Text>
+                <Text style={[styles.levelUpLabel, { color: c.textMuted }]}>{t('workout_complete_level_up_label')}</Text>
+                <Text style={[styles.levelUpText, { color: c.accentPurple }]}>{t('workout_complete_level_up_msg')}</Text>
               </View>
             </View>
           )}
@@ -669,7 +669,7 @@ export default function WorkoutCompleteScreen() {
                 <Text style={[styles.adBtnText, { color: c.accentYellow }]}>
                   {watchingAd
                     ? `⏳ ${adStatus || t('ads_progress', { current: 1, total: REWARDED_AD_COUNT })}`
-                    : `🎬 +${SEQUENTIAL_REWARD_XP} XP — Assistir anúncios`}
+                    : t('ads_watch_sequential_cta', { xp: SEQUENTIAL_REWARD_XP })}
                 </Text>
               </PressableScale>
               <Text

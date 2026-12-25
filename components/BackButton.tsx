@@ -10,6 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { t } from '../i18n';
 
 interface BackButtonProps {
   onPress?: () => void;
@@ -33,7 +34,7 @@ export default function BackButton({
       activeOpacity={0.7}
       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
       accessibilityRole="button"
-      accessibilityLabel="Voltar"
+      accessibilityLabel={t('pais_back')}
       style={[styles.button, style]}
     >
       <View

@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppContext } from '../store/progress';
+import { t } from '../i18n';
 
 const { width } = Dimensions.get('window');
 export const ONBOARDING_KEY = 'futstar_onboarding_done_v1';
@@ -23,85 +24,85 @@ const c = {
 interface Slide {
   id: string; emoji: string;
   accent: [string, string];
-  title: string; subtitle: string;
-  tips: string[];
+  titleKey: string; subtitleKey: string;
+  tipKeys: string[];
 }
 const SLIDES: Slide[] = [
   {
     id: 'welcome', emoji: '⚽',
     accent: [c.accentGreen, c.accentBlue],
-    title: 'Bem-vindo ao FutStar!',
-    subtitle: 'Seu app de treino de futebol personalizado. Veja como funciona cada parte.',
-    tips: [
-      '🏃 Treinos diários adaptados ao seu nível',
-      '📈 Acompanhe sua evolução em tempo real',
-      '🏆 Compete com jogadores do mundo todo',
+    titleKey: 'onboarding_slide_welcome_title',
+    subtitleKey: 'onboarding_slide_welcome_sub',
+    tipKeys: [
+      'onboarding_slide_welcome_tip1',
+      'onboarding_slide_welcome_tip2',
+      'onboarding_slide_welcome_tip3',
     ],
   },
   {
     id: 'treinos', emoji: '🔥',
     accent: ['#FF6B35', '#FF8C00'],
-    title: 'Treinos',
-    subtitle: 'Seus treinos do dia em fases. Toque em cada fase para expandir e ver os exercícios.',
-    tips: [
-      '▶️ Toque na fase para ver os exercícios',
-      '✅ Complete cada exercício e ganhe XP',
-      '💡 Veja dicas e erros comuns em cada um',
+    titleKey: 'onboarding_slide_treinos_title',
+    subtitleKey: 'onboarding_slide_treinos_sub',
+    tipKeys: [
+      'onboarding_slide_treinos_tip1',
+      'onboarding_slide_treinos_tip2',
+      'onboarding_slide_treinos_tip3',
     ],
   },
   {
     id: 'progresso', emoji: '📈',
     accent: [c.accentBlue, c.accentCyan],
-    title: 'Progresso',
-    subtitle: 'Acompanhe seu nível, XP acumulado e todo histórico de atividades.',
-    tips: [
-      '⭐ Suba de nível completando treinos',
-      '🗺️ Veja o mapa da sua jornada',
-      '📅 Histórico completo de sessões',
+    titleKey: 'onboarding_slide_progresso_title',
+    subtitleKey: 'onboarding_slide_progresso_sub',
+    tipKeys: [
+      'onboarding_slide_progresso_tip1',
+      'onboarding_slide_progresso_tip2',
+      'onboarding_slide_progresso_tip3',
     ],
   },
   {
     id: 'ranking', emoji: '🏆',
     accent: [c.accentYellow, '#FF8C00'],
-    title: 'Ranking',
-    subtitle: 'Compare seu desempenho com jogadores do mundo todo no ranking online.',
-    tips: [
-      '🌍 Ranking online com jogadores reais',
-      '🏅 Veja XP e posição dos outros',
-      '🔄 Atualizado automaticamente',
+    titleKey: 'onboarding_slide_ranking_title',
+    subtitleKey: 'onboarding_slide_ranking_sub',
+    tipKeys: [
+      'onboarding_slide_ranking_tip1',
+      'onboarding_slide_ranking_tip2',
+      'onboarding_slide_ranking_tip3',
     ],
   },
   {
     id: 'perfil', emoji: '👤',
     accent: [c.accentGreen, '#00C853'],
-    title: 'Perfil',
-    subtitle: 'Personalize seu avatar, veja conquistas e configure as preferências do app.',
-    tips: [
-      '📸 Adicione foto de perfil',
-      '🏅 Colecione conquistas',
-      '⚙️ Ajuste notificações e tema',
+    titleKey: 'onboarding_slide_perfil_title',
+    subtitleKey: 'onboarding_slide_perfil_sub',
+    tipKeys: [
+      'onboarding_slide_perfil_tip1',
+      'onboarding_slide_perfil_tip2',
+      'onboarding_slide_perfil_tip3',
     ],
   },
   {
     id: 'sono', emoji: '🌙',
     accent: ['#7B2FBE', c.accentBlue],
-    title: 'Sono',
-    subtitle: 'Atletas de elite dormem bem. Siga a rotina noturna para recuperar melhor.',
-    tips: [
-      '😴 Monitore suas horas de sono',
-      '🌙 Siga a rotina recomendada',
-      '⚡ Durma bem para treinar melhor',
+    titleKey: 'onboarding_slide_sono_title',
+    subtitleKey: 'onboarding_slide_sono_sub',
+    tipKeys: [
+      'onboarding_slide_sono_tip1',
+      'onboarding_slide_sono_tip2',
+      'onboarding_slide_sono_tip3',
     ],
   },
   {
     id: 'nutricao', emoji: '🥗',
     accent: [c.accentGreen, c.accentYellow],
-    title: 'Nutrição',
-    subtitle: 'Coma como um atleta. Dicas de alimentação para maximizar sua performance.',
-    tips: [
-      '🍎 Dicas por posição e fase do treino',
-      '💧 Hidratação adequada',
-      '⚡ Alimentos para mais energia',
+    titleKey: 'onboarding_slide_nutricao_title',
+    subtitleKey: 'onboarding_slide_nutricao_sub',
+    tipKeys: [
+      'onboarding_slide_nutricao_tip1',
+      'onboarding_slide_nutricao_tip2',
+      'onboarding_slide_nutricao_tip3',
     ],
   },
 ];
@@ -141,7 +142,7 @@ export default function OnboardingScreen() {
 
       {!isLast && (
         <TouchableOpacity style={styles.skipBtn} onPress={handleSkip}>
-          <Text style={styles.skipText}>Pular</Text>
+          <Text style={styles.skipText}>{t('onboarding_skip')}</Text>
         </TouchableOpacity>
       )}
 
@@ -165,11 +166,11 @@ export default function OnboardingScreen() {
               <Text style={styles.emoji}>{item.emoji}</Text>
             </LinearGradient>
 
-            <Text style={styles.title}>{item.title}</Text>
-            <Text style={styles.subtitle}>{item.subtitle}</Text>
+            <Text style={styles.title}>{t(item.titleKey)}</Text>
+            <Text style={styles.subtitle}>{t(item.subtitleKey)}</Text>
 
             <View style={styles.tipsContainer}>
-              {item.tips.map((tip, i) => (
+              {item.tipKeys.map((tipKey, i) => (
                 <View key={i} style={styles.tipRow}>
                   <LinearGradient
                     colors={item.accent}
@@ -177,7 +178,7 @@ export default function OnboardingScreen() {
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
                   />
-                  <Text style={styles.tipText}>{tip}</Text>
+                  <Text style={styles.tipText}>{t(tipKey)}</Text>
                 </View>
               ))}
             </View>
@@ -203,7 +204,7 @@ export default function OnboardingScreen() {
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
           >
-            <Text style={styles.ctaText}>{isLast ? '⚽  Começar!' : 'Próximo  →'}</Text>
+            <Text style={styles.ctaText}>{isLast ? t('onboarding_start_btn') : t('onboarding_next')}</Text>
           </LinearGradient>
         </TouchableOpacity>
       </View>

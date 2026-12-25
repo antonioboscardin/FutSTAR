@@ -73,7 +73,7 @@ export default function ReferralScreen() {
     await claimReferralReward();
     await addBonusXP(500);
     await loadData();
-    Alert.alert('🎉 Parabéns!', 'Desbloqueaste 7 dias de PRO grátis + 500 XP!');
+    Alert.alert(t('referral_claim_title'), t('referral_claim_msg'));
   };
 
   const handleShare = async () => {

@@ -13,6 +13,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import type { TourStepData } from './tourSteps';
 import { SPOTLIGHT_SIZE } from './TourOverlay';
+import { t } from '../../i18n';
 
 const NEON_GREEN = '#00ff88';
 
@@ -160,9 +161,9 @@ export default function TourStep({
               <Text style={styles.heroIcon}>{step.icon}</Text>
             </Animated.View>
 
-            <Text style={[styles.title, styles.finalTitle]}>{step.title}</Text>
+            <Text style={[styles.title, styles.finalTitle]}>{t(step.titleKey)}</Text>
             <Text style={[styles.description, styles.finalDescription]}>
-              {step.description}
+              {t(step.descriptionKey)}
             </Text>
 
             <View style={styles.progressTrack}>
@@ -180,7 +181,7 @@ export default function TourStep({
                 style={styles.finalCtaBtn}
               >
                 <Text style={styles.finalCtaText}>
-                  {step.ctaLabel ?? 'Vamos Jogar! ⚽'}
+                  {t(step.ctaLabelKey ?? 'tour_cta_play')}
                 </Text>
               </TouchableOpacity>
             </Animated.View>
@@ -225,9 +226,9 @@ export default function TourStep({
           </View>
         </View>
 
-        <Text style={styles.title}>{step.title}</Text>
+        <Text style={styles.title}>{t(step.titleKey)}</Text>
         <Text style={styles.description} numberOfLines={3}>
-          {step.description}
+          {t(step.descriptionKey)}
         </Text>
 
         {/* Bottom progress bar */}
@@ -244,7 +245,7 @@ export default function TourStep({
             activeOpacity={0.7}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Text style={styles.skipText}>Pular</Text>
+            <Text style={styles.skipText}>{t('onboarding_skip')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -252,7 +253,7 @@ export default function TourStep({
             activeOpacity={0.85}
             style={styles.nextBtn}
           >
-            <Text style={styles.nextBtnText}>Próximo →</Text>
+            <Text style={styles.nextBtnText}>{t('onboarding_next')}</Text>
           </TouchableOpacity>
         </View>
       </LinearGradient>

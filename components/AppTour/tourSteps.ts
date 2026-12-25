@@ -8,9 +8,9 @@ export interface TourStepData {
   tabIndex: number | null;
   route: string | null;
   icon: string;
-  title: string;
-  description: string;
-  ctaLabel?: string;
+  titleKey: string;
+  descriptionKey: string;
+  ctaLabelKey?: string;
 }
 
 export const TOUR_STORAGE_KEY = 'hasSeenTour';
@@ -22,9 +22,8 @@ export const TOUR_STEPS: TourStepData[] = [
     tabIndex: 0,
     route: '/(tabs)/treinos',
     icon: '⚽',
-    title: 'Os teus Treinos',
-    description:
-      'Tens treinos diários personalizados para a tua posição. Completa-os para ganhar XP e evoluir como jogador!',
+    titleKey: 'tour_step_treinos_title',
+    descriptionKey: 'tour_step_treinos_desc',
   },
   {
     id: 'progresso',
@@ -32,9 +31,8 @@ export const TOUR_STEPS: TourStepData[] = [
     tabIndex: 1,
     route: '/(tabs)/progresso',
     icon: '📈',
-    title: 'A tua Evolução',
-    description:
-      'Acompanha o teu nível, XP total e streak de treinos. Quanto mais consistente fores, mais rápido evoluís!',
+    titleKey: 'tour_step_progresso_title',
+    descriptionKey: 'tour_step_progresso_desc',
   },
   {
     id: 'ranking',
@@ -42,9 +40,8 @@ export const TOUR_STEPS: TourStepData[] = [
     tabIndex: 2,
     route: '/(tabs)/ranking',
     icon: '🏆',
-    title: 'Compete com o Mundo',
-    description:
-      'Vê onde te encontras no ranking global. Treina todos os dias para subir na tabela e alcançar o topo da Liga!',
+    titleKey: 'tour_step_ranking_title',
+    descriptionKey: 'tour_step_ranking_desc',
   },
   {
     id: 'perfil',
@@ -52,9 +49,8 @@ export const TOUR_STEPS: TourStepData[] = [
     tabIndex: 3,
     route: '/(tabs)/perfil',
     icon: '👤',
-    title: 'O teu Perfil',
-    description:
-      'Personaliza o teu perfil, acompanha as tuas estatísticas e conhece o FutStar PRO: sem anúncios e com treino físico!',
+    titleKey: 'tour_step_perfil_title',
+    descriptionKey: 'tour_step_perfil_desc',
   },
   {
     id: 'ready',
@@ -62,9 +58,8 @@ export const TOUR_STEPS: TourStepData[] = [
     tabIndex: null,
     route: '/(tabs)/treinos',
     icon: '🌟',
-    title: 'Estás Pronto!',
-    description:
-      'A tua jornada para se tornar um jogador de elite começa agora. Treina todos os dias e alcança o topo!',
-    ctaLabel: 'Vamos Jogar! ⚽',
+    titleKey: 'tour_step_ready_title',
+    descriptionKey: 'tour_step_ready_desc',
+    ctaLabelKey: 'tour_cta_play',
   },
 ];

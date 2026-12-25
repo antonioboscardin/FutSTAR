@@ -111,12 +111,12 @@ export default function EditPerfilScreen() {
           {/* Género (apenas jogador) */}
           {!isParent && (
             <>
-              <Text style={[styles.fieldLabel, { color: c.textMuted }]}>⚽ Quem vai treinar?</Text>
+              <Text style={[styles.fieldLabel, { color: c.textMuted }]}>{t('edit_perfil_who_trains')}</Text>
               <View style={styles.genderRow}>
                 {([
-                  { key: 'M' as const, label: 'Menino', emoji: isKids ? '👦' : '🧑' },
-                  { key: 'F' as const, label: 'Menina', emoji: isKids ? '👧' : '👩' },
-                  { key: null,          label: 'Neutro',  emoji: '🏃' },
+                  { key: 'M' as const, label: t('edit_perfil_gender_boy'), emoji: isKids ? '👦' : '🧑' },
+                  { key: 'F' as const, label: t('edit_perfil_gender_girl'), emoji: isKids ? '👧' : '👩' },
+                  { key: null,          label: t('edit_perfil_gender_neutral'),  emoji: '🏃' },
                 ]).map((opt) => {
                   const isSelected = gender === opt.key;
                   return (

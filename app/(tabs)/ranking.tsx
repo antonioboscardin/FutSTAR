@@ -648,15 +648,15 @@ type LeaderboardEntry = {
 // ==============================================================
 
 const GENERIC_ACHIEVEMENTS = [
-  { icon: '🔥', name: 'Primeiro Passo' },
-  { icon: '📅', name: 'Consistente' },
-  { icon: '⭐', name: 'Semana Perfeita' },
-  { icon: '🦶', name: 'Ambidestro' },
-  { icon: '💪', name: 'Máquina' },
-  { icon: '🏆', name: 'Fase Conquistada' },
-  { icon: '🎖️', name: 'Disciplinado' },
-  { icon: '👑', name: 'Imparável' },
-  { icon: '⭐', name: 'FutStar' },
+  { icon: '🔥', nameKey: 'ranking_badge_first_step' },
+  { icon: '📅', nameKey: 'ranking_badge_consistent' },
+  { icon: '⭐', nameKey: 'ranking_badge_perfect_week' },
+  { icon: '🦶', nameKey: 'ranking_badge_ambidextrous' },
+  { icon: '💪', nameKey: 'ranking_badge_machine' },
+  { icon: '🏆', nameKey: 'ranking_badge_phase_conquered' },
+  { icon: '🎖️', nameKey: 'ranking_badge_disciplined' },
+  { icon: '👑', nameKey: 'ranking_badge_unstoppable' },
+  { icon: '⭐', nameKey: 'ranking_badge_futstar' },
 ];
 
 function getSeedAchievementCount(xpAmount: number): number {
@@ -702,7 +702,7 @@ function PlayerProfileModal({ player, onClose, colors: c, realAchievements }: Pr
     const unlockedCount = getSeedAchievementCount(player.xp);
     achievementSlots = GENERIC_ACHIEVEMENTS.map((ga, idx) => ({
       icon: ga.icon,
-      name: ga.name,
+      name: t(ga.nameKey),
       unlocked: idx < unlockedCount,
     }));
   }
@@ -756,7 +756,7 @@ function PlayerProfileModal({ player, onClose, colors: c, realAchievements }: Pr
             </View>
             <View style={[styles.modalStatBox, { backgroundColor: c.bgElevated }]}>
               <Text style={[styles.modalStatValue, { color: c.accentOrange }]}>🔥 {player.streak}</Text>
-              <Text style={[styles.modalStatLabel, { color: c.textSecondary }]}>Streak</Text>
+              <Text style={[styles.modalStatLabel, { color: c.textSecondary }]}>{t('ranking_streak_label')}</Text>
             </View>
           </View>
 

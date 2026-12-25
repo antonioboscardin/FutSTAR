@@ -278,11 +278,11 @@ export default function ProgressoScreen() {
 
                   {/* Legend */}
                   <View style={styles.calendarLegend}>
-                    <Text style={[{ color: c.textMuted, fontSize: 10, marginRight: 4 }]}>Menos</Text>
+                    <Text style={[{ color: c.textMuted, fontSize: 10, marginRight: 4 }]}>{t('progresso_less')}</Text>
                     {['#1E2535','#00FF8755','#00FF8799','#00FF87'].map((bg, i) => (
                       <View key={i} style={[styles.calendarCell, { backgroundColor: bg, marginHorizontal: 1 }]} />
                     ))}
-                    <Text style={[{ color: c.textMuted, fontSize: 10, marginLeft: 4 }]}>Mais</Text>
+                    <Text style={[{ color: c.textMuted, fontSize: 10, marginLeft: 4 }]}>{t('progresso_more')}</Text>
                   </View>
                 </View>
               </View>
@@ -367,7 +367,7 @@ export default function ProgressoScreen() {
                 </Text>
               ) : (
                 <Text style={[styles.bonusBtnText, { color: c.accentYellow }]}>
-                  ⚡ Assistir anúncio → +{rewardXP} XP  ({remaining} restantes hoje)
+                  {t('progresso_bonus_remaining', { xp: rewardXP, remaining })}
                 </Text>
               )}
             </TouchableOpacity>

@@ -226,8 +226,8 @@ export default function PerfilScreen() {
   }, [bdDay, bdMonth, bdYear, updateProfileField]);
 
   // Tema label (valores internos 'kids'/'pro' não mudam — só o texto exibido)
-  const themeLabel = theme.mode === 'pro' ? 'Escuro' : 'Claro';
-  const themeToggleLabel = theme.mode === 'pro' ? '🎨 Tema: Escuro → Claro' : '🎨 Tema: Claro → Escuro';
+  const themeLabel = theme.mode === 'pro' ? t('perfil_theme_dark') : t('perfil_theme_light');
+  const themeToggleLabel = theme.mode === 'pro' ? t('perfil_theme_toggle_to_light') : t('perfil_theme_toggle_to_dark');
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: c.bgPrimary }]}>
@@ -277,8 +277,8 @@ export default function PerfilScreen() {
           ) : null}
           <Text style={[styles.heroAge, { color: c.textSecondary }]}>
             {isParent
-              ? `Tema ${themeLabel}`
-              : `${profile?.age} ${t('perfil_years', { age: '' }).replace(/ $/, '')} · Tema ${themeLabel}`}
+              ? t('perfil_theme_label', { mode: themeLabel })
+              : `${profile?.age} ${t('perfil_years', { age: '' }).replace(/ $/, '')} · ${t('perfil_theme_label', { mode: themeLabel })}`}
           </Text>
           {profile?.favoriteTeam ? (
             <Text style={[styles.heroTeam, { color: c.accentYellow }]}>⚽ {profile.favoriteTeam}</Text>
@@ -480,14 +480,14 @@ export default function PerfilScreen() {
               }]}
             >
               <Text style={[styles.settingText, { fontSize: 12, color: isPremium ? c.accentGreen : c.accentRed }]}>
-                {isPremium ? '🧪 Modo Pro: ON (Teste)' : '🧪 Modo Pro: OFF (Teste)'}
+                {isPremium ? t('perfil_pro_test_on') : t('perfil_pro_test_off')}
               </Text>
               <Text style={[styles.settingArrow, { color: c.textMuted }]}>›</Text>
             </TouchableOpacity>
           )}
 
           {/* CONFIGURAÇÕES */}
-          <Text style={[styles.sectionTitle, { color: c.textMuted }]}>CONFIGURAÇÕES</Text>
+          <Text style={[styles.sectionTitle, { color: c.textMuted }]}>{t('perfil_settings')}</Text>
 
           <TouchableOpacity onPress={handleToggleTheme} style={[styles.settingRow, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
             <Text style={[styles.settingText, { color: c.textSecondary }]}>{themeToggleLabel}</Text>
@@ -509,7 +509,7 @@ export default function PerfilScreen() {
           </TouchableOpacity>
 
           {/* SUPORTE */}
-          <Text style={[styles.sectionTitle, { color: c.textMuted }]}>SUPORTE</Text>
+          <Text style={[styles.sectionTitle, { color: c.textMuted }]}>{t('perfil_support_section')}</Text>
 
           <TouchableOpacity
             onPress={() => router.push('/report-bug' as any)}
@@ -520,13 +520,13 @@ export default function PerfilScreen() {
           </TouchableOpacity>
 
           {/* CONTA */}
-          <Text style={[styles.sectionTitle, { color: c.textMuted }]}>CONTA</Text>
+          <Text style={[styles.sectionTitle, { color: c.textMuted }]}>{t('perfil_account_section')}</Text>
 
           <TouchableOpacity
             onPress={() => setShowAccountSheet(true)}
             style={[styles.settingRow, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}
           >
-            <Text style={[styles.settingText, { color: c.textSecondary }]}>⚙ Conta e Dados</Text>
+            <Text style={[styles.settingText, { color: c.textSecondary }]}>{t('perfil_account_and_data')}</Text>
             <Text style={[styles.settingArrow, { color: c.textMuted }]}>›</Text>
           </TouchableOpacity>
 
@@ -538,7 +538,7 @@ export default function PerfilScreen() {
             activeOpacity={0.6}
             style={styles.debugTourBtn}
           >
-            <Text style={[styles.debugTourText, { color: c.textMuted }]}>Ver Tour</Text>
+            <Text style={[styles.debugTourText, { color: c.textMuted }]}>{t('perfil_view_tour')}</Text>
           </TouchableOpacity>
 
           <View style={{ height: 30 }} />

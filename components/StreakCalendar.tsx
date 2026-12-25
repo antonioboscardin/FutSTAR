@@ -3,6 +3,7 @@
 
 import { View, Text, StyleSheet } from 'react-native';
 import { withOpacity } from '../constants/theme';
+import { t } from '../i18n';
 
 interface Props {
   workoutHistory: { date: string }[];
@@ -57,9 +58,9 @@ export default function StreakCalendar({
       ))}
       <View style={styles.legend}>
         <View style={[styles.legendDot, { backgroundColor: withOpacity(accentColor, 0.85) }]} />
-        <Text style={[styles.legendText, { color: textMuted }]}>Treino concluído</Text>
+        <Text style={[styles.legendText, { color: textMuted }]}>{t('streak_cal_trained')}</Text>
         <View style={[styles.legendDot, { backgroundColor: bgElevated, borderColor: borderDefault, borderWidth: 1 }]} />
-        <Text style={[styles.legendText, { color: textMuted }]}>Sem treino</Text>
+        <Text style={[styles.legendText, { color: textMuted }]}>{t('streak_cal_rest')}</Text>
       </View>
     </View>
   );

@@ -41,8 +41,8 @@ export default function ReportBugScreen() {
       await Linking.openURL(FORM_URL);
     } catch {
       Alert.alert(
-        'Não foi possível abrir o formulário',
-        'Tente novamente mais tarde.'
+        t('bug_open_error_title'),
+        t('bug_open_error_msg')
       );
     }
   };
@@ -67,7 +67,7 @@ export default function ReportBugScreen() {
             🐛 {t('bug_title')}
           </Text>
           <Text style={[styles.subtitle, { color: c.textSecondary }]}>
-            Encontrou um bug? Preencha o formulário e a gente resolve!
+            {t('bug_subtitle')}
           </Text>
         </View>
 
@@ -116,7 +116,7 @@ export default function ReportBugScreen() {
           ]}
         >
           <Text style={styles.submitBtnText}>
-            📋 Enviar Feedback
+            {t('bug_submit_feedback')}
           </Text>
         </PressableScale>
 
