@@ -3,6 +3,7 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { withOpacity, type ThemeColors } from '../constants/theme';
 import { t } from '../i18n';
+import { PRO_VIDEOS_ENABLED } from './ProWorkouts';
 
 export type WorkoutSection = 'ball' | 'physical' | 'pro';
 
@@ -17,6 +18,10 @@ const SECTIONS: { id: WorkoutSection; emoji: string; labelKey: string }[] = [
   { id: 'physical', emoji: '🏋️', labelKey: 'treinos_tab_physical' },
   { id: 'pro', emoji: '🎬', labelKey: 'treinos_tab_pro' },
 ];
+
+const VISIBLE_SECTIONS = SECTIONS.filter(
+  (sec) => PRO_VIDEOS_ENABLED || sec.id !== 'pro',
+);
 
 export default function WorkoutSectionTabs({
   value,
@@ -34,7 +39,7 @@ export default function WorkoutSectionTabs({
         },
       ]}
     >
-      {SECTIONS.map((sec) => {
+      {VISIBLE_SECTIONS.map((sec) => {
         const selected = value === sec.id;
         const label = t(sec.labelKey);
         return (

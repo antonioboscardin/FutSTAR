@@ -306,9 +306,11 @@ export default {
 
   // Premium
   premium_title: 'FutStar Premium',
-  premium_sub: 'Desbloquea todo el potencial de tu entrenamiento con funciones exclusivas.',
+  premium_sub: 'Sin anuncios y con entrenamiento físico adaptado a tu edad.',
   premium_benefits_title: 'LO QUE OBTIENES',
-  premium_benefit_no_ads: 'Sin anuncios — enfoque total en el entrenamiento',
+  premium_benefit_no_ads: 'Sin anuncios',
+  premium_benefit_physical: 'Entrenamiento físico: fuerza, resistencia, velocidad y agilidad',
+  premium_benefit_physical_age: 'Volumen del entrenamiento físico ajustado a la edad, con sugerencia semanal',
   premium_benefit_stats: 'Estadísticas avanzadas de evolución',
   premium_benefit_elite: 'Planes de entrenamiento nivel Elite',
   premium_benefit_support: 'Soporte prioritario',
@@ -325,7 +327,7 @@ export default {
   premium_privacy: 'Política de Privacidad',
   premium_disclaimer: 'La suscripción se renovará automáticamente. Cancela en cualquier momento en la configuración de la tienda.',
   premium_success_title: '🎉 ¡Ya eres Premium!',
-  premium_success_msg: 'Ahora tienes acceso a todas las funciones exclusivas.',
+  premium_success_msg: 'Ahora entrenas sin anuncios y con acceso al entrenamiento físico adaptado a tu edad.',
   premium_error_title: 'Error',
   premium_error_generic: 'Algo salió mal. Inténtalo de nuevo.',
   premium_restore_success: '¡Compra restaurada!',
@@ -333,7 +335,7 @@ export default {
   premium_restore_fail: 'Ninguna compra encontrada',
   premium_restore_fail_msg: 'No encontramos una suscripción activa para esta cuenta.',
   premium_active_title: '¡Eres Premium! 💎',
-  premium_active_sub: 'Gracias por apoyar FutStar. Tienes acceso a todas las funciones exclusivas.',
+  premium_active_sub: 'Gracias por apoyar FutStar. Entrenas sin anuncios y tienes acceso al entrenamiento físico adaptado a tu edad.',
   premium_unlock: 'Desbloquear Premium',
 
   // Estadísticas premium
@@ -800,4 +802,13 @@ export default {
   physical_day_mon: 'Lun',
   physical_day_wed: 'Mié',
   physical_day_fri: 'Vie',
+  premium_compare_title: 'FREE VS PRO',
+  premium_compare_free: 'Free',
+  premium_compare_pro: 'PRO',
+  premium_compare_no_ads: 'Sin anuncios',
+  premium_compare_physical: 'Entrenamiento físico',
+  premium_compare_ball_progress: 'Entrenamientos con balón y progreso',
+  premium_annual_best_value: 'ANUAL — MEJOR VALOR',
+  perfil_pro_banner: '💎 Hazte PRO — sin anuncios y con entrenamiento físico',
+  perfil_pro_active: '💎 FutStar PRO — activo',
 };

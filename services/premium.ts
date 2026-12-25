@@ -73,11 +73,8 @@ export const PREMIUM_PLANS: PremiumPlan[] = [
 
 export const PREMIUM_BENEFITS = [
   { icon: '🚫', labelKey: 'premium_benefit_no_ads' },
-  { icon: '📊', labelKey: 'premium_benefit_stats' },
-  { icon: '🏆', labelKey: 'premium_benefit_elite' },
-  { icon: '⚡', labelKey: 'premium_benefit_support' },
-  { icon: '🎯', labelKey: 'premium_benefit_exclusive' },
-  { icon: '🔓', labelKey: 'premium_benefit_all_features' },
+  { icon: '🏋️', labelKey: 'premium_benefit_physical' },
+  { icon: '📅', labelKey: 'premium_benefit_physical_age' },
 ];
 
 // ============================================================

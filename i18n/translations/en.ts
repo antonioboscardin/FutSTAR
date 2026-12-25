@@ -295,9 +295,11 @@ export default {
 
   // Premium
   premium_title: 'FutStar Premium',
-  premium_sub: 'Unlock the full potential of your training with exclusive features.',
+  premium_sub: 'No ads and physical training adapted to your age.',
   premium_benefits_title: 'WHAT YOU GET',
-  premium_benefit_no_ads: 'No ads — full focus on training',
+  premium_benefit_no_ads: 'No ads',
+  premium_benefit_physical: 'Physical training: strength, endurance, speed, and agility',
+  premium_benefit_physical_age: 'Age-adjusted physical training volume with weekly suggestions',
   premium_benefit_stats: 'Advanced evolution statistics',
   premium_benefit_elite: 'Elite-level training plans',
   premium_benefit_support: 'Priority support',
@@ -314,7 +316,7 @@ export default {
   premium_privacy: 'Privacy Policy',
   premium_disclaimer: 'Subscription will auto-renew. Cancel anytime in your store settings.',
   premium_success_title: '🎉 Welcome to Premium!',
-  premium_success_msg: 'You now have access to all exclusive features.',
+  premium_success_msg: 'You now train ad-free with access to age-adjusted physical training.',
   premium_error_title: 'Error',
   premium_error_generic: 'Something went wrong. Try again.',
   premium_restore_success: 'Purchase restored!',
@@ -322,7 +324,7 @@ export default {
   premium_restore_fail: 'No purchase found',
   premium_restore_fail_msg: 'We couldn\'t find an active subscription for this account.',
   premium_active_title: 'You\'re Premium! 💎',
-  premium_active_sub: 'Thanks for supporting FutStar. You have access to all exclusive features.',
+  premium_active_sub: 'Thanks for supporting FutStar. You train ad-free and have access to age-adjusted physical training.',
   premium_unlock: 'Unlock Premium',
 
   // Premium stats
@@ -787,4 +789,13 @@ export default {
   physical_day_mon: 'Mon',
   physical_day_wed: 'Wed',
   physical_day_fri: 'Fri',
+  premium_compare_title: 'FREE VS PRO',
+  premium_compare_free: 'Free',
+  premium_compare_pro: 'PRO',
+  premium_compare_no_ads: 'No ads',
+  premium_compare_physical: 'Physical training',
+  premium_compare_ball_progress: 'Ball workouts and progress',
+  premium_annual_best_value: 'ANNUAL — BEST VALUE',
+  perfil_pro_banner: '💎 Go PRO — no ads and physical training',
+  perfil_pro_active: '💎 FutStar PRO — active',
 };

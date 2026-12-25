@@ -54,7 +54,7 @@ export const TOUR_STEPS: TourStepData[] = [
     icon: '👤',
     title: 'O teu Perfil',
     description:
-      'Personaliza o teu perfil, acompanha as tuas estatísticas e desbloqueia o FutStar PRO para treinos exclusivos!',
+      'Personaliza o teu perfil, acompanha as tuas estatísticas e conhece o FutStar PRO: sem anúncios e com treino físico!',
   },
   {
     id: 'ready',

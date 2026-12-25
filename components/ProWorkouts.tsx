@@ -64,12 +64,17 @@ const PRO_POSITIONS: Position[] = [
     ]},
 ];
 
+/** Desabilitado até os vídeos por posição estarem prontos. */
+export const PRO_VIDEOS_ENABLED = false;
+
 // ── ProWorkouts ──────────────────────────────────────────────────────────────
 export function ProWorkouts({ isPro, c }: { isPro: boolean; c: any }) {
   const router = useRouter();
   const [selectedPos, setSelectedPos] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [videoTitle, setVideoTitle] = useState<string>('');
+
+  if (!PRO_VIDEOS_ENABLED) return null;
 
   const position = PRO_POSITIONS[selectedPos];
 

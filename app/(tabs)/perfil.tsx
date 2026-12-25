@@ -426,7 +426,7 @@ export default function PerfilScreen() {
                 start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
                 style={styles.premiumBanner}
               >
-                <Text style={styles.premiumBannerText}>💎 Seja PRO — treinos exclusivos, sem anúncios</Text>
+                <Text style={styles.premiumBannerText}>{t('perfil_pro_banner')}</Text>
                 <Text style={styles.premiumBannerArrow}>›</Text>
               </LinearGradient>
             </TouchableOpacity>
@@ -464,7 +464,7 @@ export default function PerfilScreen() {
               onPress={() => router.push('/premium' as any)}
               style={[styles.settingRow, { backgroundColor: withOpacity(c.accentPurple, 0.06), borderColor: withOpacity(c.accentPurple, 0.2) }]}
             >
-              <Text style={[styles.settingText, { color: c.accentYellow }]}>💎 FutStar Premium — ativo</Text>
+              <Text style={[styles.settingText, { color: c.accentYellow }]}>{t('perfil_pro_active')}</Text>
               <Text style={[styles.settingArrow, { color: c.accentPurple }]}>›</Text>
             </TouchableOpacity>
           )}

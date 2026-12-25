@@ -136,24 +136,14 @@ export default function PremiumScreen() {
               ⚡
             </Animated.Text>
             <Text style={s.heroTitle}>FutStar PRO</Text>
-            <Text style={s.heroSub}>Treina como profissional.{'\n'}Evolui sem limite.</Text>
-
-            {/* Social proof */}
-            <View style={s.socialRow}>
-              <View style={s.socialBadge}>
-                <Text style={s.socialTxt}>🔥 +2.300 jogadores PRO</Text>
-              </View>
-              <View style={s.socialBadge}>
-                <Text style={s.socialTxt}>⭐ 4.9 / 5</Text>
-              </View>
-            </View>
+            <Text style={s.heroSub}>{t('premium_sub')}</Text>
           </LinearGradient>
         </Animated.View>
 
         <Animated.View style={[s.content, { opacity: contentOpacity }]}>
 
           {/* ── BENEFÍCIOS ── */}
-          <Text style={[s.sectionLbl, { color: c.textMuted }]}>O QUE VOCÊ GANHA</Text>
+          <Text style={[s.sectionLbl, { color: c.textMuted }]}>{t('premium_benefits_title')}</Text>
           <View style={s.benefitsGrid}>
             {PREMIUM_BENEFITS.map((b, i) => (
               <Animated.View key={i} style={[s.benefitCard, {
@@ -173,38 +163,35 @@ export default function PremiumScreen() {
           {/* ── COMPARATIVO FREE VS PRO ── */}
           <View style={[s.compareCard, { backgroundColor: c.bgCard, borderColor: c.borderDefault }]}>
             <Text style={[s.sectionLbl, { color: c.textMuted, marginBottom: 10 }]}>
-              FREE VS PRO
+              {t('premium_compare_title')}
             </Text>
 
             {/* Header row */}
             <View style={s.compareHeader}>
               <View style={{ flex: 2 }} />
               <View style={[s.compareCol, { backgroundColor: withOpacity(c.accentPurple, 0.08), borderColor: withOpacity(c.accentPurple, 0.2) }]}>
-                <Text style={[s.compareColLabel, { color: c.textMuted }]}>Free</Text>
+                <Text style={[s.compareColLabel, { color: c.textMuted }]}>{t('premium_compare_free')}</Text>
               </View>
               <View style={[s.compareCol, { backgroundColor: withOpacity(c.accentPurple, 0.15), borderColor: withOpacity(c.accentPurple, 0.4) }]}>
-                <Text style={[s.compareColLabel, { color: c.accentPurple }]}>💎 PRO</Text>
+                <Text style={[s.compareColLabel, { color: c.accentPurple }]}>💎 {t('premium_compare_pro')}</Text>
               </View>
             </View>
 
             {/* Rows */}
             {[
-              { label: 'Sem anúncios',         free: '✗', pro: '✓' },
-              { label: 'Treinos ilimitados',   free: '✓', pro: '✓' },
-              { label: 'Nutrição PRO',         free: 'Básico', pro: 'Completo' },
-              { label: 'Área dos Pais',        free: '✗', pro: '✓' },
-              { label: 'Histórico completo',   free: '10 dias', pro: 'Ilimitado' },
-              { label: 'Suporte prioritário',  free: '✗', pro: '✓' },
+              { labelKey: 'premium_compare_no_ads',        free: '✗', pro: '✓' },
+              { labelKey: 'premium_compare_physical',      free: '✗', pro: '✓' },
+              { labelKey: 'premium_compare_ball_progress', free: '✓', pro: '✓' },
             ].map((row, i) => (
               <View
-                key={i}
+                key={row.labelKey}
                 style={[s.compareRow, {
                   backgroundColor: i % 2 === 0 ? 'transparent' : withOpacity(c.bgPrimary, 0.5),
                   borderTopColor: c.borderDefault,
                 }]}
               >
-                <Text style={[s.compareRowLabel, { color: c.textSecondary, flex: 2 }]} numberOfLines={1}>
-                  {row.label}
+                <Text style={[s.compareRowLabel, { color: c.textSecondary, flex: 2 }]} numberOfLines={2}>
+                  {t(row.labelKey)}
                 </Text>
                 <View style={s.compareCol}>
                   <Text style={[s.compareValue, {
@@ -223,7 +210,7 @@ export default function PremiumScreen() {
           </View>
 
           {/* ── PLANO ANUAL (CTA PRINCIPAL) ── */}
-          <Text style={[s.sectionLbl, { color: c.textMuted, marginTop: 20 }]}>ESCOLHA SEU PLANO</Text>
+          <Text style={[s.sectionLbl, { color: c.textMuted, marginTop: 20 }]}>{t('premium_choose_plan')}</Text>
           <Text style={[s.askParentNote, { color: c.textSecondary }]}>
             👨‍👩‍👧 {t('premium_ask_parent')}
           </Text>
@@ -241,7 +228,7 @@ export default function PremiumScreen() {
             >
               <View style={s.annualTop}>
                 <View>
-                  <Text style={s.annualLabel}>ANUAL — MELHOR VALOR</Text>
+                  <Text style={s.annualLabel}>{t('premium_annual_best_value')}</Text>
                   <Text style={s.annualPrice}>{annualPlan.priceLabel}</Text>
                   <Text style={s.annualPerMonth}>
                     {annualPlan.pricePerMonth}/{t('premium_per_month')}
@@ -255,7 +242,7 @@ export default function PremiumScreen() {
                   )}
                   <View style={s.annualBtn}>
                     <Text style={s.annualBtnTxt}>
-                      {purchasing === annualPlan.id ? '...' : 'ASSINAR →'}
+                      {purchasing === annualPlan.id ? '...' : `${t('premium_select').toUpperCase()} →`}
                     </Text>
                   </View>
                 </View>
@@ -293,13 +280,6 @@ export default function PremiumScreen() {
               </Text>
             </View>
           </PressableScale>
-
-          {/* ── FRASE DE IMPACTO ── */}
-          <View style={[s.quoteBox, { backgroundColor: withOpacity(c.accentGreen, 0.06), borderColor: withOpacity(c.accentGreen, 0.15) }]}>
-            <Text style={[s.quoteTxt, { color: c.textSecondary }]}>
-              💬 "Jogadores PRO completam <Text style={{ color: c.accentGreen, fontWeight: '800' }}>3× mais treinos</Text> e evoluem mais rápido."
-            </Text>
-          </View>
 
           {/* Restore */}
           <TouchableOpacity onPress={handleRestore} disabled={restoring} style={s.restoreBtn}>
@@ -347,9 +327,6 @@ const s = StyleSheet.create({
   heroEmoji: { fontSize: 52, marginBottom: 8, marginTop: 24 },
   heroTitle: { fontSize: 30, fontWeight: '900', color: '#000', letterSpacing: -0.5 },
   heroSub: { fontSize: 15, color: 'rgba(0,0,0,0.65)', textAlign: 'center', marginTop: 6, lineHeight: 22 },
-  socialRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
-  socialBadge: { backgroundColor: 'rgba(0,0,0,0.15)', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
-  socialTxt: { color: '#000', fontSize: 12, fontWeight: '700' },
   // Content
   content: { padding: 16 },
   sectionLbl: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 10 },
@@ -375,9 +352,6 @@ const s = StyleSheet.create({
   monthlyLabel: { fontSize: 11, fontWeight: '600' },
   monthlyPrice: { fontSize: 16, fontWeight: '800', marginTop: 2 },
   monthlyAction: { fontSize: 13, fontWeight: '700' },
-  // Quote
-  quoteBox: { borderRadius: 12, borderWidth: 1, padding: 14, marginBottom: 8 },
-  quoteTxt: { fontSize: 13, lineHeight: 20, textAlign: 'center' },
   // Restore + legal
   restoreBtn: { alignItems: 'center', padding: 14 },
   restoreTxt: { fontSize: 12, fontWeight: '600' },
