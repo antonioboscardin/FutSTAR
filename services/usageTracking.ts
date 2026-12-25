@@ -200,7 +200,7 @@ export function initUsageTracking(): void {
   let lastState = AppState.currentState;
 
   appStateSubscription = AppState.addEventListener('change', (nextState) => {
-    if (lastState.match(/inactive|background/) && nextState === 'active') {
+    if (lastState && lastState.match(/inactive|background/) && nextState === 'active') {
       // App voltou ao foreground
       startSession().catch(() => {});
     } else if (lastState === 'active' && nextState.match(/inactive|background/)) {

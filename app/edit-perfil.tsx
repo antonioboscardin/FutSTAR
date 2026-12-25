@@ -30,7 +30,7 @@ export default function EditPerfilScreen() {
   const [favoriteTeam, setFavoriteTeam] = useState(profile?.favoriteTeam || '');
   const [saving, setSaving] = useState(false);
   const [gender, setGender] = useState<'M' | 'F' | null>(profile?.gender ?? null);
-  const [photoUri, setPhotoUri] = useState<string | undefined>(profile?.photoUri);
+  const [photoUri, setPhotoUri] = useState<string | null>(profile?.photoUri ?? null);
 
   const handlePickPhoto = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();

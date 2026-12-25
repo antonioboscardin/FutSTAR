@@ -39,6 +39,21 @@ let _lastFetchTime = 0;
 const LEADERBOARD_CACHE_MS = 5 * 60 * 1000; // 5 minutos
 const LEADERBOARD_STORAGE_KEY = 'futstar_leaderboard_v1';
 
+const POSITION_LABEL_KEYS: Record<string, string> = {
+  ...Object.fromEntries(
+    Object.values(POSITIONS).map((p) => [p.label.toLowerCase(), `position_${p.key}`]),
+  ),
+  atacante: 'position_atacante',
+  meia: 'position_meia',
+  lateral: 'position_lateral',
+  zagueiro: 'position_zagueiro',
+};
+
+function translatePositionLabel(label: string): string {
+  const key = POSITION_LABEL_KEYS[label.trim().toLowerCase()];
+  return key ? t(key) : label;
+}
+
 export default function RankingScreen() {
   const {
     theme, profile, xp, streak, playerLevel,
@@ -433,7 +448,7 @@ export default function RankingScreen() {
                       {entry.nickname}{entry.isMe ? ` ${t('ranking_you')}` : ''}
                     </Text>
                     <Text style={[styles.lbPosition, { color: c.textSecondary }]}>
-                      {entry.position}
+                      {translatePositionLabel(entry.position)}
                     </Text>
                   </View>
                   <View style={styles.lbRight}>
@@ -737,7 +752,7 @@ function PlayerProfileModal({ player, onClose, colors: c, realAchievements }: Pr
             {player.nickname}{player.isMe ? ` ${t('ranking_you')}` : ''}
           </Text>
           <Text style={[styles.modalPosition, { color: c.textSecondary }]}>
-            {player.position}
+            {translatePositionLabel(player.position)}
           </Text>
 
           {/* League badge */}

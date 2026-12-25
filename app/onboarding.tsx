@@ -109,7 +109,7 @@ const SLIDES: Slide[] = [
 
 export default function OnboardingScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const flatListRef = useRef<FlatList>(null);
+  const flatListRef = useRef<FlatList<Slide>>(null);
   const insets = useSafeAreaInsets();
   const { profile, updateProfileField } = useAppContext();
 
@@ -138,7 +138,7 @@ export default function OnboardingScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <StatusBar barStyle="light-content" backgroundColor={c.bgPrimary} />
+      <StatusBar barStyle="light-content" />
 
       {!isLast && (
         <TouchableOpacity style={styles.skipBtn} onPress={handleSkip}>

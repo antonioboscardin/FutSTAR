@@ -1026,4 +1026,16 @@ export default {
   sleep_fact_2: 'Reaction time on the pitch improves 10-15% with 1 extra hour of sleep',
   sleep_fact_3: 'Muscles recover and get stronger overnight, not during the workout',
   sleep_fact_4: 'Focus and decision-making depend directly on sleep — poor sleep leads to poor play',
+  // P139 — Calendar day initials & generic ranking positions
+  day_abbr_0: 'M',
+  day_abbr_1: 'T',
+  day_abbr_2: 'W',
+  day_abbr_3: 'T',
+  day_abbr_4: 'F',
+  day_abbr_5: 'S',
+  day_abbr_6: 'S',
+  position_atacante: 'Forward',
+  position_meia: 'Midfielder',
+  position_lateral: 'Full-back',
+  position_zagueiro: 'Defender',
 };

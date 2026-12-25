@@ -1026,4 +1026,16 @@ export default {
   sleep_fact_2: 'El tiempo de reacción en el campo mejora un 10-15% con 1 hora más de sueño',
   sleep_fact_3: 'Los músculos se recuperan y se fortalecen durante la noche, no durante el entrenamiento',
   sleep_fact_4: 'El enfoque y la toma de decisiones dependen directamente del sueño — quien duerme mal juega mal',
+  // P139 — Iniciales de días del calendario y posiciones genéricas del ranking
+  day_abbr_0: 'L',
+  day_abbr_1: 'M',
+  day_abbr_2: 'X',
+  day_abbr_3: 'J',
+  day_abbr_4: 'V',
+  day_abbr_5: 'S',
+  day_abbr_6: 'D',
+  position_atacante: 'Delantero',
+  position_meia: 'Mediocampista',
+  position_lateral: 'Lateral',
+  position_zagueiro: 'Defensa',
 };

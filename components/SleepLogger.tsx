@@ -5,6 +5,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
   ScrollView,
+  type ScrollViewInstance,
 } from 'react-native';
 import { useAppContext } from '../store/progress';
 import { withOpacity } from '../constants/theme';
@@ -31,7 +32,7 @@ interface ScrollPickerProps {
 }
 
 function ScrollPicker({ data, selectedValue, onValueChange, accentColor, dimColor, bgColor }: ScrollPickerProps) {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const initialIdx = Math.max(0, data.indexOf(selectedValue));
 
   useEffect(() => {

@@ -10,6 +10,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  type ScrollViewInstance,
 } from 'react-native';
 import { useAppContext } from '../store/progress';
 import { withOpacity } from '../constants/theme';
@@ -36,7 +37,7 @@ export default function DaySelector({
 }: DaySelectorProps) {
   const { theme, getWeekStatus } = useAppContext();
   const c = theme.colors;
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const todayIndex = getTodayDayIndex();
 
   // Auto-scroll to selected day

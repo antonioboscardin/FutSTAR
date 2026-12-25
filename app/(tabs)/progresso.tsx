@@ -222,7 +222,7 @@ export default function ProgressoScreen() {
             // Columns (weeks), rows (days Mon-Sun)
             const cols = WEEKS;
             const MONTH_ABBR = Array.from({ length: 12 }, (_, m) => t(`month_abbr_${m}`));
-            const DAY_ABBR   = ['S','T','Q','Q','S','S','D'];
+            const DAY_ABBR   = Array.from({ length: 7 }, (_, d) => t(`day_abbr_${d}`));
 
             function cellBg(cell: typeof cells[0]): string {
               if (!cell.trained) return '#1E2535';
