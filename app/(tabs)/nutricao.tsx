@@ -3,7 +3,7 @@
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppContext } from '../../store/progress';
-import { NUTRITION_BLOCKS, NUTRITION_GOLDEN_RULE } from '../../data/nutrition';
+import { NUTRITION_BLOCKS, NUTRITION_GOLDEN_RULE_KEY } from '../../data/nutrition';
 import { withOpacity } from '../../constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { t } from '../../i18n';
@@ -38,12 +38,12 @@ export default function NutricaoScreen() {
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
               />
-              <Text style={[styles.blockTitle, { color: block.color }]}>{block.icon} {block.title}</Text>
+              <Text style={[styles.blockTitle, { color: block.color }]}>{block.icon} {t(block.titleKey)}</Text>
               <View style={styles.recList}>
-                {block.recommended.map((item, j) => (
+                {block.recommendedKeys.map((itemKey, j) => (
                   <View key={j} style={styles.recRow}>
                     <Text style={[styles.recCheck, { color: block.color }]}>✓</Text>
-                    <Text style={[styles.recText, { color: c.textSecondary }]}>{item}</Text>
+                    <Text style={[styles.recText, { color: c.textSecondary }]}>{t(itemKey)}</Text>
                   </View>
                 ))}
               </View>
@@ -63,8 +63,8 @@ export default function NutricaoScreen() {
                   end={{ x: 1, y: 0 }}
                 />
                 <Text style={[styles.avoidLabel, { color: c.accentRed }]}>{t('nutricao_avoid')}</Text>
-                {block.avoid.map((item, j) => (
-                  <Text key={j} style={[styles.avoidText, { color: withOpacity(c.accentRed, 0.7) }]}>• {item}</Text>
+                {block.avoidKeys.map((itemKey, j) => (
+                  <Text key={j} style={[styles.avoidText, { color: withOpacity(c.accentRed, 0.7) }]}>• {t(itemKey)}</Text>
                 ))}
               </View>
             </View>
@@ -73,7 +73,7 @@ export default function NutricaoScreen() {
           <LinearGradient colors={c.successGradient} style={[styles.goldenCard, { borderColor: withOpacity(c.accentGreen, 0.13) }]}>
             <Text style={[styles.goldenTitle, { color: c.accentGreen }]}>{t('nutricao_golden')}</Text>
             <Text style={[styles.goldenText, { color: c.textSecondary }]}>
-              {NUTRITION_GOLDEN_RULE}
+              {t(NUTRITION_GOLDEN_RULE_KEY)}
             </Text>
           </LinearGradient>
           <View style={{ height: 20 }} />

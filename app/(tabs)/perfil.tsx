@@ -273,7 +273,7 @@ export default function PerfilScreen() {
               <Text style={[styles.parentBadgeText, { color: c.accentGreen }]}>👨‍👩‍👧 {t('perfil_parent_badge')}</Text>
             </View>
           ) : pos ? (
-            <Text style={[styles.heroPos, { color: pos.color }]}>{pos.icon} {pos.label}</Text>
+            <Text style={[styles.heroPos, { color: pos.color }]}>{pos.icon} {t(`position_${pos.key}`)}</Text>
           ) : null}
           <Text style={[styles.heroAge, { color: c.textSecondary }]}>
             {isParent
@@ -359,7 +359,7 @@ export default function PerfilScreen() {
               <View style={styles.levelLeft}>
                 <Text style={[styles.levelIcon, { color: playerLevel.color }]}>{playerLevel.icon}</Text>
                 <View>
-                  <Text style={[styles.levelName, { color: playerLevel.color }]}>{playerLevel.name}</Text>
+                  <Text style={[styles.levelName, { color: playerLevel.color }]}>{t(`level_${playerLevel.level}`)}</Text>
                   <Text style={[styles.levelLabel, { color: c.textSecondary }]}>{t('perfil_level', { level: playerLevel.level })}</Text>
                 </View>
               </View>
@@ -401,10 +401,7 @@ export default function PerfilScreen() {
           <View style={styles.badgeGrid}>
             {ACHIEVEMENTS.map(ach => {
               const unlocked = unlockedAchievements.includes(ach.key);
-              const achLabel =
-                ach.key === 'semana_2' || ach.key === 'semana_4' || ach.key === 'semana_8'
-                  ? t(`achievement_${ach.key}`)
-                  : ach.name;
+              const achLabel = t(`achievement_${ach.key}`);
               return (
                 <View key={ach.key} style={[styles.badgeItem, { backgroundColor: unlocked ? withOpacity(c.accentGreen, 0.06) : c.bgCard, borderColor: unlocked ? withOpacity(c.accentGreen, 0.2) : c.borderDefault, opacity: unlocked ? 1 : 0.4 }]}>
                   <Text style={styles.badgeIcon}>{ach.icon}</Text>

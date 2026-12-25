@@ -637,7 +637,7 @@ export default function AreaPaisScreen() {
           {/* Level */}
           <View style={[styles.levelCard, { backgroundColor: c.bgCard, borderColor: withOpacity(playerLevel.color, 0.2) }]}>
             <Text style={[styles.levelText, { color: playerLevel.color }]}>
-              {playerLevel.icon} {t('common_level')}: {playerLevel.name} ({playerLevel.level}/6)
+              {playerLevel.icon} {t('common_level')}: {t(`level_${playerLevel.level}`)} ({playerLevel.level}/6)
             </Text>
             <ProgressBar progress={levelProgress} color={playerLevel.color} height={6} showLabel />
           </View>
@@ -656,7 +656,7 @@ export default function AreaPaisScreen() {
             return (
               <View key={pi} style={[styles.phaseItem, { backgroundColor: c.bgCard, borderColor: withOpacity(p.color, 0.13), borderLeftColor: p.color }]}>
                 <View style={styles.phaseRow}>
-                  <Text style={[styles.phaseName, { color: p.color }]}>{p.label}</Text>
+                  <Text style={[styles.phaseName, { color: p.color }]}>{t(`phase_${p.id}_label`)}</Text>
                   <Text style={[styles.phaseCount, { color: c.textMuted }]}>{pp.done}/{pp.total}</Text>
                 </View>
                 <ProgressBar progress={ppct} color={p.color} height={4} />
@@ -672,7 +672,7 @@ export default function AreaPaisScreen() {
               return (
                 <View key={ach.key} style={[styles.badgeItem, { opacity: unlocked ? 1 : 0.3 }]}>
                   <Text style={styles.badgeIcon}>{ach.icon}</Text>
-                  <Text style={[styles.badgeName, { color: unlocked ? c.textPrimary : c.textMuted }]}>{ach.name}</Text>
+                  <Text style={[styles.badgeName, { color: unlocked ? c.textPrimary : c.textMuted }]}>{t(`achievement_${ach.key}`)}</Text>
                 </View>
               );
             })}

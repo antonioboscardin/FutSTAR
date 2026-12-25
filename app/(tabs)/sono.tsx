@@ -7,7 +7,7 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppContext } from '../../store/progress';
-import { SLEEP_PHASES, SLEEP_ROUTINE, SLEEP_FACTS } from '../../data/sleep';
+import { SLEEP_PHASES, SLEEP_ROUTINE, SLEEP_FACT_KEYS } from '../../data/sleep';
 import { withOpacity } from '../../constants/theme';
 import { t } from '../../i18n';
 import SleepLogger from '../../components/SleepLogger';
@@ -71,10 +71,10 @@ export default function SonoScreen() {
               style={{height: 2, borderRadius: 1, marginBottom: 8}}
             />
             <Text style={[styles.cardTitle, { color: c.accentBlue }]}>{t('sono_why')}</Text>
-            {SLEEP_FACTS.map((fact, i) => (
-              <View key={i} style={[styles.factRow, { borderBottomColor: i < SLEEP_FACTS.length - 1 ? c.borderDefault : 'transparent' }]}>
+            {SLEEP_FACT_KEYS.map((factKey, i) => (
+              <View key={i} style={[styles.factRow, { borderBottomColor: i < SLEEP_FACT_KEYS.length - 1 ? c.borderDefault : 'transparent' }]}>
                 <Text style={[styles.factArrow, { color: c.accentBlue }]}>→</Text>
-                <Text style={[styles.factText, { color: c.textSecondary }]}>{fact}</Text>
+                <Text style={[styles.factText, { color: c.textSecondary }]}>{t(factKey)}</Text>
               </View>
             ))}
           </View>
@@ -84,13 +84,13 @@ export default function SonoScreen() {
           {SLEEP_PHASES.map((sp, i) => (
             <View key={i} style={[styles.sleepPhaseCard, { backgroundColor: c.bgCard, borderColor: withOpacity(sp.color, 0.13), borderLeftColor: sp.color }]}>
               <View style={styles.sleepPhaseRow}>
-                <Text style={[styles.sleepPhaseLabel, { color: sp.color }]}>{sp.label}</Text>
+                <Text style={[styles.sleepPhaseLabel, { color: sp.color }]}>{t(sp.labelKey)}</Text>
                 <View style={styles.sleepPhaseRight}>
                   <Text style={[styles.sleepPhaseInfo, { color: c.textSecondary }]}>{t('sono_phone_label')}{' '}<Text style={{ color: sp.color, fontWeight: '700' }}>{sp.phoneOff}</Text></Text>
                   <Text style={[styles.sleepPhaseInfo, { color: c.textSecondary }]}>{t('sono_sleep_label')}{' '}<Text style={{ color: sp.color, fontWeight: '700' }}>{sp.sleepTime}</Text></Text>
                 </View>
               </View>
-              <Text style={[styles.sleepPhaseDesc, { color: c.textSecondary }]}>{sp.description}</Text>
+              <Text style={[styles.sleepPhaseDesc, { color: c.textSecondary }]}>{t(sp.descriptionKey)}</Text>
             </View>
           ))}
 
@@ -107,7 +107,7 @@ export default function SonoScreen() {
                 <Text style={styles.routineIcon}>{step.icon}</Text>
                 <View style={styles.routineInfo}>
                   <Text style={[styles.routineTime, { color: c.accentBlue }]}>{step.time}</Text>
-                  <Text style={[styles.routineAction, { color: c.textSecondary }]}>{step.action}</Text>
+                  <Text style={[styles.routineAction, { color: c.textSecondary }]}>{t(step.actionKey)}</Text>
                 </View>
               </View>
             ))}

@@ -221,7 +221,7 @@ export default function ProgressoScreen() {
 
             // Columns (weeks), rows (days Mon-Sun)
             const cols = WEEKS;
-            const MONTH_ABBR = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+            const MONTH_ABBR = Array.from({ length: 12 }, (_, m) => t(`month_abbr_${m}`));
             const DAY_ABBR   = ['S','T','Q','Q','S','S','D'];
 
             function cellBg(cell: typeof cells[0]): string {
@@ -328,10 +328,7 @@ export default function ProgressoScreen() {
           <View style={styles.badgeGrid}>
             {ACHIEVEMENTS.map(ach => {
               const unlocked = unlockedAchievements.includes(ach.key);
-              const achLabel =
-                ach.key === 'semana_2' || ach.key === 'semana_4' || ach.key === 'semana_8'
-                  ? t(`achievement_${ach.key}`)
-                  : ach.name;
+              const achLabel = t(`achievement_${ach.key}`);
               return (
                 <View key={ach.key} style={[styles.badge, { opacity: unlocked ? 1 : 0.25 }]}>
                   <Text style={styles.badgeIcon}>{ach.icon}</Text>

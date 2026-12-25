@@ -493,10 +493,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     for (const achKey of newlyUnlocked) {
       const ach = ACHIEVEMENTS.find(a => a.key === achKey);
       if (ach) {
-        const achTitle =
-          ach.key === 'semana_2' || ach.key === 'semana_4' || ach.key === 'semana_8'
-            ? t(`achievement_${ach.key}`)
-            : ach.name;
+        const achTitle = t(`achievement_${ach.key}`);
         sendAchievementNotification(achTitle, ach.icon, ach.xp).catch(() => {});
       }
     }
@@ -644,10 +641,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     for (const achKey of newlyUnlocked) {
       const ach = ACHIEVEMENTS.find(a => a.key === achKey);
       if (ach) {
-        const achTitle =
-          ach.key === 'semana_2' || ach.key === 'semana_4' || ach.key === 'semana_8'
-            ? t(`achievement_${ach.key}`)
-            : ach.name;
+        const achTitle = t(`achievement_${ach.key}`);
         sendAchievementNotification(achTitle, ach.icon, ach.xp).catch(() => {});
       }
     }

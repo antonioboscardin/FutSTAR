@@ -57,7 +57,7 @@ export default function PhaseSelector({
                   },
                 ]}
               >
-                {phase.label}
+                {t(`phase_${phase.id}_label`)}
               </Text>
               <Text
                 style={[
@@ -65,7 +65,7 @@ export default function PhaseSelector({
                   { color: selected ? phase.color : c.textMuted },
                 ]}
               >
-                {phase.subtitle}
+                {t(`phase_${phase.id}_sub`)}
               </Text>
               {/* Mini progress bar */}
               <View style={[styles.miniTrack, { backgroundColor: c.borderDefault }]}>

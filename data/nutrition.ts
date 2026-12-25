@@ -2,72 +2,71 @@
 // Guia nutricional para jovens atletas
 
 export interface NutritionBlock {
-  title: string;
+  titleKey: string;
   color: string;
   icon: string;
-  recommended: string[];
-  avoid: string[];
+  recommendedKeys: string[];
+  avoidKeys: string[];
 }
 
 export const NUTRITION_BLOCKS: NutritionBlock[] = [
   {
-    title: 'Antes do Treino (1-2h antes)',
+    titleKey: 'nutrition_pre_title',
     color: '#4ade80',
     icon: '⚡',
-    recommended: [
-      'Arroz + ovo mexido',
-      'Pão + banana + suco natural',
-      'Fruta + iogurte + aveia',
+    recommendedKeys: [
+      'nutrition_pre_rec_1',
+      'nutrition_pre_rec_2',
+      'nutrition_pre_rec_3',
     ],
-    avoid: [
-      'Frito e gorduroso',
-      'Refrigerante',
-      'Comida pesada',
+    avoidKeys: [
+      'nutrition_pre_avoid_1',
+      'nutrition_pre_avoid_2',
+      'nutrition_pre_avoid_3',
     ],
   },
   {
-    title: 'Durante o Treino',
+    titleKey: 'nutrition_during_title',
     color: '#60a5fa',
     icon: '💧',
-    recommended: [
-      'Água a cada 15-20 min',
-      'Se passar de 1h: água de coco também ajuda',
+    recommendedKeys: [
+      'nutrition_during_rec_1',
+      'nutrition_during_rec_2',
     ],
-    avoid: [
-      'Energético (prejudica o crescimento)',
-      'Refrigerante',
-      'Suco industrializado',
+    avoidKeys: [
+      'nutrition_during_avoid_1',
+      'nutrition_during_avoid_2',
+      'nutrition_during_avoid_3',
     ],
   },
   {
-    title: 'Após o Treino (até 30 min depois)',
+    titleKey: 'nutrition_post_title',
     color: '#fb923c',
     icon: '💪',
-    recommended: [
-      'Ovo + fruta',
-      'Iogurte natural + banana',
-      'Frango + arroz (no almoço ou jantar)',
+    recommendedKeys: [
+      'nutrition_post_rec_1',
+      'nutrition_post_rec_2',
+      'nutrition_post_rec_3',
     ],
-    avoid: [
-      'Ficar sem comer — pior erro possível',
-      'Ultra-processados logo após o treino',
+    avoidKeys: [
+      'nutrition_post_avoid_1',
+      'nutrition_post_avoid_2',
     ],
   },
   {
-    title: 'Todo Dia',
+    titleKey: 'nutrition_daily_title',
     color: '#c084fc',
     icon: '📅',
-    recommended: [
-      '6 a 8 copos de água por dia',
-      'Frutas e verduras em pelo menos 2 refeições',
-      'Café da manhã sempre — nunca sai de casa sem comer',
+    recommendedKeys: [
+      'nutrition_daily_rec_1',
+      'nutrition_daily_rec_2',
+      'nutrition_daily_rec_3',
     ],
-    avoid: [
-      'Pular refeições',
-      'Excesso de salgadinho e doce diário',
+    avoidKeys: [
+      'nutrition_daily_avoid_1',
+      'nutrition_daily_avoid_2',
     ],
   },
 ];
 
-export const NUTRITION_GOLDEN_RULE =
-  'Com 13-16 anos o corpo ainda está crescendo. Comida de verdade (arroz, feijão, ovo, fruta, frango) supera qualquer suplemento.';
+export const NUTRITION_GOLDEN_RULE_KEY = 'nutrition_golden_rule';

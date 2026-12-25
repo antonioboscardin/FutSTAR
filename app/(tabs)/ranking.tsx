@@ -694,7 +694,7 @@ function PlayerProfileModal({ player, onClose, colors: c, realAchievements }: Pr
     // Real user: show actual achievements
     achievementSlots = ACHIEVEMENTS.map(ach => ({
       icon: ach.icon,
-      name: ach.name,
+      name: t(`achievement_${ach.key}`),
       unlocked: realAchievements.includes(ach.key),
     }));
   } else {

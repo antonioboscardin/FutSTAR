@@ -154,7 +154,7 @@ export default function QuizPosicaoScreen() {
               {currentQ === 0 ? '⚽' : currentQ === 1 ? '💪' : currentQ === 2 ? '🏟️' : currentQ === 3 ? '🎯' : '⭐'}
             </Text>
             <Text style={[styles.questionText, { color: c.textPrimary }]}>
-              {question.question}
+              {t(`quiz_q${currentQ + 1}`)}
             </Text>
           </Animated.View>
 
@@ -186,7 +186,7 @@ export default function QuizPosicaoScreen() {
                     { color: c.textPrimary },
                   ]}
                 >
-                  {option.text}
+                  {t(`quiz_q${currentQ + 1}_o${i + 1}`)}
                 </Text>
                 <Text style={[styles.optionArrow, { color: c.textMuted }]}>›</Text>
               </TouchableOpacity>
@@ -249,7 +249,7 @@ export default function QuizPosicaoScreen() {
                   <View style={styles.positionListInfo}>
                     <View style={styles.positionListNameRow}>
                       <Text style={[styles.positionListName, { color: c.textPrimary }]}>
-                        {pos.label}
+                        {t(`position_${pos.key}`)}
                       </Text>
                       {isSuggested && (
                         <View style={[styles.suggestedBadge, { backgroundColor: c.accentGreen + '22' }]}>
@@ -328,7 +328,7 @@ export default function QuizPosicaoScreen() {
               entering={FadeInDown.delay(500).duration(500)}
               style={[styles.resultPositionName, { color: position.color }]}
             >
-              {position.label}
+              {t(`position_${position.key}`)}
             </Animated.Text>
 
             <Animated.Text
@@ -353,7 +353,7 @@ export default function QuizPosicaoScreen() {
           ]}
         >
           <Text style={[styles.resultDescText, { color: c.textSecondary }]}>
-            {position.description}
+            {t(`position_${position.key}_desc`)}
           </Text>
         </Animated.View>
 
