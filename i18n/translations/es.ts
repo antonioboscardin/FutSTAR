@@ -396,13 +396,13 @@ export default {
 
   // Términos de Uso
   terms_title: 'Términos de Uso',
-  terms_updated: 'Última actualización: agosto de 2026',
+  terms_updated: 'Última actualización: diciembre de 2026',
   terms_section_1_title: 'Qué es FutSTAR',
   terms_section_1_body: 'FutSTAR es una app de entrenamientos de fútbol para jóvenes de 6 a 16 años. Ofrecemos planes de entreno, seguimiento de progreso, XP y logros.',
   terms_section_2_title: 'Reglas de uso',
   terms_section_2_body: 'No publiques contenido inapropiado, ofensivo o violento. No uses datos falsos en tu perfil. FutSTAR es para uso personal y no comercial.',
   terms_section_3_title: 'Cuenta y datos',
-  terms_section_3_body: 'Eres responsable de la información de tu perfil. Tus datos se almacenan localmente en el dispositivo. Si desinstalas la app, los datos se perderán.',
+  terms_section_3_body: 'Eres responsable de la información de tu perfil. La mayoría de los datos se quedan en el dispositivo; el ranking, la meta semanal y los desafíos completados se envían al servidor con un código anónimo. Si desinstalas la app, los datos del dispositivo se perderán.',
   terms_section_4_title: 'Premium',
   terms_section_4_body: 'La suscripción Premium se renueva automáticamente. Puedes cancelar en cualquier momento en la configuración de la tienda. Los reembolsos siguen las políticas de Google Play.',
   terms_section_5_title: 'Limitación de responsabilidad',
@@ -435,7 +435,7 @@ export default {
   workout_complete_achievement: '¡Logro desbloqueado!',
   workout_complete_continue: 'Continuar',
   workout_complete_share: 'Compartir resultado',
-  workout_complete_share_msg: '⚽🔥 ¡Terminé mi entreno en FutSTAR!\n+%{xp} XP hoy · %{streak} días de racha · %{total} XP total\n\nDescarga: futstar.app',
+  workout_complete_share_msg: '⚽🔥 ¡Terminé mi entreno en FutSTAR!\n+%{xp} XP hoy · %{streak} días de racha · %{total} XP total\n\nBusca FutSTAR en la Play Store',
 
   // Programa de Indicación
   referral_title: 'Invitar Amigos',
